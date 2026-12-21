@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="460" viewBox="0 0 480 460" fill="none" role="img" aria-labelledby="title desc">
+  <title id="title">Ripe pomegranate</title>
+  <desc id="desc">A round, deep red pomegranate with a green crown, broad satin highlights, and a cut face revealing amber and pink seeds.</desc>
+  <defs>
+    <linearGradient id="skin" x1="310" y1="90" x2="200" y2="380" gradientUnits="userSpaceOnUse"><stop stop-color="#ff6979"/><stop offset=".2" stop-color="#f43e62"/><stop offset=".61" stop-color="#ce234f"/><stop offset="1" stop-color="#7f183b"/></linearGradient>
+    <linearGradient id="rind" x1="93" y1="192" x2="182" y2="378" gradientUnits="userSpaceOnUse"><stop stop-color="#ff9d77"/><stop offset=".22" stop-color="#ff5374"/><stop offset=".65" stop-color="#d92459"/><stop offset="1" stop-color="#8b1b50"/></linearGradient>
+    <radialGradient id="flesh" cx="0" cy="0" r="1" gradientTransform="matrix(101 121 -121 101 163 261)" gradientUnits="userSpaceOnUse"><stop stop-color="#fff3bd"/><stop offset=".72" stop-color="#ffe9a4"/><stop offset="1" stop-color="#f3ad68"/></radialGradient>
+    <linearGradient id="crown" x1="236" y1="33" x2="275" y2="132" gradientUnits="userSpaceOnUse"><stop stop-color="#9bf1a1"/><stop offset=".54" stop-color="#3ebd8e"/><stop offset="1" stop-color="#126c65"/></linearGradient>
+    <linearGradient id="seed" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff7c84"/><stop offset=".5" stop-color="#de2852"/><stop offset="1" stop-color="#a51444"/></linearGradient>
+    <linearGradient id="seedGold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffbd54"/><stop offset=".52" stop-color="#ed724b"/><stop offset="1" stop-color="#c72d56"/></linearGradient>
+    <linearGradient id="shine" x1="113" y1="118" x2="187" y2="231" gradientUnits="userSpaceOnUse"><stop stop-color="#ffd5c2" stop-opacity=".78"/><stop offset="1" stop-color="#ffb2be" stop-opacity="0"/></linearGradient>
+    <filter id="soft-shadow" x="30" y="34" width="428" height="425" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feGaussianBlur stdDeviation="14"/></filter>
+    <filter id="fruit-shadow" x="55" y="61" width="391" height="390" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feGaussianBlur stdDeviation="7"/></filter>
+  </defs>
+  <ellipse cx="244" cy="393" rx="164" ry="33" fill="#b82053" opacity=".29" filter="url(#soft-shadow)"/>
+  <path d="M270 91c31-41 93-31 122-13 55 35 65 99 53 148-7 30-17 45-22 63 24 32 35 65 26 96-7 26-29 46-62 52-39 7-73-7-91-32-10-14-14-28-17-41-11 0-21-1-30-5-10 27-32 41-60 39-18-1-39-14-49-31-17 24-47 31-75 16-31-16-50-51-44-86 5-28 23-43 37-54 4-50 31-92 69-116 37-23 85-34 143-28Z" fill="#b51649" opacity=".27" filter="url(#fruit-shadow)"/>
+  <path d="M286 96c27-35 76-37 113-16 45 26 62 78 52 127-7 35-24 61-44 80 26 24 42 57 37 87-5 35-35 56-73 56-31 0-58-17-72-39-9-14-14-34-17-49-20 19-46 29-71 23-21-6-33-22-39-45-13 10-30 14-46 9-23-6-39-30-38-59 0-27 15-48 40-56-12-27-7-57 12-78 26-29 67-37 109-29 12-4 24-7 37-11Z" fill="url(#skin)" stroke="#ffaf87" stroke-width="9" stroke-linejoin="round"/>
+  <path d="M292 101c20-13 42-20 64-19 6 0 10 5 9 11-1 6-7 10-14 10-34-3-61 15-74 39-4 8-12 11-18 7-6-4-7-13-3-20 9-15 20-27 36-36Z" fill="url(#shine)"/>
+  <path d="M367 211c16-18 26-42 30-66 1-7 6-12 12-11 7 1 10 7 9 14-4 32-17 62-37 84-5 5-12 6-17 1-5-5-4-14 3-22Z" fill="#ff93a2" opacity=".63"/>
+  <path d="M282 91c-10-17-4-34 11-45 9-6 19-7 27-2 2-19 13-32 28-33 13-1 25 7 31 24 13-10 28-8 37 3 11 14 4 34-12 47-15 13-31 19-45 26-4-24-20-34-38-30-12 3-23 11-31 10-5 0-6 3-8 8Z" transform="translate(48 30) scale(.74)" fill="url(#crown)" stroke="#0e6d64" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M288 84c-11-9-14-18-12-28M313 69c-2-12 1-21 8-28M341 67c3-13 9-19 20-23M366 79c9-10 17-12 26-11" stroke="#c5ffb4" stroke-width="8" stroke-linecap="round"/>
+  <path d="M155 132c-24 7-41 24-48 47-4 13 0 23 9 25 9 1 14-7 17-16 6-17 18-28 34-33 9-3 15-9 12-17-3-7-12-9-24-6Z" fill="#ffad89" opacity=".83"/>
+  <path d="M230 356c13-22 35-34 61-30 18 2 34 17 39 35 5 19-4 37-21 47-21 12-53 7-68-10-11-12-16-28-11-42Z" fill="#e93461" stroke="#ffb176" stroke-width="8" stroke-linecap="round"/>
+  <path d="M243 378c5-7 14-11 23-7 7 3 10 11 8 19-3 9-13 15-22 12-10-4-14-15-9-24ZM275 367c4-7 13-10 20-6 8 4 11 12 8 20-3 8-13 13-21 9-9-4-12-15-7-23ZM301 385c4-6 12-8 19-4 6 4 8 12 5 18-4 7-12 9-19 5-7-4-9-13-5-19ZM258 405c3-4 10-7 15-4 6 3 8 10 5 15-3 6-10 8-16 5-6-3-7-11-4-16Z" fill="#ffe298"/>
+  <path d="M113 192c31-34 82-43 118-16 26 20 37 57 27 91-9 30-27 48-46 69-19 21-31 41-44 58-8 11-21 16-33 10-34-16-63-51-69-87-6-38 10-86 47-125Z" fill="url(#rind)" stroke="#ffb480" stroke-width="9" stroke-linejoin="round"/>
+  <path d="M122 202c27-27 69-33 96-12 20 16 29 44 22 70-7 24-24 42-40 61-17 18-29 36-41 51-6 8-15 11-24 7-27-13-49-40-54-69-5-30 9-78 41-108Z" fill="url(#flesh)" stroke="#ffe7af" stroke-width="9" stroke-linejoin="round"/>
+  <path d="M119 224c4-22 17-43 36-53M100 310c3 20 13 37 27 49" stroke="#ffe8c1" stroke-opacity=".85" stroke-width="9" stroke-linecap="round"/>
+  <path d="M139 234c2-8 11-14 19-10 9 3 13 12 9 20-3 9-13 13-20 9-8-3-11-12-8-19Z" fill="url(#seed)"/>
+  <path d="M177 221c3-8 12-12 19-9 8 4 10 13 6 20-4 8-13 11-20 6-7-4-9-11-5-17Z" fill="url(#seedGold)"/>
+  <path d="M209 244c4-8 13-10 20-5 7 5 8 14 3 20-5 7-14 8-20 3-6-5-7-12-3-18Z" fill="url(#seed)"/>
+  <path d="M128 274c4-8 13-10 20-6 7 5 9 13 4 21-4 7-14 9-21 4-6-5-7-13-3-19Z" fill="url(#seedGold)"/>
+  <path d="M168 262c4-8 14-10 21-4 7 5 8 14 3 21-5 6-14 7-21 2-6-5-7-13-3-19Z" fill="url(#seed)"/>
+  <path d="M198 287c5-7 15-8 21-2 6 6 6 15 0 20-6 6-15 6-21 0-5-5-5-13 0-18Z" fill="url(#seedGold)"/>
+  <path d="M145 304c5-7 14-8 20-3 6 6 6 15 0 20-6 5-15 5-20-1-5-5-5-11 0-16Z" fill="url(#seed)"/>
+  <path d="M171 333c5-6 13-7 18-2 6 6 5 13-1 18-6 5-13 4-18-2-4-4-3-10 1-14Z" fill="url(#seedGold)"/>
+</svg>

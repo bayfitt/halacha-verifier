@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Source Discovery Fixture</title>
+    <item>
+      <title>Example Responsum and Source Analysis</title>
+      <link>https://journal.example.org/articles/responsum-1?utm_source=fixture#start</link>
+      <author>Rabbi Example</author>
+      <pubDate>Fri, 18 Dec 2026 12:00:00 +0000</pubDate>
+      <description>This synthetic fixture body must never appear in a report.</description>
+    </item>
+  </channel>
+</rss>

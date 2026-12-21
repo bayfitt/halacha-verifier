@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#000000">
+  <title>Human Slop Audit</title>
+  <meta name="description" content="A bilingual weekly review of new halachic writing. Read the argument, follow the sources and download its proof package.">
+  <link rel="alternate" hreflang="en" href="/?lang=en">
+  <link rel="alternate" hreflang="he" href="/?lang=he">
+  <link rel="alternate" type="application/rss+xml" title="Human Slop Audit · English" href="/feed.xml">
+  <link rel="alternate" type="application/rss+xml" title="Human Slop Audit · עברית" href="/feed-he.xml">
+  <link rel="icon" href="./pomegranate.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#audit-list"><span data-en>Skip to the audits</span><span data-he lang="he" hidden>למעבר לבדיקות</span></a>
+  <header class="masthead">
+    <a class="wordmark" href="/" aria-label="Human Slop Audit home">
+      <img class="wordmark-icon" src="./pomegranate.svg" width="52" height="52" alt="">
+      <span><span class="wordmark-title">Human Slop Audit</span><span class="wordmark-note"><span data-en>FORMAL HALACHIC REASONING</span><span data-he lang="he" hidden>בדיקה פורמלית של טיעונים הלכתיים</span></span></span>
+    </a>
+    <nav class="top-nav" aria-label="Site navigation">
+      <a href="#audit-list"><span data-en>Audits</span><span data-he lang="he" hidden>בדיקות</span></a>
+      <a href="#method"><span data-en>Method</span><span data-he lang="he" hidden>השיטה</span></a>
+      <a class="rss-link" href="/feed.xml" type="application/rss+xml"><span class="rss-glyph" aria-hidden="true">◔</span><span data-en>English RSS</span><span data-he lang="he" hidden>עדכון RSS באנגלית</span></a>
+      <a class="rss-link" href="/feed-he.xml" type="application/rss+xml"><span class="rss-glyph" aria-hidden="true">◔</span><span data-en>Hebrew RSS</span><span data-he lang="he" hidden>עדכון RSS בעברית</span></a>
+      <button class="language-toggle" id="language-toggle" type="button" lang="he" aria-label="Read in Hebrew" aria-pressed="false">עברית</button>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="kicker"><span class="status-spark" aria-hidden="true"></span><span data-en>ARGUMENTS · SOURCES · PROOFS</span><span data-he lang="he" hidden>טיעונים · מקורות · הוכחות</span></p>
+        <h1 id="hero-title"><span data-en>Human Slop <span class="title-accent">Audit</span></span><span data-he lang="he" hidden>בדיקת <span class="title-accent">הטיעון</span></span></h1>
+        <p class="hero-deck" data-en>New halachic writing, checked one argument at a time. Plain language alongside premises, sources, formal proofs and counterexamples.</p>
+        <p class="hero-deck" data-he lang="he" hidden>כתיבה הלכתית חדשה נבדקת טיעון אחר טיעון. ההסברים בלשון פשוטה, לצד הנחות היסוד, המקורות, ההוכחות הפורמליות והדוגמאות הנגדיות.</p>
+        <div class="hero-actions">
+          <a class="action-link primary" href="#audit-list"><span data-en>Explore the audits</span><span data-he lang="he" hidden>לעיון בבדיקות</span></a>
+          <a class="action-link secondary" id="weekly-feed-link" href="/feed.xml" type="application/rss+xml"><span data-en>Follow the weekly feed</span><span data-he lang="he" hidden>מעקב אחר העדכונים השבועיים</span></a>
+        </div>
+        <p class="hero-note" data-en>When an argument adds a new premise, the audit names where it first appears. A missing reason and a contradiction receive different findings.</p>
+        <p class="hero-note" data-he lang="he" hidden>כאשר טיעון מוסיף הנחה חדשה, הבדיקה מצביעה על המקום הראשון שבו היא מופיעה. חוסר נימוק וסתירה מתועדים כממצאים שונים.</p>
+        <p class="hero-note scope-note" data-en>Scope: substantial published works, or a complete siman, teshuvah, self-contained chapter, or researched essay by a named author or institution.</p>
+        <p class="hero-note scope-note" data-he lang="he" hidden>היקף: חיבורים שפורסמו בהיקף משמעותי, או סימן שלם, תשובה, פרק עצמאי או מאמר מחקרי מאת מחבר או מוסד מזוהים.</p>
+      </div>
+      <figure class="hero-fruit">
+        <img class="hero-pomegranate" src="./pomegranate.svg" width="480" height="460" alt="An illustrated pomegranate with a cut face and visible ruby seeds">
+        <figcaption><span data-en>Every conclusion has a chain.</span><span data-he lang="he" hidden>לכל מסקנה יש שרשרת.</span></figcaption>
+      </figure>
+      <div class="hero-bottom" aria-label="Editorial scope">
+        <span data-en>NEW BOOKS AND ESSAYS</span><span data-he lang="he" hidden>ספרים ומאמרים חדשים</span>
+        <span class="bottom-divider" aria-hidden="true"></span>
+        <span data-en>TRACE THE FIRST NEW STEP</span><span data-he lang="he" hidden>איתור השלב החדש הראשון</span>
+        <span class="bottom-divider" aria-hidden="true"></span>
+        <span data-en>DOWNLOADABLE CHECKS</span><span data-he lang="he" hidden>בדיקות להורדה</span>
+      </div>
+    </section>
+
+    <section class="audits-section" id="audit-list" aria-labelledby="audits-heading">
+      <div class="section-head">
+        <div><p class="eyebrow"><span data-en>THE WEEKLY REVIEW</span><span data-he lang="he" hidden>הבדיקה השבועית</span></p><h2 id="audits-heading"><span data-en>Verified audits</span><span data-he lang="he" hidden>בדיקות מאומתות</span></h2></div>
+        <span class="feed-status"><span class="feed-dot" aria-hidden="true"></span><span data-en>One weekly edition</span><span data-he lang="he" hidden>מהדורה שבועית אחת</span></span>
+      </div>
+      <p class="section-description" data-en>Each entry links the plain-language conclusion to a checked proof package and the sources behind it.</p>
+      <p class="section-description" data-he lang="he" hidden>כל רשומה מקשרת בין המסקנה בלשון פשוטה, חבילת הוכחות שנבדקה והמקורות שעליהם היא נשענת.</p>
+      <form class="filters" id="filters" role="search">
+        <div class="search-field">
+          <label for="query"><span data-en>Search titles, authors and subjects</span><span data-he lang="he" hidden>חיפוש לפי כותרת, מחבר או נושא</span></label>
+          <input id="query" name="q" type="search" autocomplete="off" placeholder="Search the checked library" aria-controls="audit-cards">
+        </div>
+        <div class="outcome-field">
+          <label for="outcome-filter"><span data-en>Finding</span><span data-he lang="he" hidden>ממצא</span></label>
+          <select id="outcome-filter" name="finding" aria-controls="audit-cards">
+            <option value="all">All findings</option><option value="supported">Supported</option><option value="conditional">Conditional</option><option value="logical_gap">Logical gap</option><option value="contradiction">Contradiction</option><option value="internal_inconsistency">Internal inconsistency</option>
+          </select>
+        </div>
+      </form>
+      <p class="result-count" id="result-count" role="status" aria-live="polite" aria-atomic="true"></p>
+      <div class="audit-cards" id="audit-cards"></div>
+      <div class="empty-state" id="empty-state" role="status" aria-live="polite" hidden>
+        <img class="empty-fruit" src="./pomegranate.svg" width="116" height="116" alt="">
+        <div><p class="empty-label"><span data-en>NO VERIFIED AUDITS PUBLISHED YET</span><span data-he lang="he" hidden>עדיין לא פורסמו בדיקות מאומתות</span></p>
+          <h3><span data-en>A complete proof comes first.</span><span data-he lang="he" hidden>קודם נדרשת הוכחה מלאה.</span></h3>
+          <p data-en>Nothing appears here until every material claim in an audit has a checked formal result and a documented source chain. We’ll add it once an audit passes.</p>
+          <p data-he lang="he" hidden>רשומה תופיע כאן רק לאחר שכל טענה מהותית נבדקה פורמלית ושרשרת המקורות תועדה. נוסיף אותה כשהבדיקה תושלם.</p>
+        </div>
+      </div>
+      <div class="empty-state error-state" id="error-state" role="alert" hidden>
+        <div><p class="empty-label"><span data-en>THE FEED COULD NOT BE VERIFIED</span><span data-he lang="he" hidden>לא ניתן לאמת את העדכון</span></p>
+          <h3><span data-en>The audits are unavailable right now.</span><span data-he lang="he" hidden>הבדיקות אינן זמינות כעת.</span></h3>
+          <p data-en>No audit has been shown because its data could not be checked.</p><p data-he lang="he" hidden>בדיקות לא הוצגו משום שלא ניתן לבדוק את הנתונים שלהן.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="method-section" id="method" aria-labelledby="method-heading">
+      <div class="method-intro">
+        <p class="eyebrow"><span data-en>HOW TO READ A FINDING</span><span data-he lang="he" hidden>איך לקרוא ממצא</span></p>
+        <h2 id="method-heading"><span data-en>Find the step that changes the argument.</span><span data-he lang="he" hidden>מאתרים את השלב שמשנה את הטיעון.</span></h2>
+        <p data-en>The verifier checks what follows from the premises entered in the proof. The audit traces the published argument through its cited sources, including the stated Chazal and Rishonim links, then names where each premise first appears. It records the edition and citation checked and explains the step from source to formal premise. The package lists the ordered links, their statuses, and the formulas for the argument's nodes. For a gap or conflict, it identifies the earliest affected link and explains it.</p>
+        <p data-he lang="he" hidden>המאמת בודק מה נובע מהנחות היסוד שהוזנו להוכחה. הבדיקה עוקבת אחר הטיעון שפורסם דרך המקורות המצוטטים, לרבות הקשרים המוצהרים לחז״ל ולראשונים, ומציינת היכן כל הנחה מופיעה לראשונה. נרשמים המהדורה ומראה המקום שנבדקו, ומוסבר המעבר מן המקור אל ההנחה הפורמלית. החבילה מציגה את החוליות לפי סדרן, את מצבן ואת הנוסחאות של צומתי הטיעון. במקרה של פער או סתירה, מצוינים החוליה המוקדמת ביותר שנפגעה והסבר עליה.</p>
+        <p class="claim-classes" data-en><strong>Claim type:</strong> descriptive says what a text or source records; interpretive explains how it is read; deontic states what is required, permitted or forbidden.</p>
+        <p class="claim-classes" data-he lang="he" hidden><strong>סוג הטענה:</strong> תיאורית מציינת מה כתוב במקור; פרשנית מסבירה כיצד קוראים אותו; נורמטיבית קובעת מה חובה, מותר או אסור.</p>
+        <p class="limit-note" data-en>A machine-checked deduction does not authenticate a text or prove that its formal reading is the only possible reading.</p>
+        <p class="limit-note" data-he lang="he" hidden>היסק שנבדק במחשב אינו מאמת את נוסח המקור ואינו מוכיח שהקריאה הפורמלית היא הקריאה היחידה האפשרית.</p>
+      </div>
+      <ul class="finding-list">
+        <li><span class="finding-index">A</span><span><strong data-en>Supported</strong><strong data-he lang="he" hidden>נתמך</strong><span data-en>The conclusion follows from the listed premises.</span><span data-he lang="he" hidden>המסקנה נובעת מהנחות היסוד הרשומות.</span></span></li>
+        <li><span class="finding-index">B</span><span><strong data-en>Conditional</strong><strong data-he lang="he" hidden>מותנה</strong><span data-en>The conclusion needs an additional named premise.</span><span data-he lang="he" hidden>המסקנה תלויה בהנחה נוספת שמצוינת במפורש.</span></span></li>
+        <li><span class="finding-index">C</span><span><strong data-en>Logical gap</strong><strong data-he lang="he" hidden>פער לוגי</strong><span data-en>A counterexample shows that the premise alone does not yield the conclusion.</span><span data-he lang="he" hidden>דוגמה נגדית מראה שההנחה לבדה אינה גוררת את המסקנה.</span></span></li>
+        <li><span class="finding-index">D</span><span><strong data-en>Contradiction</strong><strong data-he lang="he" hidden>סתירה</strong><span data-en>The premises and conclusion cannot all hold together.</span><span data-he lang="he" hidden>הנחות היסוד והמסקנה אינן יכולות להתקיים יחד.</span></span></li>
+        <li><span class="finding-index">E</span><span><strong data-en>Internal inconsistency</strong><strong data-he lang="he" hidden>חוסר עקביות פנימי</strong><span data-en>Two or more claims in the same argument conflict.</span><span data-he lang="he" hidden>שתי טענות או יותר באותו טיעון מתנגשות זו בזו.</span></span></li>
+      </ul>
+    </section>
+
+    <aside class="source-note">
+      <span class="source-note-symbol" aria-hidden="true">✳</span>
+      <div><h2><span data-en>About the text</span><span data-he lang="he" hidden>על נוסח הטקסט</span></h2>
+        <p data-en>Quotations come from my personal database. Sefaria links are provided for reference. I cannot guarantee that every letter matches.</p>
+        <p data-he lang="he" hidden>הציטוטים לקוחים ממסד הנתונים האישי שלי. קישורים לספריא מובאים לעיון. איני יכול להבטיח התאמה של כל אות ואות.</p>
+      </div>
+    </aside>
+  </main>
+  <footer class="site-footer">
+    <a class="footer-brand" href="/"><img src="./pomegranate.svg" width="36" height="36" alt=""><span>Human Slop Audit</span></a>
+    <span data-en>A missing search result does not prove that no source exists.</span><span data-he lang="he" hidden>היעדר תוצאה בחיפוש אינו הוכחה לכך שאין מקור.</span>
+    <div class="footer-feeds"><a href="/feed.xml">English RSS</a><a href="/feed-he.xml" lang="he">עברית · RSS</a><a class="fruit-language-link" href="https://github.com/bayfitt/fruit-icon-language">Fruit Icon Language</a></div>
+  </footer>
+</body>
+</html>

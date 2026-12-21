@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/bayfitt/halacha-verifier/blob/main/schema/claim.schema.json",
+  "title": "Halacha Verifier claim and ordered inference chain",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "id", "finding_id", "proposition", "conclusion", "premises", "argument_chain", "lean_check"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "id": {"$ref": "#/$defs/id"},
+    "finding_id": {"$ref": "#/$defs/id"},
+    "proposition": {"$ref": "#/$defs/localized"},
+    "conclusion": {"$ref": "#/$defs/formula"},
+    "premises": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/premise"}},
+    "argument_chain": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/link"}},
+    "lean_check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["solution_source"],
+      "properties": {"solution_source": {"type": "string", "pattern": "^claims/[a-z][a-z0-9_-]{0,79}\\.lean$"}}
+    }
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[a-z][a-z0-9_-]{0,79}$"},
+    "localized": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["en", "he"],
+      "properties": {"en": {"type": "string", "minLength": 1}, "he": {"type": "string", "minLength": 1}}
+    },
+    "status": {"enum": ["supported", "conditional", "logical_gap", "contradiction", "internal_inconsistency"]},
+    "role": {"enum": ["explicit_source_statement", "reported_opinion", "interpretation", "case_classification", "added_premise", "inference", "conclusion"]},
+    "layer": {"enum": ["chazal", "geonim", "rishonim", "acharonim", "contemporary", "auditor_assumption"]},
+    "relation": {"enum": ["supports", "interprets", "adds_premise", "applies_exception", "outranks", "challenges"]},
+    "modality": {"enum": ["factual", "obligation", "prohibition", "permission", "exempted", "exception", "uncertain", "other"]},
+    "formula": {
+      "oneOf": [
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["op", "id", "modality"],
+          "properties": {"op": {"const": "atom"}, "id": {"type": "integer", "minimum": 0, "maximum": 1000000000}, "modality": {"$ref": "#/$defs/modality"}}
+        },
+        {"type": "object", "additionalProperties": false, "required": ["op"], "properties": {"op": {"const": "truth"}}},
+        {"type": "object", "additionalProperties": false, "required": ["op"], "properties": {"op": {"const": "falsity"}}},
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["op", "value"],
+          "properties": {"op": {"const": "not"}, "value": {"$ref": "#/$defs/formula"}}
+        },
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["op", "left", "right"],
+          "properties": {"op": {"enum": ["and", "or", "implies"]}, "left": {"$ref": "#/$defs/formula"}, "right": {"$ref": "#/$defs/formula"}}
+        }
+      ]
+    },
+    "premise": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "statement", "formula", "source_ids", "role", "layer"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "statement": {"$ref": "#/$defs/localized"},
+        "formula": {"$ref": "#/$defs/formula"},
+        "source_ids": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/id"}},
+        "role": {"$ref": "#/$defs/role"},
+        "layer": {"$ref": "#/$defs/layer"}
+      }
+    },
+    "link": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "from", "to", "kind", "status", "reason"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "from": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/id"}},
+        "to": {"$ref": "#/$defs/id"},
+        "kind": {"$ref": "#/$defs/relation"},
+        "status": {"$ref": "#/$defs/status"},
+        "reason": {"$ref": "#/$defs/localized"}
+      }
+    }
+  }
+}

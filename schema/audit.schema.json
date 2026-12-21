@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/bayfitt/halacha-verifier/blob/main/schema/audit.schema.json",
+  "title": "Halacha Verifier audit record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "id", "published_at", "title", "author", "work", "topics", "summary", "findings", "sources", "source_notice"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "id": {"$ref": "#/$defs/id"},
+    "published_at": {"type": "string", "format": "date-time"},
+    "title": {"$ref": "#/$defs/localized"},
+    "author": {"type": "string", "minLength": 1},
+    "work": {"type": "string", "minLength": 1},
+    "topics": {"type": "array", "items": {"type": "string", "minLength": 1}},
+    "summary": {"$ref": "#/$defs/localized"},
+    "findings": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/finding"}
+    },
+    "sources": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/source"}},
+    "source_notice": {
+      "allOf": [
+        {"$ref": "#/$defs/localized"},
+        {"properties": {"en": {"const": "Quotations come from my personal database. Sefaria links are provided for reference. I cannot guarantee that every letter matches."}}}
+      ]
+    }
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[a-z][a-z0-9_-]{0,79}$"},
+    "localized": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["en", "he"],
+      "properties": {"en": {"type": "string", "minLength": 1}, "he": {"type": "string", "minLength": 1}}
+    },
+    "status": {"enum": ["supported", "conditional", "logical_gap", "contradiction", "internal_inconsistency"]},
+    "finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "claim_type", "status", "summary"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "claim_type": {"enum": ["descriptive", "interpretive", "deontic"]},
+        "status": {"$ref": "#/$defs/status"},
+        "summary": {"$ref": "#/$defs/localized"},
+        "first_issue_link_id": {"$ref": "#/$defs/id"},
+        "first_issue_summary": {"$ref": "#/$defs/localized"}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"status": {"enum": ["logical_gap", "contradiction", "internal_inconsistency"]}}},
+          "then": {"required": ["first_issue_link_id", "first_issue_summary"]},
+          "else": {"not": {"anyOf": [{"required": ["first_issue_link_id"]}, {"required": ["first_issue_summary"]}]}}
+        }
+      ]
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "url"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "title": {"type": "string", "minLength": 1},
+        "url": {"type": "string", "format": "uri", "pattern": "^https://"},
+        "author": {"type": "string"},
+        "reference": {"type": "string"}
+      }
+    }
+  }
+}

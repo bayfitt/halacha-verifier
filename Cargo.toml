@@ -1,0 +1,29 @@
+[workspace]
+members = [".", "crates/source_discovery"]
+resolver = "3"
+
+[package]
+name = "halacha-verifier"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+rust-version = "1.99.1"
+description = "Reproducible, machine-checked logic for auditable halakhic argument chains"
+repository = "https://github.com/bayfitt/halacha-verifier"
+readme = "README.md"
+
+[dependencies]
+clap = { version = "4.5", features = ["derive"] }
+hex = "0.4"
+halacha-source-discovery = { path = "crates/source_discovery" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+tempfile = "3"
+thiserror = "2"
+walkdir = "2"
+zip = { version = "=9.10.0", default-features = false, features = ["deflate"] }
+
+[[bin]]
+name = "halacha-verifier"
+path = "src/main.rs"

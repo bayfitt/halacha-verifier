@@ -1,0 +1,16 @@
+name = "HalachaVerifier"
+version = "0.1.0"
+defaultTargets = ["HalachaVerifier", "halacha-verifier-check"]
+
+[[lean_lib]]
+name = "HalachaVerifier"
+
+[[lean_lib]]
+name = "Challenge"
+
+[[lean_lib]]
+name = "Solution"
+
+[[lean_exe]]
+name = "halacha-verifier-check"
+root = "Main"

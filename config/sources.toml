@@ -1,0 +1,85 @@
+schema_version = 1
+
+# Discovery records public metadata only. Each match needs human editorial review.
+# Follow page links for the published work; this scanner does not fetch full texts.
+# Every configured URL was read-only checked on 2026-12-21; runtime errors stay explicit.
+
+[[sources]]
+id = "hamaayan-current-issue"
+name = "HaMa'ayan journal issue index"
+kind = "html_index"
+url = "https://www.machonso.org/hamaayan/"
+language = "he"
+scope = "Published journal issues and article index pages"
+eligibility_rule = "Confirm that the entry is a substantive halakhic essay, responsum, or relevant book chapter by an identified author. Ignore editor notes, book notices, replies without substantive argument, and unrelated history."
+item_selector = "a[href*='id=']"
+fallback_charset = "windows-1255"
+
+[[sources]]
+id = "emunat-itecha-latest-issue"
+name = "Emunat Itecha journal download index"
+kind = "html_index"
+url = "https://www.toraland.org.il/%D7%93%D7%A4%D7%99-%D7%A0%D7%97%D7%99%D7%AA%D7%94/%D7%A7%D7%91%D7%A6%D7%99-%D7%90%D7%9E%D7%95%D7%A0%D7%AA-%D7%A2%D7%AA%D7%99%D7%9A-%D7%9C%D7%94%D7%95%D7%A8%D7%93%D7%94/"
+language = "he"
+scope = "The institute's twenty newest published issue and PDF links"
+eligibility_rule = "Select an identifiable new issue or article index. Check the actual article and author before admitting it to the halakhic audit queue."
+item_selector = "a[href*='/media/']"
+max_items = 20
+
+[[sources]]
+id = "etzion-hebrew-publications"
+name = "Torat Har Etzion Hebrew publication feed"
+kind = "rss"
+url = "https://www.etzion.org.il/he/rss.xml"
+language = "he"
+scope = "Recent published Hebrew articles, study series, and site updates"
+eligibility_rule = "Retain substantial halakhic analysis or a named-author teshuvah only. Exclude audio-only lessons, daily study posts, general updates, promotional items, and unsourced Q&A."
+
+[[sources]]
+id = "etzion-english-publications"
+name = "Torat Har Etzion English publication feed"
+kind = "rss"
+url = "https://www.etzion.org.il/en/rss.xml"
+language = "en"
+scope = "Recent published English articles, study series, and site updates"
+eligibility_rule = "Retain substantial halakhic analysis or a named-author teshuvah only. Exclude audio-only lessons, daily study posts, general updates, promotional items, and unsourced Q&A."
+
+[[sources]]
+id = "deracheha-published-essays"
+name = "Deracheha published essays"
+kind = "rss"
+url = "https://www.deracheha.org/feed/"
+language = "en"
+scope = "Authored articles on halakhah and women's mitzvot"
+eligibility_rule = "Confirm the essay author, scope, complete article text, primary-source citations, and whether it presents analysis or practical guidance. Treat the result as an argument audit rather than a practical ruling."
+
+[[sources]]
+id = "kodeshpress-new-arrivals"
+name = "Kodesh Press new-arrivals Atom feed"
+kind = "atom"
+url = "https://kodeshpress.com/collections/new-arrivals.atom"
+language = "en"
+scope = "The publisher's public new-arrivals catalog"
+eligibility_rule = "Confirm that the item is a newly released, substantial halakhic work or self-contained researched essay by an identified author. The catalog date is not a publication date; verify release timing and authorship on the publisher's product page before queueing it for audit. Exclude unrelated Jewish thought, children's books, promotions, and pre-orders until released."
+publication_date_from_feed = false
+
+[[sources]]
+id = "judaicaplaza-new-halacha-seforim"
+name = "Judaica Plaza newest halacha books"
+kind = "atom"
+url = "https://judaicaplaza.com/collections/halacha.atom?sort_by=created-descending"
+language = "mixed"
+scope = "The retailer's 25 newest catalog listings in its Halacha collection"
+eligibility_rule = "Treat this only as a discovery signal from a retailer, not a publisher attestation. Confirm that the listing is a genuinely new substantial halakhic work or self-contained researched essay, find the original publisher and named author, and check that it is not a reprint, restocking, or old work newly listed by the retailer. Exclude general Judaica, brief guides, and routine practical Q&A."
+publication_date_from_feed = false
+
+[[sources]]
+id = "hakirah-current-issue"
+name = "Hakirah current journal issue"
+kind = "html_index"
+url = "https://hakirah.org/"
+language = "en"
+scope = "The first current-issue link shown on the journal homepage"
+eligibility_rule = "Audit a complete article only after checking the current issue page, named author, access, and direct relevance to halakhah. Exclude general Jewish studies and issue notices."
+item_selector = "a[href*='Volume']"
+max_items = 1

@@ -1,0 +1,54 @@
+name: Verifier CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Install system checkers
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes bubblewrap unzip zstd
+
+      - name: Install pinned Rust
+        run: rustup toolchain install 1.99.1 --profile minimal --component rustfmt --component clippy
+
+      - name: Check formatting and Rust tests
+        run: |
+          cargo +1.99.1 fmt --all -- --check
+          cargo +1.99.1 test --workspace --locked
+
+      - name: Install pinned formal checkers
+        run: |
+          ./scripts/install-checkers.sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Check toolchain and replay the synthetic package
+        run: |
+          cargo +1.99.1 run --locked -- doctor --json
+          cargo +1.99.1 run --locked -- package examples/library-gap --output target/library-gap-verified.zip --json
+
+      - name: Check Lean core and paranoid comparator
+        working-directory: lean
+        run: |
+          lake build
+          lake check --paranoid --json
+          lake comparator --config comparator.json --paranoid --json
+
+      - name: Check bilingual Site and RSS contract
+        run: |
+          python3 -m json.tool schema/audit.schema.json > /dev/null
+          python3 -m json.tool schema/claim.schema.json > /dev/null
+          python3 -m unittest discover -s sites/human-slop-audit/tests -v
+          node --check sites/human-slop-audit/dist/app.js
+          python3 sites/human-slop-audit/build_feeds.py --base-url https://human-slop-audit.benfitty12.chatgpt.site --check

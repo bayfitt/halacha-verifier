@@ -1,0 +1,1944 @@
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fs::{self, File},
+    io::{Read, Write},
+    path::{Component, Path, PathBuf},
+    process::{Command, Stdio},
+    time::{Duration, Instant},
+};
+use thiserror::Error;
+use walkdir::WalkDir;
+use zip::{DateTime, ZipArchive, ZipWriter, write::SimpleFileOptions};
+
+pub const AUDIT_SCHEMA_VERSION: u16 = 1;
+const MAX_ARCHIVE_BYTES: u64 = 512 * 1024 * 1024;
+const MAX_ARCHIVE_ENTRIES: usize = 4096;
+const MAX_ENTRY_BYTES: u64 = 64 * 1024 * 1024;
+pub const SOURCE_NOTICE_EN: &str = "Quotations come from my personal database. Sefaria links are provided for reference. I cannot guarantee that every letter matches.";
+
+#[derive(Debug, Error)]
+pub enum VerifyError {
+    #[error("could not read {path}: {source}")]
+    Io {
+        path: PathBuf,
+        #[source]
+        source: std::io::Error,
+    },
+    #[error("could not read audit JSON: {0}")]
+    Json(#[from] serde_json::Error),
+    #[error("invalid audit package: {0}")]
+    Invalid(String),
+    #[error("could not read audit ZIP: {0}")]
+    Zip(#[from] zip::result::ZipError),
+    #[error("tool failed: {0}")]
+    Tool(String),
+}
+
+fn io_error(path: impl AsRef<Path>, source: std::io::Error) -> VerifyError {
+    VerifyError::Io {
+        path: path.as_ref().to_owned(),
+        source,
+    }
+}
+
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct LocalizedText {
+    pub en: String,
+    pub he: String,
+}
+
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Finding {
+    pub id: String,
+    pub claim_type: ClaimType,
+    pub status: FindingStatus,
+    pub summary: LocalizedText,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub first_issue_link_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub first_issue_summary: Option<LocalizedText>,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ClaimType {
+    Descriptive,
+    Interpretive,
+    Deontic,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FindingStatus {
+    Supported,
+    Conditional,
+    LogicalGap,
+    Contradiction,
+    InternalInconsistency,
+}
+
+impl FindingStatus {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Supported => "supported",
+            Self::Conditional => "conditional",
+            Self::LogicalGap => "logical_gap",
+            Self::Contradiction => "contradiction",
+            Self::InternalInconsistency => "internal_inconsistency",
+        }
+    }
+}
+
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Citation {
+    pub id: String,
+    pub title: String,
+    pub url: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub author: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reference: Option<String>,
+}
+
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct AuditRecord {
+    pub schema_version: u16,
+    pub id: String,
+    pub published_at: String,
+    pub title: LocalizedText,
+    pub author: String,
+    pub work: String,
+    pub topics: Vec<String>,
+    pub summary: LocalizedText,
+    pub findings: Vec<Finding>,
+    pub sources: Vec<Citation>,
+    pub source_notice: LocalizedText,
+}
+
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Premise {
+    pub id: String,
+    pub statement: LocalizedText,
+    pub formula: Formula,
+    pub source_ids: Vec<String>,
+    pub role: ClaimRole,
+    pub layer: HistoricalLayer,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum HistoricalLayer {
+    Chazal,
+    Geonim,
+    Rishonim,
+    Acharonim,
+    Contemporary,
+    AuditorAssumption,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ClaimRole {
+    ExplicitSourceStatement,
+    ReportedOpinion,
+    Interpretation,
+    CaseClassification,
+    AddedPremise,
+    Inference,
+    Conclusion,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, Eq, Ord, PartialEq, PartialOrd, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Modality {
+    Factual,
+    Obligation,
+    Prohibition,
+    Permission,
+    Exempted,
+    Exception,
+    Uncertain,
+    Other,
+}
+
+impl Modality {
+    fn label(self) -> &'static str {
+        match self {
+            Self::Factual => "factual",
+            Self::Obligation => "obligation",
+            Self::Prohibition => "prohibition",
+            Self::Permission => "permission",
+            Self::Exempted => "exempted",
+            Self::Exception => "exception",
+            Self::Uncertain => "uncertain",
+            Self::Other => "other",
+        }
+    }
+}
+
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
+pub enum Formula {
+    Atom {
+        id: u64,
+        modality: Modality,
+    },
+    Truth,
+    Falsity,
+    Not {
+        value: Box<Formula>,
+    },
+    And {
+        left: Box<Formula>,
+        right: Box<Formula>,
+    },
+    Or {
+        left: Box<Formula>,
+        right: Box<Formula>,
+    },
+    Implies {
+        left: Box<Formula>,
+        right: Box<Formula>,
+    },
+}
+
+type AtomKey = (u64, Modality);
+
+impl Formula {
+    fn collect_atoms(
+        &self,
+        atoms: &mut BTreeSet<AtomKey>,
+        depth: usize,
+    ) -> Result<usize, VerifyError> {
+        if depth > 128 {
+            return Err(VerifyError::Invalid(
+                "formal formula is deeper than 128 operators".into(),
+            ));
+        }
+        let nodes = match self {
+            Self::Atom { id, modality } => {
+                if *id > 1_000_000_000 {
+                    return Err(VerifyError::Invalid(
+                        "formal atom id exceeds its allowed range".into(),
+                    ));
+                }
+                atoms.insert((*id, *modality));
+                1
+            }
+            Self::Truth | Self::Falsity => 1,
+            Self::Not { value } => 1 + value.collect_atoms(atoms, depth + 1)?,
+            Self::And { left, right }
+            | Self::Or { left, right }
+            | Self::Implies { left, right } => {
+                1 + left.collect_atoms(atoms, depth + 1)? + right.collect_atoms(atoms, depth + 1)?
+            }
+        };
+        if nodes > 4096 {
+            return Err(VerifyError::Invalid(
+                "formal formula has more than 4096 operators".into(),
+            ));
+        }
+        Ok(nodes)
+    }
+
+    fn to_smt(&self) -> String {
+        match self {
+            Self::Atom { id, modality } => atom_name((*id, *modality)),
+            Self::Truth => "true".into(),
+            Self::Falsity => "false".into(),
+            Self::Not { value } => format!("(not {})", value.to_smt()),
+            Self::And { left, right } => format!("(and {} {})", left.to_smt(), right.to_smt()),
+            Self::Or { left, right } => format!("(or {} {})", left.to_smt(), right.to_smt()),
+            Self::Implies { left, right } => format!("(=> {} {})", left.to_smt(), right.to_smt()),
+        }
+    }
+
+    fn to_lean(&self) -> String {
+        match self {
+            Self::Atom { id, modality } => format!(
+                "HalachaVerifier.Formula.atom (HalachaVerifier.Atom.mk {id} HalachaVerifier.Modality.{})",
+                modality.label()
+            ),
+            Self::Truth => "HalachaVerifier.Formula.truth".into(),
+            Self::Falsity => "HalachaVerifier.Formula.falsity".into(),
+            Self::Not { value } => format!("HalachaVerifier.Formula.neg ({})", value.to_lean()),
+            Self::And { left, right } => format!(
+                "HalachaVerifier.Formula.and ({}) ({})",
+                left.to_lean(),
+                right.to_lean()
+            ),
+            Self::Or { left, right } => format!(
+                "HalachaVerifier.Formula.or ({}) ({})",
+                left.to_lean(),
+                right.to_lean()
+            ),
+            Self::Implies { left, right } => format!(
+                "HalachaVerifier.Formula.imp ({}) ({})",
+                left.to_lean(),
+                right.to_lean()
+            ),
+        }
+    }
+
+    fn evaluate(&self, model: &BTreeMap<AtomKey, bool>) -> Result<bool, VerifyError> {
+        Ok(match self {
+            Self::Atom { id, modality } => *model.get(&(*id, *modality)).ok_or_else(|| {
+                VerifyError::Invalid(format!(
+                    "counterexample model omits atom {id}/{}",
+                    modality.label()
+                ))
+            })?,
+            Self::Truth => true,
+            Self::Falsity => false,
+            Self::Not { value } => !value.evaluate(model)?,
+            Self::And { left, right } => left.evaluate(model)? && right.evaluate(model)?,
+            Self::Or { left, right } => left.evaluate(model)? || right.evaluate(model)?,
+            Self::Implies { left, right } => !left.evaluate(model)? || right.evaluate(model)?,
+        })
+    }
+}
+
+fn atom_name((id, modality): AtomKey) -> String {
+    format!("a_{id}_{}", modality.label())
+}
+
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArgumentLink {
+    pub id: String,
+    pub from: Vec<String>,
+    pub to: String,
+    pub kind: RelationKind,
+    pub status: FindingStatus,
+    pub reason: LocalizedText,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RelationKind {
+    Supports,
+    Interprets,
+    AddsPremise,
+    AppliesException,
+    Outranks,
+    Challenges,
+}
+
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct LeanCheck {
+    pub solution_source: String,
+}
+
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClaimRecord {
+    pub schema_version: u16,
+    pub id: String,
+    pub finding_id: String,
+    pub proposition: LocalizedText,
+    pub conclusion: Formula,
+    pub premises: Vec<Premise>,
+    pub argument_chain: Vec<ArgumentLink>,
+    pub lean_check: LeanCheck,
+}
+
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct IntegrityFile {
+    pub schema_version: u16,
+    pub algorithm: String,
+    pub files: BTreeMap<String, String>,
+}
+
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+pub struct VerificationReport {
+    pub schema_version: u16,
+    pub audit_id: String,
+    pub claims_checked: usize,
+    pub files_checked: usize,
+    pub lean_checks: usize,
+    pub solver_checks: usize,
+    pub audit_sha256: String,
+    pub findings: Vec<Finding>,
+    pub check_results: Vec<CheckResult>,
+    pub tool_versions: BTreeMap<String, String>,
+    pub sandboxed: bool,
+}
+
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+pub struct CheckResult {
+    pub claim_id: String,
+    pub step_id: String,
+    pub checker: String,
+    pub inputs: BTreeMap<String, String>,
+    pub result: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub model: Option<BTreeMap<String, bool>>,
+    pub output_sha256: String,
+    pub sandboxed: bool,
+}
+
+pub fn sha256(bytes: &[u8]) -> String {
+    hex::encode(Sha256::digest(bytes))
+}
+
+fn sha256_file(path: &Path) -> Result<String, VerifyError> {
+    let mut file = File::open(path).map_err(|error| io_error(path, error))?;
+    let mut digest = Sha256::new();
+    let mut buffer = [0u8; 64 * 1024];
+    loop {
+        let read = file
+            .read(&mut buffer)
+            .map_err(|error| io_error(path, error))?;
+        if read == 0 {
+            break;
+        }
+        digest.update(&buffer[..read]);
+    }
+    Ok(hex::encode(digest.finalize()))
+}
+
+pub fn validate_relative_path(value: &str) -> Result<PathBuf, VerifyError> {
+    if value.is_empty()
+        || value.starts_with('/')
+        || value.starts_with('\\')
+        || value.contains('\\')
+        || value.contains(':')
+        || value.chars().any(char::is_control)
+    {
+        return Err(VerifyError::Invalid(format!(
+            "unsafe package path {value:?}"
+        )));
+    }
+    if value
+        .split('/')
+        .any(|part| part.is_empty() || part == "." || part == ".." || part.starts_with('.'))
+    {
+        return Err(VerifyError::Invalid(format!(
+            "unsafe package path {value:?}"
+        )));
+    }
+    let path = Path::new(value);
+    if path
+        .components()
+        .any(|part| !matches!(part, Component::Normal(_)))
+    {
+        return Err(VerifyError::Invalid(format!(
+            "unsafe package path {value:?}"
+        )));
+    }
+    Ok(path.to_owned())
+}
+
+fn valid_id(id: &str) -> bool {
+    !id.is_empty()
+        && id.len() <= 80
+        && id.bytes().all(|byte| {
+            byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-' || byte == b'_'
+        })
+        && id.as_bytes()[0].is_ascii_lowercase()
+}
+
+fn validate_url(url: &str) -> Result<(), VerifyError> {
+    let Some(authority) = url
+        .strip_prefix("https://")
+        .and_then(|tail| tail.split('/').next())
+    else {
+        return Err(VerifyError::Invalid(format!(
+            "citation URL must use HTTPS: {url:?}"
+        )));
+    };
+    if authority.is_empty() || authority.contains('@') || authority.contains(['?', '#']) {
+        return Err(VerifyError::Invalid(format!(
+            "citation URL has an invalid authority: {url:?}"
+        )));
+    }
+    Ok(())
+}
+
+fn parse_rfc3339_shape(value: &str) -> bool {
+    let bytes = value.as_bytes();
+    if bytes.len() < 20
+        || bytes.get(4) != Some(&b'-')
+        || bytes.get(7) != Some(&b'-')
+        || bytes.get(10) != Some(&b'T')
+        || bytes.get(13) != Some(&b':')
+        || bytes.get(16) != Some(&b':')
+    {
+        return false;
+    }
+    let number = |start: usize, end: usize| -> Option<u32> {
+        let text = std::str::from_utf8(bytes.get(start..end)?).ok()?;
+        if !text.bytes().all(|byte| byte.is_ascii_digit()) {
+            return None;
+        }
+        text.parse().ok()
+    };
+    let Some(year) = number(0, 4) else {
+        return false;
+    };
+    let Some(month) = number(5, 7) else {
+        return false;
+    };
+    let Some(day) = number(8, 10) else {
+        return false;
+    };
+    let Some(hour) = number(11, 13) else {
+        return false;
+    };
+    let Some(minute) = number(14, 16) else {
+        return false;
+    };
+    let Some(second) = number(17, 19) else {
+        return false;
+    };
+    let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+    let max_day = match month {
+        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+        4 | 6 | 9 | 11 => 30,
+        2 if leap => 29,
+        2 => 28,
+        _ => return false,
+    };
+    if day == 0 || day > max_day || hour > 23 || minute > 59 || second > 60 {
+        return false;
+    }
+    let mut end = 19;
+    if bytes.get(end) == Some(&b'.') {
+        end += 1;
+        let start = end;
+        while bytes.get(end).is_some_and(u8::is_ascii_digit) {
+            end += 1;
+        }
+        if end == start {
+            return false;
+        }
+    }
+    match bytes.get(end) {
+        Some(b'Z') => end + 1 == bytes.len(),
+        Some(b'+' | b'-') => {
+            end + 6 == bytes.len()
+                && bytes.get(end + 3) == Some(&b':')
+                && bytes.get(end + 1).is_some_and(u8::is_ascii_digit)
+                && bytes.get(end + 2).is_some_and(u8::is_ascii_digit)
+                && bytes.get(end + 4).is_some_and(u8::is_ascii_digit)
+                && bytes.get(end + 5).is_some_and(u8::is_ascii_digit)
+                && number(end + 1, end + 3).is_some_and(|h| h <= 23)
+                && number(end + 4, end + 6).is_some_and(|m| m <= 59)
+        }
+        _ => false,
+    }
+}
+
+pub fn parse_audit(root: &Path) -> Result<AuditRecord, VerifyError> {
+    let audit_path = root.join("audit.json");
+    let bytes = fs::read(&audit_path).map_err(|error| io_error(&audit_path, error))?;
+    let audit: AuditRecord = serde_json::from_slice(&bytes)?;
+    if audit.schema_version != AUDIT_SCHEMA_VERSION {
+        return Err(VerifyError::Invalid(format!(
+            "unsupported audit schema version {}",
+            audit.schema_version
+        )));
+    }
+    if !valid_id(&audit.id) {
+        return Err(VerifyError::Invalid("audit id is invalid".into()));
+    }
+    if !parse_rfc3339_shape(&audit.published_at) {
+        return Err(VerifyError::Invalid(
+            "published_at must include an RFC 3339 date and timezone".into(),
+        ));
+    }
+    require_bilingual("title", &audit.title)?;
+    require_bilingual("summary", &audit.summary)?;
+    require_bilingual("source_notice", &audit.source_notice)?;
+    if audit.source_notice.en != SOURCE_NOTICE_EN {
+        return Err(VerifyError::Invalid(
+            "source_notice.en must use the approved concise personal-database notice".into(),
+        ));
+    }
+    if audit.author.trim().is_empty() || audit.work.trim().is_empty() {
+        return Err(VerifyError::Invalid(
+            "author and work must be identified".into(),
+        ));
+    }
+    if audit.findings.is_empty() {
+        return Err(VerifyError::Invalid(
+            "a published audit must contain at least one checked finding".into(),
+        ));
+    }
+    if audit.sources.is_empty() {
+        return Err(VerifyError::Invalid(
+            "a published audit must cite its source".into(),
+        ));
+    }
+    let mut finding_ids = BTreeSet::new();
+    for finding in &audit.findings {
+        if !valid_id(&finding.id) || !finding_ids.insert(&finding.id) {
+            return Err(VerifyError::Invalid(
+                "finding ids must be unique lowercase slugs".into(),
+            ));
+        }
+        require_bilingual("finding summary", &finding.summary)?;
+        let has_formal_issue = matches!(
+            finding.status,
+            FindingStatus::LogicalGap
+                | FindingStatus::Contradiction
+                | FindingStatus::InternalInconsistency
+        );
+        if has_formal_issue != finding.first_issue_link_id.is_some()
+            || has_formal_issue != finding.first_issue_summary.is_some()
+        {
+            return Err(VerifyError::Invalid(format!(
+                "finding {} needs a bilingual first-issue reference exactly when its status reports a gap or conflict",
+                finding.id
+            )));
+        }
+        if let Some(summary) = &finding.first_issue_summary {
+            require_bilingual("first issue summary", summary)?;
+        }
+    }
+    let mut source_ids = BTreeSet::new();
+    for source in &audit.sources {
+        if !valid_id(&source.id) || !source_ids.insert(&source.id) {
+            return Err(VerifyError::Invalid(
+                "source ids must be unique lowercase slugs".into(),
+            ));
+        }
+        if source.title.trim().is_empty() {
+            return Err(VerifyError::Invalid(
+                "every source must have a title".into(),
+            ));
+        }
+        validate_url(&source.url)?;
+    }
+    Ok(audit)
+}
+
+fn require_bilingual(field: &str, value: &LocalizedText) -> Result<(), VerifyError> {
+    if value.en.trim().is_empty() || value.he.trim().is_empty() {
+        return Err(VerifyError::Invalid(format!(
+            "{field} must have nonempty English and Hebrew text"
+        )));
+    }
+    Ok(())
+}
+
+pub fn parse_claim(path: &Path) -> Result<ClaimRecord, VerifyError> {
+    let bytes = fs::read(path).map_err(|error| io_error(path, error))?;
+    let claim: ClaimRecord = serde_json::from_slice(&bytes)?;
+    if claim.schema_version != AUDIT_SCHEMA_VERSION {
+        return Err(VerifyError::Invalid(format!(
+            "claim {} has an unsupported schema version",
+            claim.id
+        )));
+    }
+    if !valid_id(&claim.id) || !valid_id(&claim.finding_id) {
+        return Err(VerifyError::Invalid(
+            "claim or finding id is invalid".into(),
+        ));
+    }
+    require_bilingual("claim proposition", &claim.proposition)?;
+    if claim.premises.is_empty() {
+        return Err(VerifyError::Invalid(format!(
+            "claim {} has no explicit premises",
+            claim.id
+        )));
+    }
+    let mut premise_ids = BTreeSet::new();
+    for premise in &claim.premises {
+        if !valid_id(&premise.id) || !premise_ids.insert(&premise.id) {
+            return Err(VerifyError::Invalid(format!(
+                "claim {} contains a premise without an id or role",
+                claim.id
+            )));
+        }
+        if premise.source_ids.is_empty()
+            || premise.source_ids.iter().any(|source| !valid_id(source))
+        {
+            return Err(VerifyError::Invalid(format!(
+                "claim {} has a premise without a valid source reference",
+                claim.id
+            )));
+        }
+        require_bilingual("premise", &premise.statement)?;
+        let mut atoms = BTreeSet::new();
+        premise.formula.collect_atoms(&mut atoms, 0)?;
+    }
+    let mut atoms = BTreeSet::new();
+    claim.conclusion.collect_atoms(&mut atoms, 0)?;
+    for link in &claim.argument_chain {
+        if !valid_id(&link.id)
+            || link.from.is_empty()
+            || !valid_id(&link.to)
+            || link.from.iter().any(|node| !valid_id(node))
+        {
+            return Err(VerifyError::Invalid(format!(
+                "claim {} contains an incomplete argument link",
+                claim.id
+            )));
+        }
+        require_bilingual("argument-link reason", &link.reason)?;
+    }
+    let check = &claim.lean_check;
+    validate_relative_path(&check.solution_source)?;
+    Ok(claim)
+}
+
+pub fn check_integrity(root: &Path) -> Result<(usize, String), VerifyError> {
+    let integrity_path = root.join("integrity.json");
+    let integrity_bytes =
+        fs::read(&integrity_path).map_err(|error| io_error(&integrity_path, error))?;
+    let integrity: IntegrityFile = serde_json::from_slice(&integrity_bytes)?;
+    if integrity.schema_version != AUDIT_SCHEMA_VERSION || integrity.algorithm != "sha256" {
+        return Err(VerifyError::Invalid(
+            "integrity manifest must use schema 1 and sha256".into(),
+        ));
+    }
+    if integrity.files.is_empty() || !integrity.files.contains_key("audit.json") {
+        return Err(VerifyError::Invalid(
+            "integrity manifest must hash audit.json".into(),
+        ));
+    }
+    let listed: BTreeSet<String> = integrity.files.keys().cloned().collect();
+    for entry in &listed {
+        validate_relative_path(entry)?;
+    }
+    let mut observed = BTreeSet::new();
+    for item in WalkDir::new(root).follow_links(false) {
+        let item = item
+            .map_err(|error| VerifyError::Invalid(format!("package traversal failed: {error}")))?;
+        if item.file_type().is_symlink() {
+            return Err(VerifyError::Invalid(
+                "symbolic links are not allowed in a public audit package".into(),
+            ));
+        }
+        if item.file_type().is_dir() || item.path() == integrity_path {
+            continue;
+        }
+        if !item.file_type().is_file() {
+            return Err(VerifyError::Invalid(
+                "special files are not allowed in an audit package".into(),
+            ));
+        }
+        let relative = item
+            .path()
+            .strip_prefix(root)
+            .map_err(|error| VerifyError::Invalid(error.to_string()))?
+            .to_string_lossy()
+            .replace('\\', "/");
+        validate_relative_path(&relative)?;
+        observed.insert(relative);
+    }
+    if listed != observed {
+        return Err(VerifyError::Invalid(
+            "integrity manifest does not list exactly the regular files in the package".into(),
+        ));
+    }
+    for (relative, expected) in &integrity.files {
+        if expected.len() != 64 || !expected.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+            return Err(VerifyError::Invalid(format!(
+                "invalid SHA256 digest for {relative}"
+            )));
+        }
+        let path = root.join(validate_relative_path(relative)?);
+        let bytes = fs::read(&path).map_err(|error| io_error(&path, error))?;
+        let actual = sha256(&bytes);
+        if actual != *expected {
+            return Err(VerifyError::Invalid(format!(
+                "SHA256 mismatch for {relative}"
+            )));
+        }
+    }
+    let audit_path = root.join("audit.json");
+    let digest = sha256(&fs::read(&audit_path).map_err(|error| io_error(&audit_path, error))?);
+    Ok((listed.len(), digest))
+}
+
+pub fn validate_package(
+    root: &Path,
+) -> Result<(AuditRecord, Vec<ClaimRecord>, usize, String), VerifyError> {
+    if !root.is_dir() {
+        return Err(VerifyError::Invalid(
+            "audit package root is not a directory".into(),
+        ));
+    }
+    let audit = parse_audit(root)?;
+    let mut claims = Vec::new();
+    let mut referenced_findings = BTreeSet::new();
+    let mut unique_ids = BTreeSet::new();
+    for finding in &audit.findings {
+        let filename = format!("claims/{}.json", finding.id);
+        let relative = validate_relative_path(&filename)?;
+        let path = root.join(relative);
+        let claim = parse_claim(&path)?;
+        if claim.finding_id != finding.id {
+            return Err(VerifyError::Invalid(format!(
+                "claim {} points to finding {}, expected {}",
+                claim.id, claim.finding_id, finding.id
+            )));
+        }
+        if !unique_ids.insert(claim.id.clone()) {
+            return Err(VerifyError::Invalid(format!(
+                "duplicate claim id {}",
+                claim.id
+            )));
+        }
+        referenced_findings.insert(claim.finding_id.clone());
+        if claim.argument_chain.is_empty() {
+            return Err(VerifyError::Invalid(format!(
+                "claim {} has no explicit argument links",
+                claim.id
+            )));
+        }
+        if claim
+            .argument_chain
+            .last()
+            .is_none_or(|link| link.to != claim.id)
+        {
+            return Err(VerifyError::Invalid(format!(
+                "claim {} argument chain must end at its conclusion",
+                claim.id
+            )));
+        }
+        let premise_by_id = claim
+            .premises
+            .iter()
+            .map(|premise| (premise.id.as_str(), premise))
+            .collect::<BTreeMap<_, _>>();
+        let mut available = claim
+            .premises
+            .iter()
+            .filter(|premise| {
+                matches!(
+                    premise.role,
+                    ClaimRole::ExplicitSourceStatement
+                        | ClaimRole::ReportedOpinion
+                        | ClaimRole::Interpretation
+                        | ClaimRole::CaseClassification
+                )
+            })
+            .map(|premise| premise.id.as_str())
+            .collect::<BTreeSet<_>>();
+        let mut weak_nodes = BTreeSet::new();
+        let mut link_ids = BTreeSet::new();
+        let mut targeted_premises = BTreeSet::new();
+        for link in &claim.argument_chain {
+            if !link_ids.insert(&link.id) || available.contains(link.to.as_str()) {
+                return Err(VerifyError::Invalid(format!(
+                    "claim {} has an invalid or dangling argument link",
+                    claim.id
+                )));
+            }
+            let mut from_ids = BTreeSet::new();
+            for from in &link.from {
+                if !from_ids.insert(from.as_str()) || !available.contains(from.as_str()) {
+                    return Err(VerifyError::Invalid(format!(
+                        "claim {} link {} uses a missing or repeated input node {from}",
+                        claim.id, link.id
+                    )));
+                }
+            }
+            if link.to != claim.id && !premise_by_id.contains_key(link.to.as_str()) {
+                return Err(VerifyError::Invalid(format!(
+                    "claim {} link {} targets an unknown node",
+                    claim.id, link.id
+                )));
+            }
+            if !weak_nodes.is_disjoint(&from_ids) && link.status == FindingStatus::Supported {
+                return Err(VerifyError::Invalid(format!(
+                    "claim {} link {} depends on an earlier gap or conflict and cannot be marked supported",
+                    claim.id, link.id
+                )));
+            }
+            if let Some(target) = premise_by_id.get(link.to.as_str()) {
+                if matches!(
+                    target.role,
+                    ClaimRole::AddedPremise | ClaimRole::Inference | ClaimRole::Conclusion
+                ) {
+                    targeted_premises.insert(link.to.as_str());
+                }
+            }
+            if matches!(
+                link.status,
+                FindingStatus::LogicalGap
+                    | FindingStatus::Contradiction
+                    | FindingStatus::InternalInconsistency
+            ) {
+                weak_nodes.insert(link.to.as_str());
+            }
+            available.insert(link.to.as_str());
+        }
+        for premise in &claim.premises {
+            if matches!(
+                premise.role,
+                ClaimRole::AddedPremise | ClaimRole::Inference | ClaimRole::Conclusion
+            ) && !targeted_premises.contains(premise.id.as_str())
+            {
+                return Err(VerifyError::Invalid(format!(
+                    "claim {} derived node {} is absent from the argument chain",
+                    claim.id, premise.id
+                )));
+            }
+        }
+        let first_issue = claim.argument_chain.iter().find(|link| {
+            matches!(
+                link.status,
+                FindingStatus::LogicalGap
+                    | FindingStatus::Contradiction
+                    | FindingStatus::InternalInconsistency
+            )
+        });
+        let expected_status = first_issue.map(|link| link.status).unwrap_or_else(|| {
+            if claim
+                .argument_chain
+                .iter()
+                .any(|link| link.status == FindingStatus::Conditional)
+            {
+                FindingStatus::Conditional
+            } else {
+                FindingStatus::Supported
+            }
+        });
+        if finding.status != expected_status {
+            return Err(VerifyError::Invalid(format!(
+                "finding {} status does not match its earliest formally checked argument link",
+                finding.id
+            )));
+        }
+        if finding.first_issue_link_id.as_deref() != first_issue.map(|link| link.id.as_str()) {
+            return Err(VerifyError::Invalid(format!(
+                "finding {} does not identify its earliest gap or conflict link",
+                finding.id
+            )));
+        }
+        if finding.first_issue_summary.as_ref() != first_issue.map(|link| &link.reason) {
+            return Err(VerifyError::Invalid(format!(
+                "finding {} first-issue explanation does not match the cited argument link",
+                finding.id
+            )));
+        }
+        let known_sources = audit
+            .sources
+            .iter()
+            .map(|source| source.id.as_str())
+            .collect::<BTreeSet<_>>();
+        if claim
+            .premises
+            .iter()
+            .flat_map(|premise| &premise.source_ids)
+            .any(|source| !known_sources.contains(source.as_str()))
+        {
+            return Err(VerifyError::Invalid(format!(
+                "claim {} cites a source id absent from audit.json",
+                claim.id
+            )));
+        }
+        let expected_solution = format!("claims/{}.lean", finding.id);
+        if claim.lean_check.solution_source != expected_solution {
+            return Err(VerifyError::Invalid(format!(
+                "claim {} solution source must be {expected_solution}",
+                claim.id
+            )));
+        }
+        let solution = root.join(validate_relative_path(&claim.lean_check.solution_source)?);
+        if !solution.is_file() {
+            return Err(VerifyError::Invalid(format!(
+                "claim {} is missing solution source {}",
+                claim.id, claim.lean_check.solution_source
+            )));
+        }
+        claims.push(claim);
+    }
+    if referenced_findings.len() != audit.findings.len() {
+        return Err(VerifyError::Invalid(
+            "not every published finding has a formal claim".into(),
+        ));
+    }
+    let (count, audit_hash) = check_integrity(root)?;
+    if count + 1 != root_regular_file_count(root)? {
+        return Err(VerifyError::Invalid(
+            "integrity inventory is incomplete".into(),
+        ));
+    }
+    let mut allowed = BTreeSet::from([
+        "audit.json".to_owned(),
+        "integrity.json".to_owned(),
+        "README.md".to_owned(),
+    ]);
+    for finding in &audit.findings {
+        allowed.insert(format!("claims/{}.json", finding.id));
+        allowed.insert(format!("claims/{}.lean", finding.id));
+    }
+    for item in WalkDir::new(root).follow_links(false) {
+        let item = item.map_err(|error| VerifyError::Invalid(error.to_string()))?;
+        if item.path() == root {
+            continue;
+        }
+        let relative = item
+            .path()
+            .strip_prefix(root)
+            .map_err(|error| VerifyError::Invalid(error.to_string()))?
+            .to_string_lossy()
+            .replace('\\', "/");
+        if item.file_type().is_dir() {
+            if relative != "claims" {
+                return Err(VerifyError::Invalid(format!(
+                    "unapproved public package directory {relative}"
+                )));
+            }
+        } else if !allowed.contains(&relative) {
+            return Err(VerifyError::Invalid(format!(
+                "unapproved public package file {relative}"
+            )));
+        }
+    }
+    Ok((audit, claims, count, audit_hash))
+}
+
+fn root_regular_file_count(root: &Path) -> Result<usize, VerifyError> {
+    WalkDir::new(root)
+        .follow_links(false)
+        .into_iter()
+        .try_fold(0usize, |count, item| {
+            let item = item.map_err(|error| VerifyError::Invalid(error.to_string()))?;
+            if item.file_type().is_file() {
+                Ok(count + 1)
+            } else {
+                Ok(count)
+            }
+        })
+}
+
+fn create_staging_dir() -> Result<tempfile::TempDir, VerifyError> {
+    let root = std::env::var_os("HALACHA_VERIFIER_CACHE_DIR")
+        .map(PathBuf::from)
+        .or_else(|| {
+            std::env::var_os("XDG_CACHE_HOME")
+                .map(|path| PathBuf::from(path).join("halacha-verifier"))
+        })
+        .or_else(|| {
+            std::env::var_os("HOME").map(|path| PathBuf::from(path).join(".cache/halacha-verifier"))
+        })
+        .unwrap_or_else(std::env::temp_dir);
+    fs::create_dir_all(&root).map_err(|error| io_error(&root, error))?;
+    tempfile::Builder::new()
+        .prefix("audit-")
+        .tempdir_in(&root)
+        .map_err(|error| io_error(&root, error))
+}
+
+fn extract_archive(archive_path: &Path, root: &Path) -> Result<(), VerifyError> {
+    let metadata = fs::metadata(archive_path).map_err(|error| io_error(archive_path, error))?;
+    if metadata.len() > MAX_ARCHIVE_BYTES {
+        return Err(VerifyError::Invalid(
+            "audit archive exceeds the 512 MiB compressed-size limit".into(),
+        ));
+    }
+    let file = File::open(archive_path).map_err(|error| io_error(archive_path, error))?;
+    let mut archive = ZipArchive::new(file)?;
+    if archive.len() > MAX_ARCHIVE_ENTRIES {
+        return Err(VerifyError::Invalid(
+            "audit archive contains too many entries".into(),
+        ));
+    }
+    let mut names = BTreeSet::new();
+    let mut total_bytes = 0u64;
+    for index in 0..archive.len() {
+        let mut entry = archive.by_index(index)?;
+        let filename = entry.name()?.into_owned();
+        if entry.is_symlink() {
+            return Err(VerifyError::Invalid(
+                "symbolic links are not allowed in an audit archive".into(),
+            ));
+        }
+        if filename.ends_with('/') {
+            if filename
+                .trim_end_matches('/')
+                .split('/')
+                .any(|part| part.is_empty() || part == "." || part == "..")
+            {
+                return Err(VerifyError::Invalid(format!(
+                    "unsafe ZIP directory path {filename:?}"
+                )));
+            }
+            continue;
+        }
+        if !names.insert(filename.clone()) {
+            return Err(VerifyError::Invalid(format!(
+                "duplicate ZIP entry {filename:?}"
+            )));
+        }
+        let relative = validate_relative_path(&filename)?;
+        if entry.size() > MAX_ENTRY_BYTES {
+            return Err(VerifyError::Invalid(format!(
+                "ZIP entry {filename:?} exceeds the 64 MiB size limit"
+            )));
+        }
+        total_bytes = total_bytes.saturating_add(entry.size());
+        if total_bytes > MAX_ARCHIVE_BYTES {
+            return Err(VerifyError::Invalid(
+                "audit archive expands beyond the 512 MiB limit".into(),
+            ));
+        }
+        let destination = root.join(relative);
+        let parent = destination
+            .parent()
+            .ok_or_else(|| VerifyError::Invalid(format!("ZIP entry {filename:?} has no parent")))?;
+        fs::create_dir_all(parent).map_err(|error| io_error(parent, error))?;
+        let mut output = File::options()
+            .write(true)
+            .create_new(true)
+            .open(&destination)
+            .map_err(|error| io_error(&destination, error))?;
+        let declared_size = entry.size();
+        let copied = std::io::copy(&mut entry.by_ref().take(declared_size + 1), &mut output)
+            .map_err(|error| io_error(&destination, error))?;
+        if copied != declared_size {
+            return Err(VerifyError::Invalid(format!(
+                "ZIP entry {filename:?} was truncated"
+            )));
+        }
+        output
+            .flush()
+            .map_err(|error| io_error(&destination, error))?;
+    }
+    if !root.join("audit.json").is_file() || !root.join("integrity.json").is_file() {
+        return Err(VerifyError::Invalid(
+            "archive must contain audit.json and integrity.json at its root".into(),
+        ));
+    }
+    Ok(())
+}
+
+pub fn read_package_root(path: &Path) -> Result<(PathBuf, Option<tempfile::TempDir>), VerifyError> {
+    if path.is_dir() {
+        return Ok((path.to_owned(), None));
+    }
+    let staging = create_staging_dir()?;
+    extract_archive(path, staging.path())?;
+    Ok((staging.path().to_owned(), Some(staging)))
+}
+
+fn formula_for_node<'a>(claim: &'a ClaimRecord, node: &str) -> Result<&'a Formula, VerifyError> {
+    if node == claim.id {
+        return Ok(&claim.conclusion);
+    }
+    claim
+        .premises
+        .iter()
+        .find(|premise| premise.id == node)
+        .map(|premise| &premise.formula)
+        .ok_or_else(|| {
+            VerifyError::Invalid(format!(
+                "claim {} refers to missing formula node {node}",
+                claim.id
+            ))
+        })
+}
+
+fn link_theorem_name(link: &ArgumentLink) -> String {
+    format!("audit_step_{}", link.id.replace('-', "_"))
+}
+
+fn lean_result_type(status: FindingStatus, premises_name: &str, conclusion_name: &str) -> String {
+    match status {
+        FindingStatus::Supported | FindingStatus::Conditional => {
+            format!("HalachaVerifier.Entails {premises_name} {conclusion_name}")
+        }
+        FindingStatus::LogicalGap => {
+            format!("HalachaVerifier.Counterexample {premises_name} {conclusion_name}")
+        }
+        FindingStatus::Contradiction => {
+            format!("HalachaVerifier.Refutes {premises_name} {conclusion_name}")
+        }
+        FindingStatus::InternalInconsistency => {
+            format!("¬ HalachaVerifier.HasModel {premises_name}")
+        }
+    }
+}
+
+fn render_lean_challenge(claim: &ClaimRecord) -> Result<(String, Vec<String>), VerifyError> {
+    let mut source = String::from("import HalachaVerifier.Model\n\n");
+    let mut theorem_names = Vec::new();
+    for link in &claim.argument_chain {
+        let name = link_theorem_name(link);
+        let premise_formulas = link
+            .from
+            .iter()
+            .map(|node| formula_for_node(claim, node).map(Formula::to_lean))
+            .collect::<Result<Vec<_>, _>>()?
+            .join(",\n  ");
+        let conclusion = formula_for_node(claim, &link.to)?.to_lean();
+        source.push_str(&format!(
+            "theorem {name} : {} := by\n  sorry\n\n",
+            lean_result_type(
+                link.status,
+                &format!("[\n  {premise_formulas}\n]"),
+                &format!("({conclusion})")
+            )
+        ));
+        theorem_names.push(name);
+    }
+    Ok((source, theorem_names))
+}
+
+fn render_comparator_config(theorem_names: &[String]) -> String {
+    serde_json::json!({
+        "challenge_module": "Challenge",
+        "solution_module": "Solution",
+        "theorem_names": theorem_names,
+        "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"]
+    })
+    .to_string()
+}
+
+fn run_lean(
+    root: &Path,
+    claim: &ClaimRecord,
+) -> Result<(String, bool, BTreeMap<String, String>), VerifyError> {
+    let source_path = root.join(validate_relative_path(&claim.lean_check.solution_source)?);
+    let source = fs::read(&source_path).map_err(|error| io_error(&source_path, error))?;
+    let (challenge_source, theorem_names) = render_lean_challenge(claim)?;
+    let comparator_config = render_comparator_config(&theorem_names);
+    let runner = create_staging_dir()?;
+    let lakefile = runner.path().join("lakefile.toml");
+    let manifest = runner.path().join("lake-manifest.json");
+    let toolchain = runner.path().join("lean-toolchain");
+    let library = runner.path().join("HalachaVerifier");
+    fs::create_dir(&library).map_err(|error| io_error(&library, error))?;
+    let model = library.join("Model.lean");
+    let challenge = runner.path().join("Challenge.lean");
+    let solution = runner.path().join("Solution.lean");
+    let config = runner.path().join("comparator.json");
+    fs::write(&lakefile, include_str!("../lean/lakefile.toml"))
+        .map_err(|error| io_error(&lakefile, error))?;
+    fs::write(&manifest, include_str!("../lean/lake-manifest.json"))
+        .map_err(|error| io_error(&manifest, error))?;
+    fs::write(&toolchain, include_str!("../lean/lean-toolchain"))
+        .map_err(|error| io_error(&toolchain, error))?;
+    fs::write(&model, include_str!("../lean/HalachaVerifier/Model.lean"))
+        .map_err(|error| io_error(&model, error))?;
+    fs::write(&challenge, challenge_source.as_bytes())
+        .map_err(|error| io_error(&challenge, error))?;
+    fs::write(&solution, &source).map_err(|error| io_error(&solution, error))?;
+    fs::write(&config, comparator_config.as_bytes()).map_err(|error| io_error(&config, error))?;
+    let mut command = Command::new("lake");
+    command
+        .current_dir(runner.path())
+        .arg("comparator")
+        .arg("--config")
+        .arg(&config)
+        .arg("--paranoid")
+        .arg("--json");
+    let output = run_process_bounded(
+        command,
+        "Lean paranoid comparator",
+        Duration::from_secs(20 * 60),
+    )?;
+    let stdout = String::from_utf8_lossy(&output.stdout).trim().to_owned();
+    if !output.status.success() {
+        return Err(VerifyError::Tool(format!(
+            "Lean check for claim {} failed. stderr: {}; generated challenge: {}; stdout: {}",
+            claim.id,
+            String::from_utf8_lossy(&output.stderr).trim(),
+            challenge_source,
+            stdout
+        )));
+    }
+    let report: serde_json::Value = serde_json::from_str(&stdout)?;
+    let judgment = report.get("judgement").and_then(serde_json::Value::as_str);
+    let sandboxed = report
+        .get("sandboxed")
+        .and_then(serde_json::Value::as_bool)
+        .unwrap_or(false);
+    if judgment != Some("accepted") || !sandboxed {
+        return Err(VerifyError::Tool(format!(
+            "Lean comparator rejected claim {} or did not sandbox it: {stdout}",
+            claim.id
+        )));
+    }
+    let mut inputs = BTreeMap::new();
+    inputs.insert(
+        "generated/Challenge.lean".into(),
+        sha256(challenge_source.as_bytes()),
+    );
+    inputs.insert(
+        "generated/comparator.json".into(),
+        sha256(comparator_config.as_bytes()),
+    );
+    inputs.insert(claim.lean_check.solution_source.clone(), sha256(&source));
+    inputs.insert(
+        "core/HalachaVerifier/Model.lean".into(),
+        sha256(include_bytes!("../lean/HalachaVerifier/Model.lean")),
+    );
+    Ok((stdout, sandboxed, inputs))
+}
+
+fn solver_path() -> Result<PathBuf, VerifyError> {
+    let path = std::env::var_os("HALACHA_VERIFIER_CVC5")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from("cvc5"));
+    if path.is_absolute() && path.is_file() {
+        return path.canonicalize().map_err(|error| io_error(path, error));
+    }
+    if let Some(paths) = std::env::var_os("PATH") {
+        for directory in std::env::split_paths(&paths) {
+            let candidate = directory.join(&path);
+            if candidate.is_file() {
+                return candidate
+                    .canonicalize()
+                    .map_err(|error| io_error(candidate, error));
+            }
+        }
+    }
+    Err(VerifyError::Tool(
+        "cvc5 is missing. Run scripts/install-checkers.sh and make sure ~/.local/bin is on PATH"
+            .into(),
+    ))
+}
+
+fn solver_condition(premises: &[&Formula], conclusion: &Formula, status: FindingStatus) -> String {
+    let premises = premises
+        .iter()
+        .map(|formula| formula.to_smt())
+        .collect::<Vec<_>>();
+    let context = if premises.len() == 1 {
+        premises[0].clone()
+    } else {
+        format!("(and {})", premises.join(" "))
+    };
+    match status {
+        FindingStatus::Supported | FindingStatus::Conditional | FindingStatus::LogicalGap => {
+            format!("(and {context} (not {}))", conclusion.to_smt())
+        }
+        FindingStatus::Contradiction => {
+            format!("(and {context} {})", conclusion.to_smt())
+        }
+        FindingStatus::InternalInconsistency => context,
+    }
+}
+
+fn render_solver_query(
+    premises: &[&Formula],
+    conclusion: &Formula,
+    status: FindingStatus,
+    include_values: bool,
+) -> (String, BTreeMap<String, AtomKey>) {
+    let mut atom_keys = BTreeSet::new();
+    for premise in premises {
+        let _ = premise.collect_atoms(&mut atom_keys, 0);
+    }
+    let _ = conclusion.collect_atoms(&mut atom_keys, 0);
+    let names = atom_keys
+        .iter()
+        .copied()
+        .map(|atom| (atom_name(atom), atom))
+        .collect::<BTreeMap<_, _>>();
+    let mut query = String::from("(set-logic QF_UF)\n");
+    for name in names.keys() {
+        query.push_str(&format!("(declare-fun {name} () Bool)\n"));
+    }
+    query.push_str(&format!(
+        "(assert {})\n(check-sat)\n",
+        solver_condition(premises, conclusion, status)
+    ));
+    if include_values && !names.is_empty() {
+        query.push_str(&format!(
+            "(get-value ({}))\n",
+            names.keys().cloned().collect::<Vec<_>>().join(" ")
+        ));
+    }
+    (query, names)
+}
+
+fn parse_solver_model(
+    stdout: &str,
+    names: &BTreeMap<String, AtomKey>,
+) -> Result<BTreeMap<AtomKey, bool>, VerifyError> {
+    let mut lines = stdout.lines();
+    if lines.next().map(str::trim) != Some("sat") {
+        return Err(VerifyError::Tool(
+            "cvc5 counterexample query did not start with sat".into(),
+        ));
+    }
+    let values = lines
+        .flat_map(|line| line.split(|ch: char| ch == '(' || ch == ')' || ch.is_whitespace()))
+        .filter(|part| !part.is_empty())
+        .collect::<Vec<_>>();
+    if values.len() != names.len() * 2 {
+        return Err(VerifyError::Tool(format!(
+            "cvc5 returned {} model tokens for {} formal atoms",
+            values.len(),
+            names.len()
+        )));
+    }
+    let mut model = BTreeMap::new();
+    for pair in values.chunks_exact(2) {
+        let atom = names.get(pair[0]).ok_or_else(|| {
+            VerifyError::Tool(format!("cvc5 returned an unknown atom {}", pair[0]))
+        })?;
+        let value = match pair[1] {
+            "true" => true,
+            "false" => false,
+            other => {
+                return Err(VerifyError::Tool(format!(
+                    "cvc5 returned non-Boolean value {other}"
+                )));
+            }
+        };
+        if model.insert(*atom, value).is_some() {
+            return Err(VerifyError::Tool(
+                "cvc5 returned a duplicate atom value".into(),
+            ));
+        }
+    }
+    Ok(model)
+}
+
+fn execute_smt(query: &str, claim_id: &str, step_id: &str) -> Result<String, VerifyError> {
+    let staging = create_staging_dir()?;
+    let input = staging.path().join(format!("{step_id}.smt2"));
+    fs::write(&input, query).map_err(|error| io_error(&input, error))?;
+    let executable = solver_path()?;
+    let mut command = Command::new("bwrap");
+    command
+        .args([
+            "--ro-bind",
+            "/",
+            "/",
+            "--tmpfs",
+            "/tmp",
+            "--dev",
+            "/dev",
+            "--proc",
+            "/proc",
+            "--unshare-all",
+            "--die-with-parent",
+            "--new-session",
+            "--clearenv",
+            "--setenv",
+            "LC_ALL",
+            "C",
+            "--",
+        ])
+        .arg(&executable)
+        .arg("--lang=smt2")
+        .arg("--seed=1")
+        .arg("--sat-random-seed=1")
+        .arg("--produce-models")
+        .arg("--check-models")
+        .arg("--rlimit=1000000")
+        .arg("--tlimit=30000")
+        .arg(&input);
+    let output = run_process_bounded(command, "sandboxed cvc5", Duration::from_secs(45))?;
+    if !output.status.success() {
+        return Err(VerifyError::Tool(format!(
+            "cvc5 check for claim {claim_id}, step {step_id} failed: {}",
+            String::from_utf8_lossy(&output.stderr).trim()
+        )));
+    }
+    Ok(String::from_utf8_lossy(&output.stdout).into_owned())
+}
+
+fn run_solver(
+    claim: &ClaimRecord,
+    link: &ArgumentLink,
+) -> Result<
+    (
+        String,
+        String,
+        BTreeMap<String, String>,
+        Option<BTreeMap<String, bool>>,
+        usize,
+    ),
+    VerifyError,
+> {
+    let premises = link
+        .from
+        .iter()
+        .map(|node| formula_for_node(claim, node))
+        .collect::<Result<Vec<_>, _>>()?;
+    let conclusion = formula_for_node(claim, &link.to)?;
+    let (query, _) = render_solver_query(&premises, conclusion, link.status, false);
+    let stdout = execute_smt(&query, &claim.id, &link.id)?;
+    let results = stdout
+        .lines()
+        .map(str::trim)
+        .filter(|line| matches!(*line, "sat" | "unsat" | "unknown"))
+        .collect::<Vec<_>>();
+    if results.len() != 1 {
+        return Err(VerifyError::Tool(format!(
+            "cvc5 must return exactly one satisfiability result for claim {}, got {}",
+            claim.id,
+            results.len()
+        )));
+    }
+    let actual = results[0].to_owned();
+    let expected = if link.status == FindingStatus::LogicalGap {
+        "sat"
+    } else {
+        "unsat"
+    };
+    if actual == "unknown" || actual != expected {
+        return Err(VerifyError::Tool(format!(
+            "claim {} expected cvc5 {}, got {}",
+            claim.id, expected, actual
+        )));
+    }
+    let mut runs = 1usize;
+    let (final_stdout, model, final_query) = if link.status == FindingStatus::LogicalGap {
+        let (model_query, names) = render_solver_query(&premises, conclusion, link.status, true);
+        let model_output = execute_smt(&model_query, &claim.id, &link.id)?;
+        runs += 1;
+        let model = parse_solver_model(&model_output, &names)?;
+        let premises_hold = premises
+            .iter()
+            .all(|formula| formula.evaluate(&model).unwrap_or(false));
+        let conclusion_holds = conclusion.evaluate(&model)?;
+        if !premises_hold || conclusion_holds {
+            return Err(VerifyError::Tool(format!(
+                "cvc5 witness for logical gap {}, step {} failed independent evaluation",
+                claim.id, link.id
+            )));
+        }
+        (model_output, Some(model), model_query)
+    } else {
+        (stdout, None, query)
+    };
+    let mut inputs = BTreeMap::new();
+    inputs.insert(
+        format!("generated/{}.smt2", link.id),
+        sha256(final_query.as_bytes()),
+    );
+    let model = model.map(|model| {
+        model
+            .into_iter()
+            .map(|((id, modality), value)| (atom_name((id, modality)), value))
+            .collect()
+    });
+    Ok((actual, sha256(final_stdout.as_bytes()), inputs, model, runs))
+}
+
+fn run_process_bounded(
+    mut command: Command,
+    description: &str,
+    timeout: Duration,
+) -> Result<std::process::Output, VerifyError> {
+    const MAX_TOOL_OUTPUT: u64 = 8 * 1024 * 1024;
+    command.stdout(Stdio::piped()).stderr(Stdio::piped());
+    let mut child = command
+        .spawn()
+        .map_err(|error| VerifyError::Tool(format!("cannot start {description}: {error}")))?;
+    let stdout = child
+        .stdout
+        .take()
+        .ok_or_else(|| VerifyError::Tool(format!("{description} stdout is unavailable")))?;
+    let stderr = child
+        .stderr
+        .take()
+        .ok_or_else(|| VerifyError::Tool(format!("{description} stderr is unavailable")))?;
+    let stdout_reader = std::thread::spawn(move || {
+        let mut limited = stdout.take(MAX_TOOL_OUTPUT + 1);
+        let mut bytes = Vec::new();
+        let result = limited.read_to_end(&mut bytes);
+        (bytes, result)
+    });
+    let stderr_reader = std::thread::spawn(move || {
+        let mut limited = stderr.take(MAX_TOOL_OUTPUT + 1);
+        let mut bytes = Vec::new();
+        let result = limited.read_to_end(&mut bytes);
+        (bytes, result)
+    });
+    let started = Instant::now();
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(status)) => break status,
+            Ok(None) => {}
+            Err(error) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                let _ = stdout_reader.join();
+                let _ = stderr_reader.join();
+                return Err(VerifyError::Tool(format!(
+                    "could not wait for {description}: {error}"
+                )));
+            }
+        }
+        if started.elapsed() >= timeout {
+            let _ = child.kill();
+            let _ = child.wait();
+            let _ = stdout_reader.join();
+            let _ = stderr_reader.join();
+            return Err(VerifyError::Tool(format!(
+                "{description} exceeded its {}-second time limit",
+                timeout.as_secs()
+            )));
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    };
+    let (stdout, stdout_result) = stdout_reader
+        .join()
+        .map_err(|_| VerifyError::Tool(format!("{description} stdout reader failed")))?;
+    let (stderr, stderr_result) = stderr_reader
+        .join()
+        .map_err(|_| VerifyError::Tool(format!("{description} stderr reader failed")))?;
+    stdout_result.map_err(|error| {
+        VerifyError::Tool(format!("could not read {description} stdout: {error}"))
+    })?;
+    stderr_result.map_err(|error| {
+        VerifyError::Tool(format!("could not read {description} stderr: {error}"))
+    })?;
+    if stdout.len() as u64 > MAX_TOOL_OUTPUT || stderr.len() as u64 > MAX_TOOL_OUTPUT {
+        return Err(VerifyError::Tool(format!(
+            "{description} exceeded the 8 MiB output limit"
+        )));
+    }
+    Ok(std::process::Output {
+        status,
+        stdout,
+        stderr,
+    })
+}
+
+fn tool_version(command: &str, flag: &str) -> Result<String, VerifyError> {
+    let output = Command::new(command)
+        .arg(flag)
+        .output()
+        .map_err(|error| VerifyError::Tool(format!("cannot start {command}: {error}")))?;
+    if !output.status.success() {
+        return Err(VerifyError::Tool(format!("{command} {flag} failed")));
+    }
+    Ok(String::from_utf8_lossy(&output.stdout)
+        .lines()
+        .next()
+        .unwrap_or_default()
+        .trim()
+        .to_owned())
+}
+
+pub fn doctor_version(command: &str, flag: &str) -> Result<String, VerifyError> {
+    tool_version(command, flag)
+}
+
+pub fn doctor_solver_version() -> Result<String, VerifyError> {
+    let solver = solver_path()?;
+    tool_version(solver.to_string_lossy().as_ref(), "--version")
+}
+
+fn executable_path(command: &str) -> Result<PathBuf, VerifyError> {
+    let path = Path::new(command);
+    if path.is_absolute() && path.is_file() {
+        return path.canonicalize().map_err(|error| io_error(path, error));
+    }
+    if let Some(paths) = std::env::var_os("PATH") {
+        for directory in std::env::split_paths(&paths) {
+            let candidate = directory.join(path);
+            if candidate.is_file() {
+                return candidate
+                    .canonicalize()
+                    .map_err(|error| io_error(candidate, error));
+            }
+        }
+    }
+    Err(VerifyError::Tool(format!("{command} is missing from PATH")))
+}
+
+fn checked_toolchain_versions() -> Result<BTreeMap<String, String>, VerifyError> {
+    let solver = solver_path()?;
+    let lean = executable_path("lean")?;
+    let lake = executable_path("lake")?;
+    let bwrap = executable_path("bwrap")?;
+    let mut versions = BTreeMap::new();
+    versions.insert("lean".into(), tool_version("lean", "--version")?);
+    versions.insert("lake".into(), tool_version("lake", "--version")?);
+    versions.insert(
+        "cvc5".into(),
+        tool_version(solver.to_string_lossy().as_ref(), "--version")?,
+    );
+    versions.insert(
+        "bubblewrap".into(),
+        tool_version(bwrap.to_string_lossy().as_ref(), "--version")?,
+    );
+    if !versions
+        .get("lean")
+        .is_some_and(|version| version.contains("version 4.37.1"))
+        || !versions
+            .get("lake")
+            .is_some_and(|version| version.contains("Lake version 5.0.0"))
+        || !versions
+            .get("cvc5")
+            .is_some_and(|version| version.starts_with("cvc5 1.5.0"))
+    {
+        return Err(VerifyError::Tool(format!(
+            "checker version mismatch: expected Lean 4.37.1, Lake 5.0.0, cvc5 1.5.0; got {versions:?}"
+        )));
+    }
+    versions.insert("lean_binary_sha256".into(), sha256_file(&lean)?);
+    versions.insert("lake_binary_sha256".into(), sha256_file(&lake)?);
+    versions.insert("cvc5_binary_sha256".into(), sha256_file(&solver)?);
+    Ok(versions)
+}
+
+pub fn verify_package(
+    root: &Path,
+    source_archive: Option<&Path>,
+) -> Result<VerificationReport, VerifyError> {
+    let (audit, claims, file_count, audit_hash) = validate_package(root)?;
+    // Reject a missing or unexpected checker before executing any package-supplied Lean file.
+    // Hash large checker binaries incrementally so verification does not copy them into memory.
+    let tool_versions = checked_toolchain_versions()?;
+    let mut lean_checks = 0usize;
+    let mut solver_checks = 0usize;
+    let mut sandboxed = true;
+    let mut check_results = Vec::new();
+    for claim in &claims {
+        let finding = audit
+            .findings
+            .iter()
+            .find(|finding| finding.id == claim.finding_id)
+            .ok_or_else(|| VerifyError::Invalid(format!("claim {} has no finding", claim.id)))?;
+        let (output, in_sandbox, mut lean_inputs) = run_lean(root, claim)?;
+        sandboxed &= in_sandbox;
+        let claim_path = root.join(format!("claims/{}.json", finding.id));
+        let claim_bytes = fs::read(&claim_path).map_err(|error| io_error(&claim_path, error))?;
+        lean_inputs.insert(format!("claims/{}.json", finding.id), sha256(&claim_bytes));
+        for link in &claim.argument_chain {
+            lean_checks += 1;
+            check_results.push(CheckResult {
+                claim_id: claim.id.clone(),
+                step_id: link.id.clone(),
+                checker: "lean-lake-comparator-paranoid".into(),
+                inputs: lean_inputs.clone(),
+                result: "accepted".into(),
+                model: None,
+                output_sha256: sha256(output.as_bytes()),
+                sandboxed: in_sandbox,
+            });
+            let (result, output_sha256, solver_inputs, model, runs) = run_solver(claim, link)?;
+            solver_checks += runs;
+            check_results.push(CheckResult {
+                claim_id: claim.id.clone(),
+                step_id: link.id.clone(),
+                checker: "cvc5-1.5.0-sandboxed".into(),
+                inputs: solver_inputs,
+                result,
+                model,
+                output_sha256,
+                sandboxed: true,
+            });
+        }
+    }
+    let archive_hash = if let Some(archive) = source_archive {
+        let bytes = fs::read(archive).map_err(|error| io_error(archive, error))?;
+        sha256(&bytes)
+    } else {
+        audit_hash
+    };
+    Ok(VerificationReport {
+        schema_version: AUDIT_SCHEMA_VERSION,
+        audit_id: audit.id,
+        claims_checked: claims.len(),
+        files_checked: file_count,
+        lean_checks,
+        solver_checks,
+        audit_sha256: archive_hash,
+        findings: audit.findings,
+        check_results,
+        tool_versions,
+        sandboxed,
+    })
+}
+
+pub fn package_directory(source: &Path, destination: &Path) -> Result<String, VerifyError> {
+    let source = source
+        .canonicalize()
+        .map_err(|error| io_error(source, error))?;
+    if !source.is_dir() {
+        return Err(VerifyError::Invalid(
+            "package source must be a directory".into(),
+        ));
+    }
+    if destination.exists() {
+        return Err(VerifyError::Invalid(format!(
+            "refusing to overwrite existing package {}",
+            destination.display()
+        )));
+    }
+    let destination = if destination.is_absolute() {
+        destination.to_owned()
+    } else {
+        std::env::current_dir()
+            .map_err(|error| io_error(".", error))?
+            .join(destination)
+    };
+    if let Some(parent) = destination.parent() {
+        fs::create_dir_all(parent).map_err(|error| io_error(parent, error))?;
+    }
+    let destination_parent = destination
+        .parent()
+        .unwrap_or_else(|| Path::new("."))
+        .canonicalize()
+        .map_err(|error| {
+            io_error(
+                destination.parent().unwrap_or_else(|| Path::new(".")),
+                error,
+            )
+        })?;
+    let destination_name = destination
+        .file_name()
+        .ok_or_else(|| VerifyError::Invalid("package output must name a file".into()))?;
+    if destination_parent
+        .join(destination_name)
+        .starts_with(&source)
+    {
+        return Err(VerifyError::Invalid(
+            "package output cannot be inside the source directory".into(),
+        ));
+    }
+    let mut files = BTreeMap::new();
+    for item in WalkDir::new(&source).follow_links(false) {
+        let item = item.map_err(|error| VerifyError::Invalid(error.to_string()))?;
+        if item.file_type().is_symlink() {
+            return Err(VerifyError::Invalid(
+                "symbolic links are not allowed in an audit source".into(),
+            ));
+        }
+        if !item.file_type().is_dir() && !item.file_type().is_file() {
+            return Err(VerifyError::Invalid(
+                "special files are not allowed in an audit source".into(),
+            ));
+        }
+        if !item.file_type().is_file() {
+            continue;
+        }
+        let relative = item
+            .path()
+            .strip_prefix(&source)
+            .map_err(|error| VerifyError::Invalid(error.to_string()))?
+            .to_string_lossy()
+            .replace('\\', "/");
+        if relative == "integrity.json" || relative.starts_with(".git/") {
+            return Err(VerifyError::Invalid(format!(
+                "reserved or non-package path {relative:?}"
+            )));
+        }
+        validate_relative_path(&relative)?;
+        let bytes = fs::read(item.path()).map_err(|error| io_error(item.path(), error))?;
+        files.insert(relative, sha256(&bytes));
+    }
+    if !files.contains_key("audit.json") {
+        return Err(VerifyError::Invalid(
+            "package source must contain audit.json at its root".into(),
+        ));
+    }
+    let integrity = IntegrityFile {
+        schema_version: AUDIT_SCHEMA_VERSION,
+        algorithm: "sha256".into(),
+        files,
+    };
+    let integrity_bytes = serde_json::to_vec_pretty(&integrity)?;
+    let file = File::create(&destination).map_err(|error| io_error(&destination, error))?;
+    let mut writer = ZipWriter::new(file);
+    let options = SimpleFileOptions::default()
+        .compression_method(zip::CompressionMethod::Deflated)
+        .last_modified_time(DateTime::default())
+        .unix_permissions(0o644);
+    for (name, digest) in &integrity.files {
+        let path = source.join(validate_relative_path(name)?);
+        let bytes = fs::read(&path).map_err(|error| io_error(path, error))?;
+        if sha256(&bytes) != *digest {
+            return Err(VerifyError::Invalid(format!(
+                "package source changed while reading {name}"
+            )));
+        }
+        writer.start_file(name, options)?;
+        writer
+            .write_all(&bytes)
+            .map_err(|error| io_error(&destination, error))?;
+    }
+    writer.start_file("integrity.json", options)?;
+    writer
+        .write_all(&integrity_bytes)
+        .map_err(|error| io_error(&destination, error))?;
+    writer.finish()?;
+    let bytes = fs::read(&destination).map_err(|error| io_error(&destination, error))?;
+    Ok(sha256(&bytes))
+}
+
+pub fn verify_path(path: &Path) -> Result<VerificationReport, VerifyError> {
+    let (root, staging) = read_package_root(path)?;
+    let result = verify_package(&root, if path.is_dir() { None } else { Some(path) });
+    drop(staging);
+    result
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn relative_paths_reject_archive_escape_and_windows_paths() {
+        for bad in [
+            "../audit.json",
+            "claims/../../secrets",
+            "/audit.json",
+            r"C:\secret.txt",
+            r"..\local\private.db",
+            ".env",
+            "claims/.private.json",
+            "claims//claim.json",
+        ] {
+            assert!(validate_relative_path(bad).is_err(), "{bad}");
+        }
+        assert!(validate_relative_path("claims/audit-1.json").is_ok());
+    }
+
+    #[test]
+    fn sha256_is_stable_and_standard() {
+        assert_eq!(
+            sha256(b"abc"),
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        );
+    }
+
+    #[test]
+    fn formula_tree_drives_the_lean_and_smt_encodings() {
+        let monday = Formula::Atom {
+            id: 1,
+            modality: Modality::Factual,
+        };
+        let permitted = Formula::Atom {
+            id: 1,
+            modality: Modality::Permission,
+        };
+        let formula = Formula::And {
+            left: Box::new(monday),
+            right: Box::new(Formula::Not {
+                value: Box::new(permitted),
+            }),
+        };
+        let smt = formula.to_smt();
+        let lean = formula.to_lean();
+        assert_eq!(smt, "(and a_1_factual (not a_1_permission))");
+        assert!(lean.contains("HalachaVerifier.Modality.factual"));
+        assert!(lean.contains("HalachaVerifier.Modality.permission"));
+        assert!(lean.contains("HalachaVerifier.Formula.neg"));
+    }
+
+    #[test]
+    fn rfc3339_timestamps_reject_impossible_calendar_values() {
+        assert!(parse_rfc3339_shape("2024-02-29T12:00:00Z"));
+        assert!(parse_rfc3339_shape("2026-12-21T12:00:00.125-05:00"));
+        assert!(!parse_rfc3339_shape("2025-02-29T12:00:00Z"));
+        assert!(!parse_rfc3339_shape("2026-13-21T12:00:00Z"));
+        assert!(!parse_rfc3339_shape("2026-12-21T27:00:00Z"));
+    }
+}

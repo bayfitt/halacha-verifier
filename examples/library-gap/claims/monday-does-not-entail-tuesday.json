@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "id": "library-opens-both-days",
+  "finding_id": "monday-does-not-entail-tuesday",
+  "proposition": {
+    "en": "The library opens on both Monday and Tuesday.",
+    "he": "הספרייה פתוחה גם ביום שני וגם ביום שלישי."
+  },
+  "conclusion": {
+    "op": "and",
+    "left": {"op": "atom", "id": 0, "modality": "factual"},
+    "right": {"op": "atom", "id": 1, "modality": "factual"}
+  },
+  "premises": [
+    {
+      "id": "earlier-rule-monday",
+      "statement": {
+        "en": "In this fictional example, an earlier rule says the library opens Monday.",
+        "he": "בדוגמה המדומה הזאת, כלל מוקדם אומר שהספרייה פתוחה ביום שני."
+      },
+      "formula": {"op": "atom", "id": 0, "modality": "factual"},
+      "source_ids": ["fictional-library-rule"],
+      "role": "explicit_source_statement",
+      "layer": "auditor_assumption"
+    },
+    {
+      "id": "later-premise-tuesday",
+      "statement": {
+        "en": "In this fictional example, a later writer adds that the library opens Tuesday.",
+        "he": "בדוגמה המדומה הזאת, כותב מאוחר מוסיף שהספרייה פתוחה ביום שלישי."
+      },
+      "formula": {"op": "atom", "id": 1, "modality": "factual"},
+      "source_ids": ["fictional-library-rule"],
+      "role": "added_premise",
+      "layer": "auditor_assumption"
+    }
+  ],
+  "argument_chain": [
+    {
+      "id": "later-writer-adds-tuesday",
+      "from": ["earlier-rule-monday"],
+      "to": "later-premise-tuesday",
+      "kind": "adds_premise",
+      "status": "logical_gap",
+      "reason": {
+        "en": "The later writer adds a Tuesday-opening premise. The earlier premise says only Monday, so this step has no demonstrated reason.",
+        "he": "הכותב המאוחר מוסיף הנחה שהספרייה פתוחה ביום שלישי. ההנחה הקודמת אומרת רק יום שני, ולכן לא הוצג נימוק לצעד הזה."
+      }
+    },
+    {
+      "id": "final-conclusion-under-added-premise",
+      "from": ["earlier-rule-monday", "later-premise-tuesday"],
+      "to": "library-opens-both-days",
+      "kind": "supports",
+      "status": "conditional",
+      "reason": {
+        "en": "If the added Tuesday premise is accepted, the conclusion that the library opens both days follows.",
+        "he": "אם מקבלים את ההנחה שנוספה על יום שלישי, נובעת המסקנה שהספרייה פתוחה בשני הימים."
+      }
+    }
+  ],
+  "lean_check": {"solution_source": "claims/monday-does-not-entail-tuesday.lean"}
+}

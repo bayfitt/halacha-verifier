@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "id": "synthetic-library-tuesday",
+  "published_at": "2026-12-21T00:00:00Z",
+  "title": {
+    "en": "Synthetic library argument",
+    "he": "טיעון ספרייה מדומה"
+  },
+  "author": "Halacha Verifier synthetic example",
+  "work": "Fictional Monday and Tuesday rule",
+  "topics": ["synthetic example", "logical entailment"],
+  "summary": {
+    "en": "A fictional earlier rule says Monday. A fictional later writer adds Tuesday without a demonstrated reason.",
+    "he": "כלל מדומה קודם אומר יום שני. כותב מדומה מאוחר יותר מוסיף את יום שלישי בלי נימוק מוצג."
+  },
+  "findings": [
+    {
+      "id": "monday-does-not-entail-tuesday",
+      "claim_type": "descriptive",
+      "status": "logical_gap",
+      "summary": {
+        "en": "The earlier Monday premise does not entail that the library also opens Tuesday.",
+        "he": "ההנחה הקודמת על יום שני אינה גוררת שהספרייה פתוחה גם ביום שלישי."
+      },
+      "first_issue_link_id": "later-writer-adds-tuesday",
+      "first_issue_summary": {
+        "en": "The later writer adds a Tuesday-opening premise. The earlier premise says only Monday, so this step has no demonstrated reason.",
+        "he": "הכותב המאוחר מוסיף הנחה שהספרייה פתוחה ביום שלישי. ההנחה הקודמת אומרת רק יום שני, ולכן לא הוצג נימוק לצעד הזה."
+      }
+    }
+  ],
+  "sources": [
+    {
+      "id": "fictional-library-rule",
+      "title": "Fictional library rule used only for this demonstration",
+      "url": "https://example.org/fictional-library-rule",
+      "author": "Synthetic example",
+      "reference": "No real text or halachic source is represented."
+    }
+  ],
+  "source_notice": {
+    "en": "Quotations come from my personal database. Sefaria links are provided for reference. I cannot guarantee that every letter matches.",
+    "he": "ציטוטים מובאים ממאגר המידע האישי שלי. קישורי Sefaria ניתנים לעיון. איני יכול להבטיח שכל אות תואמת."
+  }
+}
