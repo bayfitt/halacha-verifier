@@ -2,6 +2,8 @@
 
 Human Slop Audit publishes blunt, plain-language English and Hebrew reviews of serious new halachic writing. Eligible work includes a newly published book, a complete siman or teshuvah, a self-contained chapter, a substantial standalone responsum, or a researched essay by a named author or institution. A large book is queued one complete unit at a time; one chapter does not stand for the whole book.
 
+Read the [live bilingual digest](https://human-slop-audit.benfitty12.chatgpt.site). It has no real audit entries yet; published findings must first clear source review and replayable formal checks.
+
 The companion `halacha-verifier` project makes each published argument chain downloadable and replayable. It identifies the earliest formally unsupported or conflicting step in the chain that the audit actually encoded. It does not establish a historical break from Chazal unless the source references, reading and translation supporting that chain have also been checked.
 
 ## What the checker proves
