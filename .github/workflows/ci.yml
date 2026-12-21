@@ -49,6 +49,7 @@ jobs:
         run: |
           cargo +1.99.1 run --locked -- doctor --json
           cargo +1.99.1 run --locked -- package examples/library-gap --output target/library-gap-verified.zip --json
+          cargo +1.99.1 run --locked -- verify target/library-gap-verified.zip --json
 
       - name: Replay every proof package linked from the Site
         run: |
