@@ -40,11 +40,29 @@ def audited_item(lang, package, *, status="supported", first_issue=None):
         "title": {"en": "Fixture only: conditional rule", "he": "נתוני בדיקה בלבד: כלל מותנה"}[lang],
         "author": "Fixture data",
         "work": "Non-halakhic test fixture",
+        "coverage": {
+            "work_id": "fixture-book",
+            "work_title": {"en": "Fixture book", "he": "ספר בדיקה"},
+            "inventory_complete": True,
+            "inventory_source_ids": ["fixture-citation"],
+            "current_unit_id": "chapter-two",
+            "units": [
+                {"id": "chapter-one", "kind": "self_contained_chapter", "title": {"en": "Chapter one", "he": "פרק ראשון"}, "status": "queued"},
+                {"id": "chapter-two", "kind": "self_contained_chapter", "title": {"en": "Chapter two", "he": "פרק שני"}, "status": "audited"},
+                {"id": "chapter-three", "kind": "self_contained_chapter", "title": {"en": "Chapter three", "he": "פרק שלישי"}, "status": "in_review"},
+            ],
+        },
+        "source_review": {
+            "reviewer": "Fixture reviewer",
+            "reviewed_at": "2026-12-21T11:44:00Z",
+            "reviewed_source_ids": ["fixture-citation"],
+            "open_questions": [],
+        },
         "topics": ["test-only"],
         "summary": {"en": "Synthetic input for feed tests only.", "he": "קלט סינתטי לבדיקת עדכונים בלבד."}[lang],
         "source_notice": SOURCE_NOTICE,
         "findings": [finding],
-        "sources": [{"title": "Fixture citation", "url": "https://example.invalid/fixture"}],
+        "sources": [{"id": "fixture-citation", "title": "Fixture citation", "url": "https://example.invalid/fixture"}],
         "package": package,
     }
 
@@ -65,14 +83,14 @@ def claim_document(finding, *, issue_link_id=None):
     else:
         chain = [{"id": "final-link", "from": ["source-node"], "to": claim_node_id, "kind": "supports", "status": status, "reason": step_reason}]
     return {
-        "schema_version": 1,
+        "schema_version": 2,
         "id": claim_node_id,
         "finding_id": finding["id"],
         "proposition": {"en": "A synthetic test proposition.", "he": "טענה סינתטית לצורכי בדיקה."},
         "conclusion": {"op": "truth"},
         "premises": [
-            {"id": "source-node", "statement": {"en": "A listed fixture premise.", "he": "הנחת בדיקה רשומה."}, "formula": {"op": "truth"}},
-            {"id": "step-node", "statement": {"en": "A derived fixture step.", "he": "שלב בדיקה נגזר."}, "formula": {"op": "truth"}},
+            {"id": "source-node", "statement": {"en": "A listed fixture premise.", "he": "הנחת בדיקה רשומה."}, "formula": {"op": "truth"}, "source_ids": ["fixture-citation"], "role": "explicit_source_statement", "layer": "auditor_assumption"},
+            {"id": "step-node", "statement": {"en": "A derived fixture step.", "he": "שלב בדיקה נגזר."}, "formula": {"op": "truth"}, "source_ids": ["fixture-citation"], "role": "inference", "layer": "auditor_assumption"},
         ],
         "argument_chain": chain,
         "lean_check": {"solution_source": f"claims/{finding['id']}.lean"},
@@ -80,30 +98,66 @@ def claim_document(finding, *, issue_link_id=None):
 
 
 def dataset(items=None):
-    return {"schema_version": 1, "generated_at": "2026-12-21T18:44:00Z", "items": items or []}
+    return {"schema_version": 2, "generated_at": "2026-12-21T18:44:00Z", "items": items or []}
 
 
-def prepare_dist(root, en, he, *, claim_files=None):
+def prepare_dist(root, en, he, *, claim_files=None, archive_extra=None, omit_integrity=False):
     dist = root / "dist"
     packages = dist / "packages"
     packages.mkdir(parents=True)
     claims = dist / "claims"
     claims.mkdir()
     archive = packages / "fixture-only-logic.zip"
+    files = {"README.md": b"Synthetic package for contract tests only.\n"}
+    if en["items"] and he["items"]:
+            en_item = en["items"][0]
+            he_item = he["items"][0]
+            findings = []
+            for en_finding, he_finding in zip(en_item["findings"], he_item["findings"], strict=True):
+                finding = {key: value for key, value in en_finding.items() if key not in {"summary"}}
+                finding["summary"] = {"en": en_finding["summary"]["en"], "he": he_finding["summary"]["he"]}
+                if "first_issue_summary" in en_finding:
+                    finding["first_issue_summary"] = {"en": en_finding["first_issue_summary"]["en"], "he": he_finding["first_issue_summary"]["he"]}
+                findings.append(finding)
+            package_audit = {
+                "schema_version": 2,
+                "id": en_item["id"],
+                "published_at": en_item["published_at"],
+                "title": {"en": en_item["title"], "he": he_item["title"]},
+                "author": en_item["author"],
+                "work": en_item["work"],
+                "coverage": en_item["coverage"],
+                "source_review": en_item["source_review"],
+                "topics": en_item["topics"],
+                "summary": {"en": en_item["summary"], "he": he_item["summary"]},
+                "findings": findings,
+                "sources": en_item["sources"],
+                "source_notice": en_item["source_notice"],
+            }
+            files["audit.json"] = json.dumps(package_audit, ensure_ascii=False).encode("utf-8")
+    if claim_files is None:
+        written_claims = set()
+        for records in (en, he):
+            for item in records["items"]:
+                for finding in item["findings"]:
+                    if finding["id"] in written_claims:
+                        continue
+                    written_claims.add(finding["id"])
+                    files[f"claims/{finding['id']}.json"] = json.dumps(claim_document(finding), ensure_ascii=False).encode("utf-8")
+                    files[f"claims/{finding['id']}.lean"] = b"theorem fixture : True := by trivial\n"
+    else:
+        files.update({name: content.encode("utf-8") if isinstance(content, str) else content for name, content in claim_files.items()})
+    files.update({name: content.encode("utf-8") if isinstance(content, str) else content for name, content in (archive_extra or {}).items()})
+    integrity = {
+        "schema_version": 2,
+        "algorithm": "sha256",
+        "files": {name: hashlib.sha256(content).hexdigest() for name, content in files.items()},
+    }
+    if not omit_integrity:
+        files["integrity.json"] = json.dumps(integrity, sort_keys=True).encode("utf-8")
     with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as package:
-        if claim_files is None:
-            written_claims = set()
-            for records in (en, he):
-                for item in records["items"]:
-                    for finding in item["findings"]:
-                        if finding["id"] in written_claims:
-                            continue
-                        written_claims.add(finding["id"])
-                        package.writestr(f"claims/{finding['id']}.json", json.dumps(claim_document(finding), ensure_ascii=False))
-                        package.writestr(f"claims/{finding['id']}.lean", "theorem fixture : True := by trivial\n")
-        else:
-            for name, content in claim_files.items():
-                package.writestr(name, content)
+        for name, content in files.items():
+            package.writestr(name, content)
     package_record = {
         "url": "/packages/fixture-only-logic.zip",
         "sha256": hashlib.sha256(archive.read_bytes()).hexdigest(),
@@ -119,6 +173,121 @@ def prepare_dist(root, en, he, *, claim_files=None):
 
 
 class FeedContractTests(unittest.TestCase):
+    def test_complete_unit_and_sibling_queue_are_visible_in_bilingual_feeds(self):
+        en_item = audited_item("en", {})
+        he_item = audited_item("he", {})
+        with tempfile.TemporaryDirectory() as tmp:
+            dist = prepare_dist(Path(tmp), dataset([en_item]), dataset([he_item]))
+            english, hebrew = build_feeds.build(dist, BASE)
+        en_description = ET.fromstring(english).find("./channel/item/description").text
+        he_description = ET.fromstring(hebrew).find("./channel/item/description").text
+        self.assertIn("Fixture book · Self-contained chapter: Chapter two", en_description)
+        self.assertIn("Author-supplied work map and unit statuses (not verified by the logic checker): 1/3 units marked audited; 1 queued; 1 in review; 0 excluded", en_description)
+        self.assertIn("ספר בדיקה · פרק עצמאי: פרק שני", he_description)
+        self.assertIn("מפת החיבור ומצבי היחידות נמסרו בידי העורך ואינם מאומתים בידי בודק ההיגיון: 1/3 יחידות סומנו כנבדקות; 1 בתור; 1 בבדיקה; 0 הוחרגו", he_description)
+
+    def test_rss_counts_excluded_work_units(self):
+        en_item = audited_item("en", {})
+        he_item = audited_item("he", {})
+        en_item["coverage"]["units"][2]["status"] = "excluded"
+        he_item["coverage"]["units"][2]["status"] = "excluded"
+        with tempfile.TemporaryDirectory() as tmp:
+            dist = prepare_dist(Path(tmp), dataset([en_item]), dataset([he_item]))
+            english, _ = build_feeds.build(dist, BASE)
+        description = ET.fromstring(english).find("./channel/item/description").text
+        self.assertIn("1/3 units marked audited; 1 queued; 0 in review; 1 excluded", description)
+
+    def test_repeated_work_id_requires_one_shared_unit_map(self):
+        first = audited_item("en", {})
+        first["coverage"]["units"][0]["status"] = "audited"
+        second = audited_item("en", {})
+        second["id"] = "fixture-second-unit"
+        second["coverage"]["current_unit_id"] = "chapter-one"
+        second["coverage"]["units"][0]["status"] = "audited"
+        build_feeds.validate_work_coverage_consistency([first, second], "audits-en.json")
+        second["coverage"]["units"][2]["title"]["en"] = "Renamed chapter"
+        with self.assertRaisesRegex(ValueError, "coverage map differs between audit entries"):
+            build_feeds.validate_work_coverage_consistency([first, second], "audits-en.json")
+
+    def test_premise_requires_a_known_public_source(self):
+        finding = audited_item("en", {})["findings"][0]
+        claim = claim_document(finding)
+        claim["premises"][0]["source_ids"] = ["missing-citation"]
+        with self.assertRaisesRegex(ValueError, "premise without valid listed source references"):
+            build_feeds.validate_claim_document(json.dumps(claim).encode(), finding, {"fixture-citation"})
+
+    def test_publication_requires_complete_source_review_with_no_open_questions(self):
+        item = audited_item("en", {})
+        review = item["source_review"]
+        review["reviewed_source_ids"] = []
+        with self.assertRaisesRegex(ValueError, "must uniquely include every listed source"):
+            build_feeds.validate_source_review(review, item["id"], {"fixture-citation"}, build_feeds.parse_time(item["published_at"]))
+        review["reviewed_source_ids"] = ["fixture-citation"]
+        review["open_questions"] = [{"en": "Check the edition.", "he": "בדוק את המהדורה."}]
+        with self.assertRaisesRegex(ValueError, "open source or research questions"):
+            build_feeds.validate_source_review(review, item["id"], {"fixture-citation"}, build_feeds.parse_time(item["published_at"]))
+        review["open_questions"] = []
+        review["reviewed_at"] = "2026-12-21T12:00:01Z"
+        with self.assertRaisesRegex(ValueError, "cannot be after publication date"):
+            build_feeds.validate_source_review(review, item["id"], {"fixture-citation"}, build_feeds.parse_time(item["published_at"]))
+
+    def test_source_review_must_match_downloadable_audit_record(self):
+        en_item = audited_item("en", {})
+        he_item = audited_item("he", {})
+        with tempfile.TemporaryDirectory() as directory:
+            dist = prepare_dist(Path(directory), dataset([en_item]), dataset([he_item]))
+            for lang in ("en", "he"):
+                path = dist / f"audits-{lang}.json"
+                record = json.loads(path.read_text(encoding="utf-8"))
+                record["items"][0]["source_review"]["reviewer"] = "Someone else"
+                path.write_text(json.dumps(record), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "audit.json source_review differs from the published record"):
+                build_feeds.build(dist, BASE)
+
+    def test_package_requires_integrity_manifest_and_rejects_unapproved_files(self):
+        for options, error in (
+            ({"omit_integrity": True}, "missing integrity.json"),
+            ({"archive_extra": {"private-notes.txt": "not for publication"}}, "exactly the approved audit and claim files"),
+        ):
+            en_item = audited_item("en", {})
+            he_item = audited_item("he", {})
+            with self.subTest(options=options), tempfile.TemporaryDirectory() as tmp:
+                dist = prepare_dist(Path(tmp), dataset([en_item]), dataset([he_item]), **options)
+                with self.assertRaisesRegex(ValueError, error):
+                    build_feeds.build(dist, BASE)
+
+    def test_coverage_requires_unique_units_and_an_audited_current_unit(self):
+        item = audited_item("en", {})
+        coverage = item["coverage"]
+        duplicate = dict(coverage["units"][0])
+        coverage["units"].append(duplicate)
+        with self.assertRaisesRegex(ValueError, "duplicate coverage unit"):
+            build_feeds.validate_coverage(coverage, item["id"], {"fixture-citation"})
+        coverage["units"].pop()
+        coverage["units"][1]["status"] = "queued"
+        with self.assertRaisesRegex(ValueError, "current coverage unit must have audited status"):
+            build_feeds.validate_coverage(coverage, item["id"], {"fixture-citation"})
+
+    def test_coverage_maps_must_match_across_languages(self):
+        en_item = audited_item("en", {})
+        he_item = audited_item("he", {})
+        he_item["coverage"]["units"][0]["status"] = "excluded"
+        with self.assertRaisesRegex(ValueError, "coverage differs across languages"):
+            build_feeds.parity(dataset([en_item]), dataset([he_item]))
+
+    def test_published_coverage_must_match_downloadable_audit_record(self):
+        en_item = audited_item("en", {})
+        he_item = audited_item("he", {})
+        with tempfile.TemporaryDirectory() as directory:
+            dist = prepare_dist(Path(directory), dataset([en_item]), dataset([he_item]))
+            for lang in ("en", "he"):
+                path = dist / f"audits-{lang}.json"
+                record = json.loads(path.read_text(encoding="utf-8"))
+                record["items"][0]["coverage"]["units"][0]["status"] = "excluded"
+                path.write_text(json.dumps(record), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "audit.json coverage differs from the published record"):
+                build_feeds.build(dist, BASE)
+
     def test_site_links_to_proof_library_and_meqorist_guidance(self):
         index = (Path(__file__).resolve().parents[1] / "dist" / "index.html").read_text(encoding="utf-8")
         self.assertIn('href="https://github.com/bayfitt/halacha-verifier" data-en>Proof library</a>', index)
@@ -219,20 +388,16 @@ class FeedContractTests(unittest.TestCase):
         finding = en["items"][0]["findings"][0]
         claim = claim_document(finding)
         claim["argument_chain"][1]["to"] = "later-step"
-        claim["premises"].append({"id": "later-step", "statement": {"en": "A later test step.", "he": "שלב בדיקה מאוחר יותר."}, "formula": {"op": "truth"}})
+        claim["premises"].append({"id": "later-step", "statement": {"en": "A later test step.", "he": "שלב בדיקה מאוחר יותר."}, "formula": {"op": "truth"}, "source_ids": ["fixture-citation"], "role": "inference", "layer": "auditor_assumption"})
         claim["argument_chain"].append({"id": "later-conflict", "from": ["later-step"], "to": claim["id"], "kind": "challenges", "status": "contradiction", "reason": {"en": "A later contradiction.", "he": "סתירה מאוחרת יותר."}})
         claim_files = {
             f"claims/{CLAIM_ID}.json": json.dumps(claim, ensure_ascii=False),
             f"claims/{CLAIM_ID}.lean": "theorem fixture : True := by trivial\n",
         }
+        for records in (en, he):
+            records["items"][0]["findings"][0]["first_issue_link_id"] = "later-conflict"
         with tempfile.TemporaryDirectory() as directory:
             dist = prepare_dist(Path(directory), en, he, claim_files=claim_files)
-            self.assertEqual(len(build_feeds.build(dist, BASE)), 2)
-            for lang in ("en", "he"):
-                path = dist / f"audits-{lang}.json"
-                record = json.loads(path.read_text(encoding="utf-8"))
-                record["items"][0]["findings"][0]["first_issue_link_id"] = "later-conflict"
-                path.write_text(json.dumps(record), encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "does not match the earliest issue"):
                 build_feeds.build(dist, BASE)
 

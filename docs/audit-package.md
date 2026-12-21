@@ -14,11 +14,13 @@ There must be one claim JSON and one Lean solution file for every finding. The c
 
 ## `audit.json`
 
-The audit record contains a stable ID, publication date, English and Hebrew title and summary, named author, work, topics, findings, citations and the required personal-database notice. Every finding has a type, a result and a bilingual summary. Gap or conflict findings also identify the earliest affected link in the encoded argument chain and repeat its bilingual reason.
+The schema version 2 audit record contains a stable ID, publication date, English and Hebrew title and summary, named author, work, topics, findings, citations, a work coverage map, a source-review record and the required personal-database notice. The coverage map identifies one stable publication, names the public source used to inventory it, lists every unit in reading order, and marks each as queued, in review, audited or excluded. `inventory_complete` and each unit status are human assertions; the machine checks that the completeness flag is true, that its source IDs resolve, and that the current unit appears exactly once with audited status. It cannot prove that a human-authored unit list includes every part of the original work or that a sibling marked audited has a linked proof package. Use one unit for each complete siman, teshuvah, self-contained chapter or standalone essay; include the rest of a book in the same map instead of implying that one unit covers the whole book. Every finding has a type, a result and a bilingual summary. Gap or conflict findings also identify the earliest affected link in the encoded argument chain and repeat its bilingual reason.
+
+`source_review` records a named human reviewer, a review date no later than publication, every source ID in the audit and an empty `open_questions` list. The package is rejected if a listed source was omitted from the review record, the review date is later than publication, or any question remains open. This gate checks that the declaration is complete; it does not authenticate the reviewer, confirm that the review happened, or prove that a source statement was mapped faithfully to a premise. Keep unresolved questions in unpublished editorial notes until they can be resolved.
 
 ## Claim JSON
 
-Each claim contains:
+Each claim uses schema version 2 and contains:
 
 - a bilingual proposition;
 - explicit premises with a bilingual statement, formula, citation IDs, role and historical layer;

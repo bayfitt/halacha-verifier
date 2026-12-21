@@ -40,7 +40,7 @@
         <p class="hero-deck" data-he lang="he" hidden>כתיבה הלכתית חדשה נבדקת טיעון אחר טיעון. ההסברים בלשון פשוטה, לצד הנחות היסוד, המקורות, ההוכחות הפורמליות והדוגמאות הנגדיות.</p>
         <div class="hero-actions">
           <a class="action-link primary" href="#audit-list"><span data-en>Explore the audits</span><span data-he lang="he" hidden>לעיון בבדיקות</span></a>
-          <a class="action-link secondary" id="weekly-feed-link" href="/feed.xml" type="application/rss+xml"><span data-en>Follow the weekly feed</span><span data-he lang="he" hidden>מעקב אחר העדכונים השבועיים</span></a>
+          <a class="action-link secondary" id="weekly-feed-link" href="/feed.xml" type="application/rss+xml"><span data-en>Follow the RSS feed</span><span data-he lang="he" hidden>מעקב אחר עדכון RSS</span></a>
         </div>
         <p class="hero-note" data-en>When an argument adds a new premise, the audit names where it first appears. A missing reason and a contradiction receive different findings.</p>
         <p class="hero-note" data-he lang="he" hidden>כאשר טיעון מוסיף הנחה חדשה, הבדיקה מצביעה על המקום הראשון שבו היא מופיעה. חוסר נימוק וסתירה מתועדים כממצאים שונים.</p>
@@ -62,11 +62,11 @@
 
     <section class="audits-section" id="audit-list" aria-labelledby="audits-heading">
       <div class="section-head">
-        <div><p class="eyebrow"><span data-en>THE WEEKLY REVIEW</span><span data-he lang="he" hidden>הבדיקה השבועית</span></p><h2 id="audits-heading"><span data-en>Verified audits</span><span data-he lang="he" hidden>בדיקות מאומתות</span></h2></div>
-        <span class="feed-status"><span class="feed-dot" aria-hidden="true"></span><span data-en>One weekly edition</span><span data-he lang="he" hidden>מהדורה שבועית אחת</span></span>
+        <div><p class="eyebrow"><span data-en>WEEKLY EDITORIAL TARGET</span><span data-he lang="he" hidden>יעד עריכה שבועי</span></p><h2 id="audits-heading"><span data-en>Verified audits</span><span data-he lang="he" hidden>בדיקות מאומתות</span></h2></div>
+        <span class="feed-status"><span class="feed-dot" aria-hidden="true"></span><span data-en>Target cadence: weekly · reviewed release</span><span data-he lang="he" hidden>קצב יעד: שבועי · פרסום לאחר בדיקה</span></span>
       </div>
-      <p class="section-description" data-en>Each entry links the plain-language conclusion to a checked proof package and the sources behind it.</p>
-      <p class="section-description" data-he lang="he" hidden>כל רשומה מקשרת בין המסקנה בלשון פשוטה, חבילת הוכחות שנבדקה והמקורות שעליהם היא נשענת.</p>
+      <p class="section-description" data-en>The target is one digest each week. An entry appears only after a recorded human source review and checked formal results for every material claim. Scheduled metadata scans do not publish audits.</p>
+      <p class="section-description" data-he lang="he" hidden>יעד הפרסום הוא מהדורה אחת בכל שבוע. רשומה תופיע רק לאחר תיעוד של בדיקת מקורות אנושית ותוצאות פורמליות שנבדקו לכל טענה מהותית. סריקות מטא־נתונים מתוזמנות אינן מפרסמות בדיקות.</p>
       <form class="filters" id="filters" role="search">
         <div class="search-field">
           <label for="query"><span data-en>Search titles, authors and subjects</span><span data-he lang="he" hidden>חיפוש לפי כותרת, מחבר או נושא</span></label>
@@ -103,6 +103,8 @@
         <h2 id="method-heading"><span data-en>Find the step that changes the argument.</span><span data-he lang="he" hidden>מאתרים את השלב שמשנה את הטיעון.</span></h2>
         <p data-en>For each audit, a human reviewer records the cited-source trail, including the claimed links to Chazal and Rishonim, the edition and citation inspected, and the reason for mapping the wording to each formal premise. The verifier checks only the encoded logical links; it does not check whether the source record or source-to-premise mapping is accurate. The package lists the ordered links, their statuses, and the formulas for the argument's nodes. For a gap or conflict, it identifies the earliest affected link and explains it.</p>
         <p data-he lang="he" hidden>בכל בדיקה, בודק אנושי מתעד את שרשרת המקורות המצוטטים, לרבות הקשרים הנטענים לחז״ל ולראשונים, את המהדורה ומראה המקום שעיין בהם, ואת הנימוק למיפוי הלשון לכל הנחה פורמלית. המאמת בודק רק את הקשרים הלוגיים שהוזנו; הוא אינו בודק אם תיעוד המקורות או המיפוי מן המקור להנחה מדויקים. החבילה מציגה את החוליות לפי סדרן, את מצבן ואת הנוסחאות של צומתי הטיעון. במקרה של פער או סתירה, מצוינים החוליה המוקדמת ביותר שנפגעה והסבר עליה.</p>
+        <p data-en>Publication records the reviewer, date and every cited source reviewed. Any unresolved source or research question blocks publication. This is a human attestation; the machine checks that the record is complete but cannot authenticate the review or the source text.</p>
+        <p data-he lang="he" hidden>ברשומת הפרסום מצוינים שם הבודק, התאריך וכל המקורות המצוטטים שנבדקו. שאלה פתוחה במקור או במחקר חוסמת פרסום. זוהי הצהרה אנושית; המחשב בודק שהרישום שלם, אך אינו יכול לאמת את הבדיקה האנושית או את נוסח המקור.</p>
         <p class="claim-classes" data-en><strong>Claim type:</strong> descriptive says what a text or source records; interpretive explains how it is read; deontic states what is required, permitted or forbidden.</p>
         <p class="claim-classes" data-he lang="he" hidden><strong>סוג הטענה:</strong> תיאורית מציינת מה כתוב במקור; פרשנית מסבירה כיצד קוראים אותו; נורמטיבית קובעת מה חובה, מותר או אסור.</p>
         <p class="limit-note" data-en>A machine-checked deduction does not authenticate a text or prove that its formal reading is the only possible reading.</p>

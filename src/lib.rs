@@ -12,7 +12,7 @@ use thiserror::Error;
 use walkdir::WalkDir;
 use zip::{DateTime, ZipArchive, ZipWriter, write::SimpleFileOptions};
 
-pub const AUDIT_SCHEMA_VERSION: u16 = 1;
+pub const AUDIT_SCHEMA_VERSION: u16 = 2;
 const MAX_ARCHIVE_BYTES: u64 = 512 * 1024 * 1024;
 const MAX_ARCHIVE_ENTRIES: usize = 4096;
 const MAX_ENTRY_BYTES: u64 = 64 * 1024 * 1024;
@@ -107,6 +107,61 @@ pub struct Citation {
 
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]
+pub struct WorkCoverage {
+    /// Stable across every audit item taken from the same publication.
+    pub work_id: String,
+    pub work_title: LocalizedText,
+    /// Human-reviewed assertion that the listed units cover the complete work.
+    pub inventory_complete: bool,
+    /// Public source IDs that identify the work and establish its unit list.
+    pub inventory_source_ids: Vec<String>,
+    pub current_unit_id: String,
+    /// Full work order, including units that are still queued or in review.
+    pub units: Vec<CoverageUnit>,
+}
+
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct SourceReview {
+    /// Public name of the human reviewer who checked the cited-source trail.
+    pub reviewer: String,
+    pub reviewed_at: String,
+    /// Must include every source linked by this audit record.
+    pub reviewed_source_ids: Vec<String>,
+    /// Published records are blocked while any question remains open.
+    pub open_questions: Vec<LocalizedText>,
+}
+
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct CoverageUnit {
+    pub id: String,
+    pub kind: CoverageUnitKind,
+    pub title: LocalizedText,
+    pub status: CoverageUnitStatus,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CoverageUnitKind {
+    WholeWork,
+    CompleteSiman,
+    CompleteTeshuvah,
+    SelfContainedChapter,
+    StandaloneEssay,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CoverageUnitStatus {
+    Queued,
+    InReview,
+    Audited,
+    Excluded,
+}
+
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
 pub struct AuditRecord {
     pub schema_version: u16,
     pub id: String,
@@ -114,6 +169,8 @@ pub struct AuditRecord {
     pub title: LocalizedText,
     pub author: String,
     pub work: String,
+    pub coverage: WorkCoverage,
+    pub source_review: SourceReview,
     pub topics: Vec<String>,
     pub summary: LocalizedText,
     pub findings: Vec<Finding>,
@@ -381,6 +438,10 @@ pub struct CheckResult {
     pub inputs: BTreeMap<String, String>,
     pub result: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub context_result: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub context_output_sha256: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub model: Option<BTreeMap<String, bool>>,
     pub output_sha256: String,
     pub sandboxed: bool,
@@ -538,6 +599,62 @@ fn parse_rfc3339_shape(value: &str) -> bool {
     }
 }
 
+fn rfc3339_order_key(value: &str) -> Option<(i64, bool, u32)> {
+    if !parse_rfc3339_shape(value) {
+        return None;
+    }
+    let bytes = value.as_bytes();
+    let number = |start: usize, end: usize| -> Option<i64> {
+        std::str::from_utf8(bytes.get(start..end)?)
+            .ok()?
+            .parse()
+            .ok()
+    };
+    let year = number(0, 4)?;
+    let month = usize::try_from(number(5, 7)?).ok()?;
+    let day = number(8, 10)?;
+    let hour = number(11, 13)?;
+    let minute = number(14, 16)?;
+    let second = number(17, 19)?;
+    let month_days = [0i64, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
+    let mut days = year * 365 + year / 4 - year / 100 + year / 400 + if year > 0 { 1 } else { 0 };
+    days += *month_days.get(month.checked_sub(1)?)?;
+    if month > 2 && year % 4 == 0 && (year % 100 != 0 || year % 400 == 0) {
+        days += 1;
+    }
+    days += day - 1;
+
+    let timezone_start =
+        (19..bytes.len()).find(|index| matches!(bytes[*index], b'Z' | b'+' | b'-'))?;
+    let mut nanoseconds = 0u32;
+    if bytes.get(19) == Some(&b'.') {
+        let fraction = &bytes[20..timezone_start];
+        for digit in fraction.iter().take(9) {
+            nanoseconds = nanoseconds * 10 + u32::from(*digit - b'0');
+        }
+        for _ in fraction.len().min(9)..9 {
+            nanoseconds *= 10;
+        }
+    }
+    let offset_seconds = match bytes[timezone_start] {
+        b'Z' => 0,
+        sign @ (b'+' | b'-') => {
+            let magnitude = number(timezone_start + 1, timezone_start + 3)? * 3600
+                + number(timezone_start + 4, timezone_start + 6)? * 60;
+            if sign == b'+' { magnitude } else { -magnitude }
+        }
+        _ => return None,
+    };
+    let local_seconds = days * 86_400 + hour * 3_600 + minute * 60 + second.min(59);
+    Some((local_seconds - offset_seconds, second == 60, nanoseconds))
+}
+
+fn source_review_not_after(reviewed_at: &str, published_at: &str) -> bool {
+    rfc3339_order_key(reviewed_at)
+        .zip(rfc3339_order_key(published_at))
+        .is_some_and(|(reviewed, published)| reviewed <= published)
+}
+
 pub fn parse_audit(root: &Path) -> Result<AuditRecord, VerifyError> {
     let audit_path = root.join("audit.json");
     let bytes = fs::read(&audit_path).map_err(|error| io_error(&audit_path, error))?;
@@ -607,7 +724,7 @@ pub fn parse_audit(root: &Path) -> Result<AuditRecord, VerifyError> {
     }
     let mut source_ids = BTreeSet::new();
     for source in &audit.sources {
-        if !valid_id(&source.id) || !source_ids.insert(&source.id) {
+        if !valid_id(&source.id) || !source_ids.insert(source.id.clone()) {
             return Err(VerifyError::Invalid(
                 "source ids must be unique lowercase slugs".into(),
             ));
@@ -619,7 +736,112 @@ pub fn parse_audit(root: &Path) -> Result<AuditRecord, VerifyError> {
         }
         validate_url(&source.url)?;
     }
+    validate_source_review(&audit.source_review, &source_ids, &audit.published_at)?;
+    validate_work_coverage(&audit.coverage, &source_ids)?;
     Ok(audit)
+}
+
+fn validate_source_review(
+    review: &SourceReview,
+    source_ids: &BTreeSet<String>,
+    published_at: &str,
+) -> Result<(), VerifyError> {
+    if review.reviewer.trim().is_empty() || !parse_rfc3339_shape(&review.reviewed_at) {
+        return Err(VerifyError::Invalid(
+            "source review must name a reviewer and an RFC 3339 review date".into(),
+        ));
+    }
+    if !source_review_not_after(&review.reviewed_at, published_at) {
+        return Err(VerifyError::Invalid(
+            "source review date cannot be after the publication date".into(),
+        ));
+    }
+    let reviewed = review
+        .reviewed_source_ids
+        .iter()
+        .cloned()
+        .collect::<BTreeSet<_>>();
+    if review.reviewed_source_ids.is_empty()
+        || reviewed.len() != review.reviewed_source_ids.len()
+        || &reviewed != source_ids
+    {
+        return Err(VerifyError::Invalid(
+            "source review must uniquely include every listed source id".into(),
+        ));
+    }
+    if !review.open_questions.is_empty() {
+        return Err(VerifyError::Invalid(
+            "open source or research questions block publication".into(),
+        ));
+    }
+    Ok(())
+}
+
+fn validate_work_coverage(
+    coverage: &WorkCoverage,
+    source_ids: &BTreeSet<String>,
+) -> Result<(), VerifyError> {
+    if !valid_id(&coverage.work_id) || !valid_id(&coverage.current_unit_id) {
+        return Err(VerifyError::Invalid(
+            "coverage work and current-unit ids must be lowercase slugs".into(),
+        ));
+    }
+    require_bilingual("coverage work title", &coverage.work_title)?;
+    if !coverage.inventory_complete {
+        return Err(VerifyError::Invalid(
+            "coverage inventory must be complete before an audit can be packaged".into(),
+        ));
+    }
+    if coverage.inventory_source_ids.is_empty() {
+        return Err(VerifyError::Invalid(
+            "coverage inventory must cite its public source".into(),
+        ));
+    }
+    let mut inventory_source_ids = BTreeSet::new();
+    for source_id in &coverage.inventory_source_ids {
+        if !valid_id(source_id)
+            || !source_ids.contains(source_id)
+            || !inventory_source_ids.insert(source_id)
+        {
+            return Err(VerifyError::Invalid(
+                "coverage inventory source ids must uniquely reference audit sources".into(),
+            ));
+        }
+    }
+    if coverage.units.len() > 10_000 {
+        return Err(VerifyError::Invalid(
+            "coverage inventory exceeds the 10000-unit limit".into(),
+        ));
+    }
+    if coverage.units.is_empty() {
+        return Err(VerifyError::Invalid(
+            "coverage must list at least one unit of the work".into(),
+        ));
+    }
+    let mut ids = BTreeSet::new();
+    let mut current_unit_seen = false;
+    for unit in &coverage.units {
+        if !valid_id(&unit.id) || !ids.insert(&unit.id) {
+            return Err(VerifyError::Invalid(
+                "coverage unit ids must be unique lowercase slugs".into(),
+            ));
+        }
+        require_bilingual("coverage unit title", &unit.title)?;
+        if unit.id == coverage.current_unit_id {
+            if current_unit_seen || unit.status != CoverageUnitStatus::Audited {
+                return Err(VerifyError::Invalid(
+                    "the current coverage unit must appear once with audited status".into(),
+                ));
+            }
+            current_unit_seen = true;
+        }
+    }
+    if !current_unit_seen {
+        return Err(VerifyError::Invalid(
+            "current_unit_id must identify a listed coverage unit".into(),
+        ));
+    }
+    Ok(())
 }
 
 fn require_bilingual(field: &str, value: &LocalizedText) -> Result<(), VerifyError> {
@@ -699,7 +921,7 @@ pub fn check_integrity(root: &Path) -> Result<(usize, String), VerifyError> {
     let integrity: IntegrityFile = serde_json::from_slice(&integrity_bytes)?;
     if integrity.schema_version != AUDIT_SCHEMA_VERSION || integrity.algorithm != "sha256" {
         return Err(VerifyError::Invalid(
-            "integrity manifest must use schema 1 and sha256".into(),
+            "integrity manifest must use schema 2 and sha256".into(),
         ));
     }
     if integrity.files.is_empty() || !integrity.files.contains_key("audit.json") {
@@ -1306,15 +1528,7 @@ fn solver_path() -> Result<PathBuf, VerifyError> {
 }
 
 fn solver_condition(premises: &[&Formula], conclusion: &Formula, status: FindingStatus) -> String {
-    let premises = premises
-        .iter()
-        .map(|formula| formula.to_smt())
-        .collect::<Vec<_>>();
-    let context = if premises.len() == 1 {
-        premises[0].clone()
-    } else {
-        format!("(and {})", premises.join(" "))
-    };
+    let context = solver_context(premises);
     match status {
         FindingStatus::Supported | FindingStatus::Conditional | FindingStatus::LogicalGap => {
             format!("(and {context} (not {}))", conclusion.to_smt())
@@ -1324,6 +1538,25 @@ fn solver_condition(premises: &[&Formula], conclusion: &Formula, status: Finding
         }
         FindingStatus::InternalInconsistency => context,
     }
+}
+
+fn solver_context(premises: &[&Formula]) -> String {
+    let premises = premises
+        .iter()
+        .map(|formula| formula.to_smt())
+        .collect::<Vec<_>>();
+    if premises.len() == 1 {
+        premises[0].clone()
+    } else {
+        format!("(and {})", premises.join(" "))
+    }
+}
+
+fn requires_satisfiable_context(status: FindingStatus) -> bool {
+    matches!(
+        status,
+        FindingStatus::Supported | FindingStatus::Conditional | FindingStatus::Contradiction
+    )
 }
 
 fn render_solver_query(
@@ -1458,6 +1691,8 @@ fn run_solver(
         BTreeMap<String, String>,
         Option<BTreeMap<String, bool>>,
         usize,
+        Option<String>,
+        Option<String>,
     ),
     VerifyError,
 > {
@@ -1467,21 +1702,44 @@ fn run_solver(
         .map(|node| formula_for_node(claim, node))
         .collect::<Result<Vec<_>, _>>()?;
     let conclusion = formula_for_node(claim, &link.to)?;
+    let mut runs = 0usize;
+    let mut inputs = BTreeMap::new();
+    let (context_result, context_output_sha256) = if requires_satisfiable_context(link.status) {
+        let (context_query, _) = render_solver_query(
+            &premises,
+            conclusion,
+            FindingStatus::InternalInconsistency,
+            false,
+        );
+        let context_output = execute_smt(&context_query, &claim.id, &link.id)?;
+        runs += 1;
+        let context_result = parse_satisfiability_result(
+            &context_output,
+            &claim.id,
+            &link.id,
+            "premise consistency check",
+        )?;
+        if context_result != "sat" {
+            return Err(VerifyError::Tool(format!(
+                "claim {}, step {} has inconsistent premises; classify the link as internal_inconsistency",
+                claim.id, link.id
+            )));
+        }
+        inputs.insert(
+            format!("generated/{}.context.smt2", link.id),
+            sha256(context_query.as_bytes()),
+        );
+        (
+            Some(context_result),
+            Some(sha256(context_output.as_bytes())),
+        )
+    } else {
+        (None, None)
+    };
     let (query, _) = render_solver_query(&premises, conclusion, link.status, false);
     let stdout = execute_smt(&query, &claim.id, &link.id)?;
-    let results = stdout
-        .lines()
-        .map(str::trim)
-        .filter(|line| matches!(*line, "sat" | "unsat" | "unknown"))
-        .collect::<Vec<_>>();
-    if results.len() != 1 {
-        return Err(VerifyError::Tool(format!(
-            "cvc5 must return exactly one satisfiability result for claim {}, got {}",
-            claim.id,
-            results.len()
-        )));
-    }
-    let actual = results[0].to_owned();
+    runs += 1;
+    let actual = parse_satisfiability_result(&stdout, &claim.id, &link.id, "argument check")?;
     let expected = if link.status == FindingStatus::LogicalGap {
         "sat"
     } else {
@@ -1493,7 +1751,6 @@ fn run_solver(
             claim.id, expected, actual
         )));
     }
-    let mut runs = 1usize;
     let (final_stdout, model, final_query) = if link.status == FindingStatus::LogicalGap {
         let (model_query, names) = render_solver_query(&premises, conclusion, link.status, true);
         let model_output = execute_smt(&model_query, &claim.id, &link.id)?;
@@ -1513,7 +1770,6 @@ fn run_solver(
     } else {
         (stdout, None, query)
     };
-    let mut inputs = BTreeMap::new();
     inputs.insert(
         format!("generated/{}.smt2", link.id),
         sha256(final_query.as_bytes()),
@@ -1524,7 +1780,35 @@ fn run_solver(
             .map(|((id, modality), value)| (atom_name((id, modality)), value))
             .collect()
     });
-    Ok((actual, sha256(final_stdout.as_bytes()), inputs, model, runs))
+    Ok((
+        actual,
+        sha256(final_stdout.as_bytes()),
+        inputs,
+        model,
+        runs,
+        context_result,
+        context_output_sha256,
+    ))
+}
+
+fn parse_satisfiability_result(
+    stdout: &str,
+    claim_id: &str,
+    step_id: &str,
+    check_name: &str,
+) -> Result<String, VerifyError> {
+    let results = stdout
+        .lines()
+        .map(str::trim)
+        .filter(|line| matches!(*line, "sat" | "unsat" | "unknown"))
+        .collect::<Vec<_>>();
+    if results.len() != 1 {
+        return Err(VerifyError::Tool(format!(
+            "cvc5 must return exactly one satisfiability result for the {check_name} of claim {claim_id}, step {step_id}; got {}",
+            results.len()
+        )));
+    }
+    Ok(results[0].to_owned())
 }
 
 fn run_process_bounded(
@@ -1718,11 +2002,21 @@ pub fn verify_package(
                 checker: "lean-lake-comparator-paranoid".into(),
                 inputs: lean_inputs.clone(),
                 result: "accepted".into(),
+                context_result: None,
+                context_output_sha256: None,
                 model: None,
                 output_sha256: sha256(output.as_bytes()),
                 sandboxed: in_sandbox,
             });
-            let (result, output_sha256, solver_inputs, model, runs) = run_solver(claim, link)?;
+            let (
+                result,
+                output_sha256,
+                solver_inputs,
+                model,
+                runs,
+                context_result,
+                context_output_sha256,
+            ) = run_solver(claim, link)?;
             solver_checks += runs;
             check_results.push(CheckResult {
                 claim_id: claim.id.clone(),
@@ -1730,6 +2024,8 @@ pub fn verify_package(
                 checker: "cvc5-1.5.0-sandboxed".into(),
                 inputs: solver_inputs,
                 result,
+                context_result,
+                context_output_sha256,
                 model,
                 output_sha256,
                 sandboxed: true,
@@ -1885,6 +2181,98 @@ mod tests {
     use super::*;
 
     #[test]
+    fn coverage_identifies_one_audited_unit_and_keeps_siblings_queued() {
+        let coverage = WorkCoverage {
+            work_id: "test-book".into(),
+            work_title: LocalizedText {
+                en: "Test book".into(),
+                he: "ספר בדיקה".into(),
+            },
+            inventory_complete: true,
+            inventory_source_ids: vec!["contents-page".into()],
+            current_unit_id: "siman-1".into(),
+            units: vec![
+                CoverageUnit {
+                    id: "siman-1".into(),
+                    kind: CoverageUnitKind::CompleteSiman,
+                    title: LocalizedText {
+                        en: "Complete siman 1".into(),
+                        he: "סימן א שלם".into(),
+                    },
+                    status: CoverageUnitStatus::Audited,
+                },
+                CoverageUnit {
+                    id: "siman-2".into(),
+                    kind: CoverageUnitKind::CompleteSiman,
+                    title: LocalizedText {
+                        en: "Complete siman 2".into(),
+                        he: "סימן ב שלם".into(),
+                    },
+                    status: CoverageUnitStatus::Queued,
+                },
+            ],
+        };
+        let source_ids = BTreeSet::from(["contents-page".to_owned()]);
+        assert!(validate_work_coverage(&coverage, &source_ids).is_ok());
+
+        let mut not_audited = coverage.clone();
+        not_audited.units[0].status = CoverageUnitStatus::Queued;
+        assert!(validate_work_coverage(&not_audited, &source_ids).is_err());
+
+        let mut incomplete_inventory = coverage.clone();
+        incomplete_inventory.inventory_complete = false;
+        assert!(validate_work_coverage(&incomplete_inventory, &source_ids).is_err());
+
+        let mut unknown_inventory_source = coverage.clone();
+        unknown_inventory_source.inventory_source_ids = vec!["missing-source".into()];
+        assert!(validate_work_coverage(&unknown_inventory_source, &source_ids).is_err());
+
+        let mut missing_current = coverage.clone();
+        missing_current.current_unit_id = "siman-3".into();
+        assert!(validate_work_coverage(&missing_current, &source_ids).is_err());
+
+        let mut duplicate = coverage;
+        duplicate.units.push(duplicate.units[0].clone());
+        assert!(validate_work_coverage(&duplicate, &source_ids).is_err());
+    }
+
+    #[test]
+    fn source_review_requires_every_source_and_no_open_questions() {
+        let source_ids = BTreeSet::from(["chazal-source".to_owned(), "rishon-source".to_owned()]);
+        let review = SourceReview {
+            reviewer: "Named reviewer".into(),
+            reviewed_at: "2026-12-21T00:00:00Z".into(),
+            reviewed_source_ids: vec!["chazal-source".into(), "rishon-source".into()],
+            open_questions: Vec::new(),
+        };
+        let published_at = "2026-12-21T12:00:00Z";
+        assert!(validate_source_review(&review, &source_ids, published_at).is_ok());
+
+        let mut missing_source = review.clone();
+        missing_source.reviewed_source_ids.pop();
+        assert!(validate_source_review(&missing_source, &source_ids, published_at).is_err());
+
+        let mut duplicate_source = review.clone();
+        duplicate_source.reviewed_source_ids[1] = "chazal-source".into();
+        assert!(validate_source_review(&duplicate_source, &source_ids, published_at).is_err());
+
+        let mut open_question = review.clone();
+        open_question.open_questions.push(LocalizedText {
+            en: "Was this phrase copied accurately?".into(),
+            he: "האם הביטוי הועתק במדויק?".into(),
+        });
+        assert!(validate_source_review(&open_question, &source_ids, published_at).is_err());
+
+        let mut invalid_date = review.clone();
+        invalid_date.reviewed_at = "not-a-date".into();
+        assert!(validate_source_review(&invalid_date, &source_ids, published_at).is_err());
+
+        let mut future_review = review;
+        future_review.reviewed_at = "2026-12-21T12:00:00.000000001Z".into();
+        assert!(validate_source_review(&future_review, &source_ids, published_at).is_err());
+    }
+
+    #[test]
     fn relative_paths_reject_archive_escape_and_windows_paths() {
         for bad in [
             "../audit.json",
@@ -1934,11 +2322,41 @@ mod tests {
     }
 
     #[test]
+    fn supported_and_contradiction_checks_require_consistent_premises() {
+        let falsehood = Formula::Falsity;
+        let truth = Formula::Truth;
+        assert!(requires_satisfiable_context(FindingStatus::Supported));
+        assert!(requires_satisfiable_context(FindingStatus::Conditional));
+        assert!(requires_satisfiable_context(FindingStatus::Contradiction));
+        assert!(!requires_satisfiable_context(FindingStatus::LogicalGap));
+        assert!(!requires_satisfiable_context(
+            FindingStatus::InternalInconsistency
+        ));
+        assert_eq!(solver_context(&[&falsehood]), "false");
+        assert_eq!(
+            solver_condition(&[&falsehood], &truth, FindingStatus::Supported),
+            "(and false (not true))"
+        );
+        assert_eq!(
+            solver_condition(&[&falsehood], &truth, FindingStatus::InternalInconsistency),
+            "false"
+        );
+    }
+
+    #[test]
     fn rfc3339_timestamps_reject_impossible_calendar_values() {
         assert!(parse_rfc3339_shape("2024-02-29T12:00:00Z"));
         assert!(parse_rfc3339_shape("2026-12-21T12:00:00.125-05:00"));
         assert!(!parse_rfc3339_shape("2025-02-29T12:00:00Z"));
         assert!(!parse_rfc3339_shape("2026-13-21T12:00:00Z"));
         assert!(!parse_rfc3339_shape("2026-12-21T27:00:00Z"));
+        assert!(source_review_not_after(
+            "2026-12-21T07:00:00-05:00",
+            "2026-12-21T12:00:00Z"
+        ));
+        assert!(!source_review_not_after(
+            "2026-12-21T12:00:00.000000001Z",
+            "2026-12-21T12:00:00Z"
+        ));
     }
 }

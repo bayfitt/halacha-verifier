@@ -4,14 +4,16 @@
   "title": "Halacha Verifier audit record",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema_version", "id", "published_at", "title", "author", "work", "topics", "summary", "findings", "sources", "source_notice"],
+  "required": ["schema_version", "id", "published_at", "title", "author", "work", "coverage", "source_review", "topics", "summary", "findings", "sources", "source_notice"],
   "properties": {
-    "schema_version": {"const": 1},
+    "schema_version": {"const": 2},
     "id": {"$ref": "#/$defs/id"},
     "published_at": {"type": "string", "format": "date-time"},
     "title": {"$ref": "#/$defs/localized"},
     "author": {"type": "string", "minLength": 1},
     "work": {"type": "string", "minLength": 1},
+    "coverage": {"$ref": "#/$defs/coverage"},
+    "source_review": {"$ref": "#/$defs/source_review"},
     "topics": {"type": "array", "items": {"type": "string", "minLength": 1}},
     "summary": {"$ref": "#/$defs/localized"},
     "findings": {
@@ -34,6 +36,43 @@
       "additionalProperties": false,
       "required": ["en", "he"],
       "properties": {"en": {"type": "string", "minLength": 1}, "he": {"type": "string", "minLength": 1}}
+    },
+    "coverage_unit_kind": {"enum": ["whole_work", "complete_siman", "complete_teshuvah", "self_contained_chapter", "standalone_essay"]},
+    "coverage_unit_status": {"enum": ["queued", "in_review", "audited", "excluded"]},
+    "coverage_unit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "title", "status"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "kind": {"$ref": "#/$defs/coverage_unit_kind"},
+        "title": {"$ref": "#/$defs/localized"},
+        "status": {"$ref": "#/$defs/coverage_unit_status"}
+      }
+    },
+    "coverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["work_id", "work_title", "inventory_complete", "inventory_source_ids", "current_unit_id", "units"],
+      "properties": {
+        "work_id": {"$ref": "#/$defs/id"},
+        "work_title": {"$ref": "#/$defs/localized"},
+        "inventory_complete": {"const": true},
+        "inventory_source_ids": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/id"}},
+        "current_unit_id": {"$ref": "#/$defs/id"},
+        "units": {"type": "array", "minItems": 1, "maxItems": 10000, "items": {"$ref": "#/$defs/coverage_unit"}}
+      }
+    },
+    "source_review": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reviewer", "reviewed_at", "reviewed_source_ids", "open_questions"],
+      "properties": {
+        "reviewer": {"type": "string", "minLength": 1},
+        "reviewed_at": {"type": "string", "format": "date-time"},
+        "reviewed_source_ids": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/id"}},
+        "open_questions": {"type": "array", "maxItems": 0}
+      }
     },
     "status": {"enum": ["supported", "conditional", "logical_gap", "contradiction", "internal_inconsistency"]},
     "finding": {

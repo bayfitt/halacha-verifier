@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "id": "synthetic-library-tuesday",
   "published_at": "2026-12-21T00:00:00Z",
   "title": {
@@ -8,6 +8,33 @@
   },
   "author": "Halacha Verifier synthetic example",
   "work": "Fictional Monday and Tuesday rule",
+  "coverage": {
+    "work_id": "synthetic-library-rule",
+    "work_title": {
+      "en": "Fictional Monday and Tuesday rule",
+      "he": "כלל מדומה על יום שני ויום שלישי"
+    },
+    "inventory_complete": true,
+    "inventory_source_ids": ["fictional-library-rule"],
+    "current_unit_id": "whole-rule",
+    "units": [
+      {
+        "id": "whole-rule",
+        "kind": "whole_work",
+        "title": {
+          "en": "Complete fictional rule",
+          "he": "הכלל המדומה השלם"
+        },
+        "status": "audited"
+      }
+    ]
+  },
+  "source_review": {
+    "reviewer": "Fixture editor",
+    "reviewed_at": "2026-12-21T00:00:00Z",
+    "reviewed_source_ids": ["fictional-library-rule"],
+    "open_questions": []
+  },
   "topics": ["synthetic example", "logical entailment"],
   "summary": {
     "en": "A fictional earlier rule says Monday. A fictional later writer adds Tuesday without a demonstrated reason.",

@@ -12,7 +12,9 @@ The first release uses classical propositional formulas. Lean checks a proof of 
 
 This verifies relations among the propositions in the package. It does not verify that a Hebrew or Aramaic quotation, translation, attribution, historical layer or interpretation is faithful to the cited text. It also does not implement a complete deontic logic, choose a halachic priority rule or issue a practical ruling. The modality tags keep facts, obligations, permissions and related claims distinct; they do not supply those rules. The current challenge configuration permits only `propext`, `Classical.choice` and `Quot.sound`; the paranoid comparator checks transitive axioms against that list.
 
-Every material claim in a published item must have a checked formal result. A source or translation question that remains open must stay visible as an unresolved research issue and cannot be replaced with a machine verdict. See the [verification model](docs/verification-model.md) for the exact meanings of the results.
+Every material claim in a published item must have a checked formal result. The package records a named human reviewer, review date and every cited source checked. Any unresolved source or research question blocks publication and stays in the unpublished editorial notes. This source-review record is a human attestation, not a machine authentication of the cited text or its mapping to a premise. See the [verification model](docs/verification-model.md) for the exact meanings of the formal results and the [release review](docs/release-review.md) for the publication gates.
+
+Audit package schema version 2 records each covered unit separately and carries the full work-unit map with queued, in-review, audited and excluded states. It requires the human reviewer to mark the inventory complete and cite the public contents or original source used to build it; the checker verifies those fields and source references, not the completeness of the human-authored list or the unit statuses. A complete siman, teshuvah or self-contained chapter can therefore be identified without implying that the rest of its book was also audited.
 
 ## Install and replay
 
@@ -44,7 +46,7 @@ halacha-verifier discover --config config/sources.toml --output candidates.json
 
 Discovery reads metadata from a curated set of publisher and institution feeds. It is not a complete census of new halachic writing. Candidates require confirmation against the original publication and are never automatically treated as findings or endorsements. See [source discovery](docs/source-discovery.md).
 
-GitHub Actions scans the configured sources weekly and attaches the metadata report to that run. Incomplete endpoints stay marked as incomplete; this scan does not create audit findings or update the public Site.
+GitHub Actions scans the configured sources weekly and attaches the metadata report to that run. Incomplete endpoints stay marked as incomplete; this scan does not create audit findings or update the public Site. A weekly digest is the editorial target; Site updates require a checked package and a reviewed release.
 
 ## Personal text library
 

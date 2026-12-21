@@ -20,6 +20,8 @@ For each ordered link, let `P` be the conjunction of its listed input formulas a
 | `contradiction` | Lean proves `P → ¬C`; cvc5 finds `P ∧ C` unsatisfiable. | The listed inputs conflict with the target conclusion. |
 | `internal_inconsistency` | Lean proves that `P` has no model; cvc5 finds `P` unsatisfiable. | The listed inputs cannot all be true in the encoded logic. |
 
+For `supported`, `conditional` and `contradiction`, cvc5 also checks that the input premises have at least one model. This prevents an inconsistent premise set from making an entailment or refutation pass only by vacuous logic. An unsatisfiable input set must be reported as `internal_inconsistency`.
+
 The formulas and the plain-language premise descriptions are separate fields. Formal acceptance does not show that a description accurately represents a source. `conditional` is an editorial classification in the package; the checker verifies the stated conditional entailment but does not decide which premise is extra.
 
 ## First issue and historical claims
