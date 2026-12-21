@@ -22,7 +22,7 @@ jobs:
       - name: Scan configured publication sources
         id: scan
         continue-on-error: true
-        run: cargo +1.99.1 run --locked -- discover --json --output "$RUNNER_TEMP/weekly-publication-candidates.json"
+        run: cargo +1.99.1 run --locked -- discover --output "$RUNNER_TEMP/weekly-publication-candidates.json"
 
       - name: Record scan coverage
         if: always()
