@@ -287,15 +287,15 @@ pub fn discover(config: &SourceConfig) -> Result<DiscoveryReport, String> {
     })
 }
 
-/// Return whether every configured endpoint was fetched and parsed and the scan
-/// returned at least one candidate. Empty results are never an all-clear.
+/// Return whether every configured endpoint was fetched and parsed, no source
+/// reported a coverage warning, and the scan returned at least one candidate.
+/// Empty or truncated results are never an all-clear.
 pub fn complete_coverage(report: &DiscoveryReport) -> bool {
     report.candidate_count > 0
         && !report.sources.is_empty()
-        && report
-            .sources
-            .iter()
-            .all(|source| matches!(&source.status, SourceStatus::Complete))
+        && report.sources.iter().all(|source| {
+            matches!(&source.status, SourceStatus::Complete) && source.warning.is_none()
+        })
 }
 
 fn validate_config(config: &SourceConfig) -> Result<(), String> {
@@ -1007,6 +1007,41 @@ mod tests {
                 warning: None,
             }],
             candidates: vec![],
+        };
+        assert!(!complete_coverage(&report));
+    }
+
+    #[test]
+    fn a_truncated_source_is_not_complete_coverage() {
+        let report = DiscoveryReport {
+            schema_version: REPORT_SCHEMA_VERSION,
+            candidate_count: 1,
+            sources: vec![SourceRun {
+                source_id: "limited-index".into(),
+                source_url: "https://example.org/issues".into(),
+                kind: SourceKind::HtmlIndex,
+                status: SourceStatus::Complete,
+                items_seen: 20,
+                candidates_emitted: 1,
+                skipped_without_title_or_https_link: 0,
+                charset_used: Some("utf-8".into()),
+                warning: Some(
+                    "More than 20 entries matched; the configured item limit was applied.".into(),
+                ),
+            }],
+            candidates: vec![Candidate {
+                candidate_id: "limited-index:book".into(),
+                title: "A new book".into(),
+                alternate_titles: vec![],
+                url: "https://example.org/book".into(),
+                authors: vec![],
+                languages: vec!["en".into()],
+                publication_date: None,
+                alternate_publication_dates: vec![],
+                discoveries: vec![],
+                editorial_review_required: true,
+                review_flags: vec![ReviewFlag::FullTextAndCitationsNotReviewed],
+            }],
         };
         assert!(!complete_coverage(&report));
     }

@@ -32,7 +32,7 @@ jobs:
           if [ "$SCAN_OUTCOME" = "success" ]; then
             echo "The configured sources were checked. The attached report is metadata only and is not an audit or verdict." >> "$GITHUB_STEP_SUMMARY"
           else
-            echo "At least one source failed or produced no candidates. The attached metadata report marks the scan coverage as incomplete; no audit or verdict was published." >> "$GITHUB_STEP_SUMMARY"
+            echo "At least one source failed, was truncated, or produced no candidates. The attached metadata report marks the scan coverage as incomplete; no audit or verdict was published." >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Upload candidate metadata
