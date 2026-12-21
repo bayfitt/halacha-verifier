@@ -42,6 +42,8 @@ halacha-verifier discover --config config/sources.toml --output candidates.json
 
 Discovery reads metadata from a curated set of publisher and institution feeds. It is not a complete census of new halachic writing. Candidates require confirmation against the original publication and are never automatically treated as findings or endorsements. See [source discovery](docs/source-discovery.md).
 
+GitHub Actions scans the configured sources weekly and attaches the metadata report to that run. Incomplete endpoints stay marked as incomplete; this scan does not create audit findings or update the public Site.
+
 ## Personal text library
 
 Research can consult Ben's personal Private Reader database. Its files, paths and private notes stay out of this repository and downloadable packages. Public citations link to Sefaria when a suitable reference exists. The site and packages display this notice:

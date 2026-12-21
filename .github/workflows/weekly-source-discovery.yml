@@ -1,0 +1,45 @@
+name: Weekly publication discovery
+
+on:
+  schedule:
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  discover:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Install pinned Rust
+        run: rustup toolchain install 1.99.1 --profile minimal
+
+      - name: Scan configured publication sources
+        id: scan
+        continue-on-error: true
+        run: cargo +1.99.1 run --locked -- discover --json --output "$RUNNER_TEMP/weekly-publication-candidates.json"
+
+      - name: Record scan coverage
+        if: always()
+        env:
+          SCAN_OUTCOME: ${{ steps.scan.outcome }}
+        run: |
+          if [ "$SCAN_OUTCOME" = "success" ]; then
+            echo "The configured sources were checked. The attached report is metadata only and is not an audit or verdict." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "At least one source failed or produced no candidates. The attached metadata report marks the scan coverage as incomplete; no audit or verdict was published." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload candidate metadata
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: weekly-publication-candidates-${{ github.run_id }}
+          path: ${{ runner.temp }}/weekly-publication-candidates.json
+          if-no-files-found: error
+          retention-days: 30
