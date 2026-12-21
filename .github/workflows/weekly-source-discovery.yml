@@ -29,11 +29,55 @@ jobs:
         env:
           SCAN_OUTCOME: ${{ steps.scan.outcome }}
         run: |
-          if [ "$SCAN_OUTCOME" = "success" ]; then
-            echo "The configured sources were checked. The attached report is metadata only and is not an audit or verdict." >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "At least one source failed, was truncated, or produced no candidates. The attached metadata report marks the scan coverage as incomplete; no audit or verdict was published." >> "$GITHUB_STEP_SUMMARY"
-          fi
+          python3 - "$RUNNER_TEMP/weekly-publication-candidates.json" "$SCAN_OUTCOME" <<'PY'
+          import json
+          import os
+          import pathlib
+          import sys
+
+          report_path = pathlib.Path(sys.argv[1])
+          scan_outcome = sys.argv[2]
+          summary_path = pathlib.Path(os.environ["GITHUB_STEP_SUMMARY"])
+
+          if not report_path.is_file():
+              summary_path.write_text(
+                  "## Weekly publication discovery\n\n"
+                  "No metadata report was produced. The scan command failed before it could record source coverage. No audit or verdict was published.\n",
+                  encoding="utf-8",
+              )
+              raise SystemExit("discovery report is missing")
+
+          report = json.loads(report_path.read_text(encoding="utf-8"))
+          sources = report.get("sources", [])
+          coverage_complete = report.get("coverage_complete") is True
+          candidate_count = report.get("candidate_count", 0)
+          attention = []
+          for source in sources:
+              status = source.get("status", {}).get("status", "unknown")
+              warning = source.get("warning")
+              if status != "complete" or warning:
+                  detail = f"{source.get('source_id', 'unknown')} ({status})"
+                  if warning:
+                      detail += f": {warning}"
+                  attention.append(detail)
+
+          outcome_label = "completed" if scan_outcome == "success" else "returned incomplete coverage"
+          coverage_label = "complete" if coverage_complete else "incomplete"
+          lines = [
+              "## Weekly publication discovery",
+              "",
+              f"- Scan command: {outcome_label}",
+              f"- Configured endpoints: {len(sources)}; source coverage: {coverage_label}",
+              f"- Candidate metadata records: {candidate_count}",
+              "- The attachment contains metadata only. Every candidate needs editorial review; no audit or verdict was published.",
+          ]
+          if attention:
+              lines.extend(["", "Sources needing attention:"])
+              lines.extend(f"- {item}" for item in attention)
+          elif not candidate_count:
+              lines.extend(["", "No candidates were found in this scan."])
+          summary_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+          PY
 
       - name: Upload candidate metadata
         if: always()

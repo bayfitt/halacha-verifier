@@ -69,6 +69,7 @@ pub enum SourceKind {
 pub struct DiscoveryReport {
     pub schema_version: u32,
     pub candidate_count: usize,
+    pub coverage_complete: bool,
     pub sources: Vec<SourceRun>,
     pub candidates: Vec<Candidate>,
 }
@@ -279,12 +280,15 @@ pub fn discover(config: &SourceConfig) -> Result<DiscoveryReport, String> {
         .take(MAX_CANDIDATES)
         .collect();
     let candidate_count = candidates.len();
-    Ok(DiscoveryReport {
+    let mut report = DiscoveryReport {
         schema_version: REPORT_SCHEMA_VERSION,
         candidate_count,
+        coverage_complete: false,
         sources: source_runs,
         candidates,
-    })
+    };
+    report.coverage_complete = complete_coverage(&report);
+    Ok(report)
 }
 
 /// Return whether every configured endpoint was fetched and parsed, no source
@@ -810,6 +814,7 @@ mod tests {
         let report = DiscoveryReport {
             schema_version: REPORT_SCHEMA_VERSION,
             candidate_count: drafts.len(),
+            coverage_complete: true,
             sources: vec![run],
             candidates: drafts
                 .into_iter()
@@ -822,7 +827,9 @@ mod tests {
         assert!(json.contains("2026-12-18"));
         assert!(json.contains("Rabbi Example"));
         assert!(!json.contains("synthetic fixture body"));
+        assert!(json.contains("\"coverage_complete\":true"));
         assert_eq!(report.candidates.len(), 1);
+        assert!(complete_coverage(&report));
         assert!(report.candidates[0].editorial_review_required);
     }
 
@@ -974,6 +981,7 @@ mod tests {
         let report = DiscoveryReport {
             schema_version: REPORT_SCHEMA_VERSION,
             candidate_count: 0,
+            coverage_complete: false,
             sources: vec![SourceRun {
                 source_id: "dead".into(),
                 source_url: "https://example.org/not-feed".into(),
@@ -995,6 +1003,7 @@ mod tests {
         let report = DiscoveryReport {
             schema_version: REPORT_SCHEMA_VERSION,
             candidate_count: 0,
+            coverage_complete: false,
             sources: vec![SourceRun {
                 source_id: "empty".into(),
                 source_url: "https://example.org/feed".into(),
@@ -1016,6 +1025,7 @@ mod tests {
         let report = DiscoveryReport {
             schema_version: REPORT_SCHEMA_VERSION,
             candidate_count: 1,
+            coverage_complete: false,
             sources: vec![SourceRun {
                 source_id: "limited-index".into(),
                 source_url: "https://example.org/issues".into(),
