@@ -119,6 +119,13 @@ def prepare_dist(root, en, he, *, claim_files=None):
 
 
 class FeedContractTests(unittest.TestCase):
+    def test_site_links_to_proof_library_and_meqorist_guidance(self):
+        index = (Path(__file__).resolve().parents[1] / "dist" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('href="https://github.com/bayfitt/halacha-verifier" data-en>Proof library</a>', index)
+        self.assertIn('href="https://github.com/bayfitt/halacha-verifier" data-he lang="he" hidden>ספריית ההוכחות</a>', index)
+        self.assertIn('href="https://github.com/bayfitt/halacha" data-en>Meqorist research guide</a>', index)
+        self.assertIn('href="https://github.com/bayfitt/halacha" data-he lang="he" hidden>הנחיות המחקר של Meqorist</a>', index)
+
     def test_empty_seed_renders_valid_empty_feeds(self):
         with tempfile.TemporaryDirectory() as directory:
             dist = prepare_dist(Path(directory), dataset(), dataset())
