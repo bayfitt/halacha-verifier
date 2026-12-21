@@ -18,7 +18,19 @@ jobs:
       - name: Install system checkers
         run: |
           sudo apt-get update
-          sudo apt-get install --yes bubblewrap unzip zstd
+          sudo apt-get install --yes apparmor bubblewrap unzip zstd
+
+      - name: Permit Bubblewrap user namespaces under Ubuntu AppArmor
+        run: |
+          sudo tee /etc/apparmor.d/bwrap > /dev/null <<'EOF'
+          abi <abi/4.0>,
+          include <tunables/global>
+
+          profile bwrap /usr/bin/bwrap flags=(unconfined) {
+            userns,
+          }
+          EOF
+          sudo apparmor_parser -r /etc/apparmor.d/bwrap || sudo apparmor_parser -a /etc/apparmor.d/bwrap
 
       - name: Install pinned Rust
         run: rustup toolchain install 1.99.1 --profile minimal --component rustfmt --component clippy
@@ -37,6 +49,14 @@ jobs:
         run: |
           cargo +1.99.1 run --locked -- doctor --json
           cargo +1.99.1 run --locked -- package examples/library-gap --output target/library-gap-verified.zip --json
+
+      - name: Replay every proof package linked from the Site
+        run: |
+          if [ -d sites/human-slop-audit/dist/packages ]; then
+            while IFS= read -r -d '' package; do
+              cargo +1.99.1 run --locked -- verify "$package" --json
+            done < <(find sites/human-slop-audit/dist/packages -type f -name '*.zip' -print0)
+          fi
 
       - name: Check Lean core and paranoid comparator
         working-directory: lean
