@@ -19,8 +19,8 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use url::Url;
 
-pub const CONFIG_SCHEMA_VERSION: u32 = 1;
-pub const REPORT_SCHEMA_VERSION: u32 = 4;
+pub const CONFIG_SCHEMA_VERSION: u32 = 2;
+pub const REPORT_SCHEMA_VERSION: u32 = 5;
 const MAX_SOURCES: usize = 20;
 const MAX_ITEMS_PER_SOURCE: usize = 500;
 const MAX_CANDIDATES: usize = MAX_SOURCES * MAX_ITEMS_PER_SOURCE;
@@ -37,7 +37,7 @@ pub struct SourceConfig {
     pub sources: Vec<Source>,
 }
 
-/// One public publisher, journal index, RSS feed, or Atom feed.
+/// One public publisher, journal index, RSS feed, Atom feed, or manual source.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Source {
     pub id: String,
@@ -75,13 +75,16 @@ pub struct FeedPagination {
     pub max_pages: usize,
 }
 
-/// Supported discovery formats. They expose publication metadata only.
+/// Supported public source kinds. Automated kinds expose publication metadata;
+/// manual-review sources are recorded without an HTTP request.
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Ord, PartialOrd, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum SourceKind {
     Rss,
     Atom,
     HtmlIndex,
+    /// A bounded source known to editors but not automatically fetched.
+    ManualReview,
 }
 
 /// The reproducible output from one scan.
@@ -89,8 +92,10 @@ pub enum SourceKind {
 pub struct DiscoveryReport {
     pub schema_version: u32,
     pub candidate_count: usize,
-    /// Whether every configured response was parsed without observed omissions.
-    /// This does not mean the publisher's full catalog or the whole field is covered.
+    /// Whether every automatically fetched response was parsed without observed
+    /// omissions. Manual-review sources remain visible but are not covered by this
+    /// automated completeness flag. This never means the whole publisher archive
+    /// or field is covered.
     pub configured_responses_complete: bool,
     /// Limits what a clean run can establish about upstream coverage.
     pub coverage_scope: &'static str,
@@ -118,9 +123,19 @@ pub struct SourceRun {
 pub enum SourceStatus {
     Complete,
     Empty,
-    HttpError { status_code: u16 },
-    NetworkError { reason: String },
-    ParseError { reason: String },
+    /// The configured source is intentionally not fetched automatically.
+    ManualReviewRequired {
+        reason: String,
+    },
+    HttpError {
+        status_code: u16,
+    },
+    NetworkError {
+        reason: String,
+    },
+    ParseError {
+        reason: String,
+    },
 }
 
 /// A candidate retains exact publication and discovery URLs with their provenance.
@@ -272,8 +287,9 @@ pub fn parse_config(contents: &str) -> Result<SourceConfig, String> {
     Ok(config)
 }
 
-/// Fetch every configured public metadata endpoint. An endpoint failure is recorded
-/// in the report and does not conceal the successful coverage of other endpoints.
+/// Fetch every configured public metadata endpoint except manual-review sources,
+/// which are recorded without an HTTP request. An endpoint failure is recorded in
+/// the report and does not conceal successful coverage of other endpoints.
 pub fn discover(config: &SourceConfig) -> Result<DiscoveryReport, String> {
     validate_config(config)?;
     let agent = discovery_agent();
@@ -281,6 +297,24 @@ pub fn discover(config: &SourceConfig) -> Result<DiscoveryReport, String> {
     let mut drafts = BTreeMap::<String, CandidateDraft>::new();
 
     for source in &config.sources {
+        if source.kind == SourceKind::ManualReview {
+            source_runs.push(SourceRun {
+                source_id: source.id.clone(),
+                source_url: source.url.clone(),
+                kind: source.kind,
+                status: SourceStatus::ManualReviewRequired {
+                    reason: "publisher access conditions require a person to review this source".into(),
+                },
+                items_seen: 0,
+                candidates_emitted: 0,
+                skipped_without_title_or_https_link: 0,
+                charset_used: None,
+                warning: Some(
+                    "No automated request was made; this bounded source still requires manual review.".into(),
+                ),
+            });
+            continue;
+        }
         let (body, content_type) = match fetch(&agent, source) {
             Ok(result) => result,
             Err(FetchError::Http(code)) => {
@@ -397,6 +431,7 @@ pub fn discover(config: &SourceConfig) -> Result<DiscoveryReport, String> {
                 }
                 source_runs.push(add_html_index(source, &html_text, charset, &mut drafts));
             }
+            SourceKind::ManualReview => unreachable!("manual-review sources are skipped above"),
         }
     }
 
@@ -436,18 +471,32 @@ fn discovery_agent() -> ureq::Agent {
     )
 }
 
-/// Return whether every configured endpoint response was fetched and parsed, no
+/// Return whether every automatically fetched endpoint response was parsed, no
 /// response reported an observed omission, and the scan returned at least one
-/// candidate. A true result is bounded by `coverage_scope` and is not an
-/// exhaustive catalog or publication census.
+/// candidate. Manual-review sources are recorded but do not count as automated
+/// responses. At least one automatically fetched source must be configured, so a
+/// manual-only list cannot pass vacuously. A true result remains bounded by
+/// `coverage_scope` and is not an exhaustive catalog or publication census.
 pub fn configured_responses_complete(report: &DiscoveryReport) -> bool {
     report.candidate_count > 0
         && !report.sources.is_empty()
-        && report.sources.iter().all(|source| {
-            matches!(&source.status, SourceStatus::Complete)
-                && source.warning.is_none()
-                && source.skipped_without_title_or_https_link == 0
-        })
+        && report
+            .sources
+            .iter()
+            .any(|source| source.kind != SourceKind::ManualReview)
+        && report
+            .sources
+            .iter()
+            .all(|source| match (&source.kind, &source.status) {
+                (SourceKind::ManualReview, SourceStatus::ManualReviewRequired { .. }) => {
+                    source.items_seen == 0 && source.candidates_emitted == 0
+                }
+                (SourceKind::ManualReview, _) => false,
+                (_, SourceStatus::Complete) => {
+                    source.warning.is_none() && source.skipped_without_title_or_https_link == 0
+                }
+                _ => false,
+            })
 }
 
 fn validate_config(config: &SourceConfig) -> Result<(), String> {
@@ -581,6 +630,19 @@ fn validate_config(config: &SourceConfig) -> Result<(), String> {
                             source.id
                         ));
                     }
+                }
+            }
+            SourceKind::ManualReview => {
+                if source.pagination.is_some()
+                    || source.item_selector.is_some()
+                    || source.fallback_charset.is_some()
+                    || source.max_items.is_some()
+                    || source.select_last_items
+                {
+                    return Err(format!(
+                        "source {} has automated feed or HTML settings on a manual-review source",
+                        source.id
+                    ));
                 }
             }
         }
@@ -798,6 +860,7 @@ fn extract_raw_feed_entries(xml: &[u8], kind: SourceKind) -> Option<Vec<RawFeedE
         SourceKind::Rss => "item",
         SourceKind::Atom => "entry",
         SourceKind::HtmlIndex => return Some(Vec::new()),
+        SourceKind::ManualReview => return None,
     };
     let mut reader = NsReader::from_reader(xml);
     reader.config_mut().trim_text(false);
@@ -1752,6 +1815,35 @@ mod tests {
     }
 
     #[test]
+    fn manual_review_sources_are_reported_without_an_http_request() {
+        let mut manual = source(
+            SourceKind::ManualReview,
+            "https://www.chabad.org/library/article_cdo/aid/6016915/jewish/Halachah-for-Life.htm",
+        );
+        manual.publication_date_from_feed = false;
+
+        let report = discover(&config(vec![manual])).expect("manual sources need no network");
+
+        assert_eq!(report.candidate_count, 0);
+        assert!(!report.configured_responses_complete);
+        assert_eq!(report.sources.len(), 1);
+        let run = &report.sources[0];
+        assert_eq!(run.kind, SourceKind::ManualReview);
+        assert_eq!(run.items_seen, 0);
+        assert_eq!(run.candidates_emitted, 0);
+        assert!(matches!(
+            &run.status,
+            SourceStatus::ManualReviewRequired { reason }
+                if reason.contains("person to review")
+        ));
+        assert!(
+            run.warning
+                .as_deref()
+                .is_some_and(|warning| warning.contains("No automated request was made"))
+        );
+    }
+
+    #[test]
     fn discovery_agent_ignores_environment_proxy_configuration() {
         // Run this test with HTTPS_PROXY/ALL_PROXY set to a sentinel proxy as well
         // as in ordinary CI. The explicit `proxy(None)` must win over ureq's
@@ -2010,7 +2102,7 @@ mod tests {
         let (url, draft) = drafts.into_iter().next().unwrap();
         let item = candidate(url, draft);
 
-        assert_eq!(REPORT_SCHEMA_VERSION, 4);
+        assert_eq!(REPORT_SCHEMA_VERSION, 5);
         assert_eq!(run.candidates_emitted, 1);
         assert_eq!(
             item.candidate_id,
@@ -2451,6 +2543,53 @@ mod tests {
             candidates: vec![],
         };
         assert!(!configured_responses_complete(&report));
+    }
+
+    #[test]
+    fn manual_sources_do_not_count_as_automated_responses_or_break_a_clean_subset() {
+        let manual = SourceRun {
+            source_id: "manual".into(),
+            source_url: "https://example.org/archive".into(),
+            kind: SourceKind::ManualReview,
+            status: SourceStatus::ManualReviewRequired {
+                reason: "requires a person to review".into(),
+            },
+            items_seen: 0,
+            candidates_emitted: 0,
+            skipped_without_title_or_https_link: 0,
+            charset_used: None,
+            warning: Some("No automated request was made.".into()),
+        };
+        let automated = SourceRun {
+            source_id: "feed".into(),
+            source_url: "https://example.org/feed".into(),
+            kind: SourceKind::Rss,
+            status: SourceStatus::Complete,
+            items_seen: 1,
+            candidates_emitted: 1,
+            skipped_without_title_or_https_link: 0,
+            charset_used: None,
+            warning: None,
+        };
+        let complete_subset = DiscoveryReport {
+            schema_version: REPORT_SCHEMA_VERSION,
+            candidate_count: 1,
+            configured_responses_complete: false,
+            coverage_scope: "automated fixture source plus manual-review source",
+            sources: vec![automated, manual],
+            candidates: vec![],
+        };
+        assert!(configured_responses_complete(&complete_subset));
+
+        let manual_only = DiscoveryReport {
+            schema_version: REPORT_SCHEMA_VERSION,
+            candidate_count: 1,
+            configured_responses_complete: false,
+            coverage_scope: "manual-review source only",
+            sources: vec![complete_subset.sources[1].clone()],
+            candidates: vec![],
+        };
+        assert!(!configured_responses_complete(&manual_only));
     }
 
     #[test]

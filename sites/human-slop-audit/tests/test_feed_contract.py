@@ -17,6 +17,7 @@ build_feeds = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(build_feeds)
 real_run_formal_verifier = build_feeds.run_formal_verifier
 REPO = Path(__file__).resolve().parents[3]
+SITE_DIST = Path(__file__).resolve().parents[1] / "dist"
 GATE_SPEC = importlib.util.spec_from_file_location(
     "check_site_formal_gate", REPO / "scripts" / "check_site_formal_gate.py"
 )
@@ -879,6 +880,22 @@ class FeedContractTests(unittest.TestCase):
             notice,
             "הציטוטים לקוחים ממסד הנתונים האישי שלי. קישורים לספריא מובאים לעיון. איני יכול להבטיח התאמה של כל אות ואות.",
         )
+        self.assertIn(notice, (SITE_DIST / "index.html").read_text(encoding="utf-8"))
+        self.assertIn(notice, (SITE_DIST / "app.js").read_text(encoding="utf-8"))
+
+    def test_chabad_manual_review_scope_is_bounded_and_disclosed_in_both_languages(self):
+        site_html = (SITE_DIST / "index.html").read_text(encoding="utf-8")
+        archive_url = "https://www.chabad.org/library/article_cdo/aid/6016915/jewish/Halachah-for-Life.htm"
+        self.assertIn(archive_url, site_html)
+        self.assertIn("listed for manual review only", site_html)
+        self.assertIn("received HTTP 403", site_html)
+        self.assertIn("does not scan this archive or extract candidates", site_html)
+        self.assertIn("asks application builders to contact them", site_html)
+        self.assertIn("הארכיון הציבורי של", site_html)
+        self.assertIn("רשום לבדיקה ידנית בלבד", site_html)
+        self.assertIn("קיבלה HTTP 403", site_html)
+        self.assertIn("המערכת אינה סורקת את הארכיון", site_html)
+        self.assertIn("הפרויקט אינו אוסף את הזנת ה־RSS", site_html)
 
     def test_published_audit_must_match_an_audited_queue_unit(self):
         en = dataset([audited_item("en", {})])

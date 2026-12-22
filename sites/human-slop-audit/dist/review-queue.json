@@ -2,24 +2,24 @@
   "schema_version": 2,
   "issues": [
     {
-      "id": "etzion-orach-chaim-siman-217",
+      "id": "etzion-orach-chaim-beshana-2",
       "title": {
-        "en": "Orach Chaim BeShana (2) — Siman 217",
-        "he": "אורח חיים בשנה (ב) — סימן רי״ז"
+        "en": "Orach Chaim BeShana (2)",
+        "he": "אורח חיים בשנה | חלק שני"
       },
       "publisher": {
         "en": "Torat Har Etzion",
         "he": "תורת הר עציון"
       },
       "issue_date_label": {
-        "en": "December 9, 2026",
-        "he": "9 בדצמבר 2026"
+        "en": "Lessons 1–38, November 11–December 18, 2026; series page checked December 22, 2026",
+        "he": "שיעורים 1–38, 11 בנובמבר–18 בדצמבר 2026; דף הסדרה נבדק ב־22 בדצמבר 2026"
       },
-      "gregorian_publication_date": "2026-12-09",
-      "contents_url": "https://www.etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/siman-217-which-pleasant-smells-does-one-not-make-bracha",
+      "gregorian_publication_date": null,
+      "contents_url": "https://etzion.org.il/en/series/orach-chaim-beshana-2",
       "inventory_basis": {
-        "en": "This inventory is scoped to one complete siman unit, not the whole annual course. The official lesson page identifies Siman 217 and links to a three-page PDF containing se'ifim 1–8. English calls it Lesson 29; the Hebrew page calls it Lesson 59. Both give the same siman, author and date.",
-        "he": "רשימה זו מוגבלת ליחידת סימן שלם אחת ואינה מתיימרת למנות את כל הקורס השנתי. עמוד השיעור הרשמי מזהה את סימן רי״ז ומקשר לקובץ PDF בן שלושה עמודים הכולל סעיפים א–ח. באנגלית הוא נקרא שיעור 29 ובעברית שיעור 59; בשני העמודים מופיעים אותו סימן, מחבר ותאריך."
+        "en": "The official series page listed 38 lesson node IDs. The English and Hebrew publisher pages for every node were checked for title, date and named byline; the two language versions do not always use the same lesson number. Lesson 1 is the welcome/registration page and is excluded; the 37 halachic lesson pages remain in editorial review for the substantial-work threshold. Lesson 29's complete lesson page and its complete Siman 217 PDF are distinct sibling units, with the PDF queued separately. This is a dated snapshot, not a claim that future course pages are already included.",
+        "he": "דף הסדרה הרשמי הציג 38 מזהי שיעורים. דפי המוציא לאור באנגלית ובעברית נבדקו עבור כל מזהה, לרבות כותרת, תאריך וייחוס למחבר; מספרי השיעורים אינם תמיד זהים בשתי השפות. שיעור 1 הוא עמוד קבלת פנים והרשמה ולכן הוחרג; 37 עמודי שיעורים הלכתיים נותרו בבדיקה עריכתית לפי רף המהותיות. עמוד השיעור המלא של שיעור 29 וקובץ ה־PDF של סימן רי״ז השלם הם יחידות אחיות נפרדות, וה־PDF נמצא בתור בנפרד. זהו תצלום מלאי מתוארך, ולא טענה שדפי שיעורים עתידיים כבר נכללים."
       },
       "inventory_complete": true,
       "queue_notice": {
@@ -28,8 +28,1066 @@
       },
       "units": [
         {
+          "id": "etzion-orach-chaim-beshana-2",
+          "source_id": "etzion-series-7783",
+          "kind": "whole_work",
+          "title": {
+            "en": "Orach Chaim BeShana (2)",
+            "he": "אורח חיים בשנה | חלק שני"
+          },
+          "contributors": [
+            {
+              "name": "Torat Har Etzion",
+              "role": "publisher",
+              "entity_kind": "institution",
+              "evidence_url": "https://etzion.org.il/en/series/orach-chaim-beshana-2",
+              "byline_evidence": "The official series page identifies this publication series on the Torat Har Etzion site.",
+              "state": "publisher_page_checked"
+            }
+          ],
+          "boundary": {
+            "kind": "whole_document",
+            "description": {
+              "en": "Parent record for the complete Orach Chaim BeShana (2) series. The official series page listed 38 lesson records in the 2026-12-22 snapshot; each is separately inventoried below.",
+              "he": "רשומת אב לסדרת אורח חיים בשנה, חלק שני. בדף הסדרה הרשמי הופיעו 38 רשומות שיעור בתצלום מ־22.12.2026; כל אחת מהן נרשמה בנפרד להלן."
+            },
+            "evidence_url": "https://etzion.org.il/en/series/orach-chaim-beshana-2",
+            "state": "publisher_page_checked"
+          },
+          "source_url": "https://etzion.org.il/en/series/orach-chaim-beshana-2",
+          "status": "excluded",
+          "reason": {
+            "en": "This series record groups the lessons; it is not itself a claim-bearing audit unit. Review the individual child units.",
+            "he": "רשומת הסדרה מאגדת את השיעורים ואינה יחידת ביקורת עצמאית של טענות. יש לבדוק את יחידות הבת בנפרד."
+          }
+        },
+        {
+          "id": "etzion-lesson-01",
+          "source_id": "etzion-series-7783",
+          "parent_id": "etzion-orach-chaim-beshana-2",
+          "kind": "editorial_notices",
+          "title": {
+            "en": "Orach Chaim BeShana | Join Us",
+            "he": "Orach Chaim BeShana | Join Us"
+          },
+          "contributors": [
+            {
+              "name": "Tani Bednarsh",
+              "role": "author",
+              "entity_kind": "human",
+              "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/orach-chaim-beshana-join-us",
+              "byline_evidence": "The official lesson page names Tani Bednarsh as an author.",
+              "state": "publisher_page_checked"
+            },
+            {
+              "name": "Amitai Bar-Tikva",
+              "role": "author",
+              "entity_kind": "human",
+              "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/orach-chaim-beshana-join-us",
+              "byline_evidence": "The official lesson page names Amitai Bar-Tikva as an author.",
+              "state": "publisher_page_checked"
+            }
+          ],
+          "boundary": {
+            "kind": "whole_document",
+            "description": {
+              "en": "The English publisher page identifies this as Lesson 1: Orach Chaim BeShana | Join Us. The selected unit is the complete public lesson page, with its page and byline checked.",
+              "he": "עמוד המוציא לאור בעברית מזהה את יחידת השיעור כOrach Chaim BeShana | Join Us. היחידה שנבחרה היא עמוד השיעור הציבורי המלא; העמוד והייחוס נבדקו. מספר השיעור בעברית עשוי להיות שונה מזה שבדף האנגלי."
+            },
+            "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/orach-chaim-beshana-join-us",
+            "state": "publisher_page_checked"
+          },
+          "source_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/orach-chaim-beshana-join-us",
+          "status": "excluded",
+          "reason": {
+            "en": "The publisher identifies this as the course welcome/registration page, not a substantive halachic work. It is recorded so the series inventory accounts for every listed entry.",
+            "he": "המוציא לאור מזהה עמוד זה כעמוד קבלת פנים והרשמה לקורס, ולא כחיבור הלכתי מהותי. הוא נרשם כדי שהמלאי יחשיב כל פריט ברשימת הסדרה."
+          }
+        },
+        {
+          "id": "etzion-lesson-02",
+          "source_id": "etzion-series-7783",
+          "parent_id": "etzion-orach-chaim-beshana-2",
+          "kind": "self_contained_chapter",
+          "title": {
+            "en": "Siman 167 Seifim 1-10 | Cutting Bread & Salt",
+            "he": "סימן קס\"ז סעיפים א-י | בציעת הפת ומלח"
+          },
+          "contributors": [
+            {
+              "name": "Amitai Bar-Tikva",
+              "role": "author",
+              "entity_kind": "human",
+              "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/siman-167-seifim-1-10-cutting-bread-salt",
+              "byline_evidence": "The official lesson page names Amitai Bar-Tikva as an author.",
+              "state": "publisher_page_checked"
+            }
+          ],
+          "boundary": {
+            "kind": "whole_document",
+            "description": {
+              "en": "The English publisher page identifies this as Lesson 2: Siman 167 Seifim 1-10 | Cutting Bread & Salt. The selected unit is the complete public lesson page, with its page and byline checked.",
+              "he": "עמוד המוציא לאור בעברית מזהה את יחידת השיעור כסימן קס\"ז סעיפים א-י | בציעת הפת ומלח. היחידה שנבחרה היא עמוד השיעור הציבורי המלא; העמוד והייחוס נבדקו. מספר השיעור בעברית עשוי להיות שונה מזה שבדף האנגלי."
+            },
+            "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/siman-167-seifim-1-10-cutting-bread-salt",
+            "state": "publisher_page_checked"
+          },
+          "source_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/siman-167-seifim-1-10-cutting-bread-salt",
+          "status": "in_review",
+          "reason": {
+            "en": "The official series page lists Lesson 2 (12.11.2026) with the complete lesson page linked below. Its named byline and bilingual page were checked. Editorial review must decide whether it meets the substantial-work threshold before substantive audit; no audit result is implied.",
+            "he": "דף הסדרה הרשמי מקשר ליחידת השיעור המלאה (תאריך הדף באנגלית: 12.11.2026); נבדקו הכותרת והייחוס בדפים בשתי השפות. נדרשת בדיקה עריכתית כדי לקבוע אם הפריט עומד ברף של חיבור מהותי לפני ביקורת תוכן; אין כאן תוצאת ביקורת. מספרי השיעורים בשתי השפות אינם בהכרח זהים."
+          }
+        },
+        {
+          "id": "etzion-lesson-03",
+          "source_id": "etzion-series-7783",
+          "parent_id": "etzion-orach-chaim-beshana-2",
+          "kind": "self_contained_chapter",
+          "title": {
+            "en": "Siman 167 Seifim 11-20 - The Bracha of “Hamotzi” on Behalf of Others",
+            "he": "סימן קס\"ז סעיפים יא-כ | ברכת \"המוציא\" עבור אנשים אחרים"
+          },
+          "contributors": [
+            {
+              "name": "Tani Bednarsh",
+              "role": "author",
+              "entity_kind": "human",
+              "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/siman-167-seifim-11-20-bracha-%E2%80%9Chamotzi%E2%80%9D-behalf-others",
+              "byline_evidence": "The official lesson page names Tani Bednarsh as an author.",
+              "state": "publisher_page_checked"
+            }
+          ],
+          "boundary": {
+            "kind": "whole_document",
+            "description": {
+              "en": "The English publisher page identifies this as Lesson 3: Siman 167 Seifim 11-20 - The Bracha of “Hamotzi” on Behalf of Others. The selected unit is the complete public lesson page, with its page and byline checked.",
+              "he": "עמוד המוציא לאור בעברית מזהה את יחידת השיעור כסימן קס\"ז סעיפים יא-כ | ברכת \"המוציא\" עבור אנשים אחרים. היחידה שנבחרה היא עמוד השיעור הציבורי המלא; העמוד והייחוס נבדקו. מספר השיעור בעברית עשוי להיות שונה מזה שבדף האנגלי."
+            },
+            "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/siman-167-seifim-11-20-bracha-%E2%80%9Chamotzi%E2%80%9D-behalf-others",
+            "state": "publisher_page_checked"
+          },
+          "source_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/siman-167-seifim-11-20-bracha-%E2%80%9Chamotzi%E2%80%9D-behalf-others",
+          "status": "in_review",
+          "reason": {
+            "en": "The official series page lists Lesson 3 (12.11.2026) with the complete lesson page linked below. Its named byline and bilingual page were checked. Editorial review must decide whether it meets the substantial-work threshold before substantive audit; no audit result is implied.",
+            "he": "דף הסדרה הרשמי מקשר ליחידת השיעור המלאה (תאריך הדף באנגלית: 12.11.2026); נבדקו הכותרת והייחוס בדפים בשתי השפות. נדרשת בדיקה עריכתית כדי לקבוע אם הפריט עומד ברף של חיבור מהותי לפני ביקורת תוכן; אין כאן תוצאת ביקורת. מספרי השיעורים בשתי השפות אינם בהכרח זהים."
+          }
+        },
+        {
+          "id": "etzion-lesson-04",
+          "source_id": "etzion-series-7783",
+          "parent_id": "etzion-orach-chaim-beshana-2",
+          "kind": "self_contained_chapter",
+          "title": {
+            "en": "Siman 168 – “Pat HaBa’a B’Kisnin”",
+            "he": "סימן קס\"ח | פת הבאה בכיסנין"
+          },
+          "contributors": [
+            {
+              "name": "Rav Yair Rahat",
+              "role": "author",
+              "entity_kind": "human",
+              "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/siman-168-%E2%80%93-%E2%80%9Cpat-haba%E2%80%99-b%E2%80%99kisnin%E2%80%9D",
+              "byline_evidence": "The official lesson page names Rav Yair Rahat as an author.",
+              "state": "publisher_page_checked"
+            }
+          ],
+          "boundary": {
+            "kind": "whole_document",
+            "description": {
+              "en": "The English publisher page identifies this as Lesson 4: Siman 168 – “Pat HaBa’a B’Kisnin”. The selected unit is the complete public lesson page, with its page and byline checked.",
+              "he": "עמוד המוציא לאור בעברית מזהה את יחידת השיעור כסימן קס\"ח | פת הבאה בכיסנין. היחידה שנבחרה היא עמוד השיעור הציבורי המלא; העמוד והייחוס נבדקו. מספר השיעור בעברית עשוי להיות שונה מזה שבדף האנגלי."
+            },
+            "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/siman-168-%E2%80%93-%E2%80%9Cpat-haba%E2%80%99-b%E2%80%99kisnin%E2%80%9D",
+            "state": "publisher_page_checked"
+          },
+          "source_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/siman-168-%E2%80%93-%E2%80%9Cpat-haba%E2%80%99-b%E2%80%99kisnin%E2%80%9D",
+          "status": "in_review",
+          "reason": {
+            "en": "The official series page lists Lesson 4 (13.11.2026) with the complete lesson page linked below. Its named byline and bilingual page were checked. Editorial review must decide whether it meets the substantial-work threshold before substantive audit; no audit result is implied.",
+            "he": "דף הסדרה הרשמי מקשר ליחידת השיעור המלאה (תאריך הדף באנגלית: 13.11.2026); נבדקו הכותרת והייחוס בדפים בשתי השפות. נדרשת בדיקה עריכתית כדי לקבוע אם הפריט עומד ברף של חיבור מהותי לפני ביקורת תוכן; אין כאן תוצאת ביקורת. מספרי השיעורים בשתי השפות אינם בהכרח זהים."
+          }
+        },
+        {
+          "id": "etzion-lesson-05",
+          "source_id": "etzion-series-7783",
+          "parent_id": "etzion-orach-chaim-beshana-2",
+          "kind": "self_contained_chapter",
+          "title": {
+            "en": "Siman 169–170:10 | Is it Permitted to Give Food to one who Will Not Make a Bracha on it?",
+            "he": "סימן קס\"ט סעיף א' עד סימן ק\"ע סעיף י' | האם מותר לתת אוכל למי שלא יברך עליו?"
+          },
+          "contributors": [
+            {
+              "name": "Tani Bednarsh",
+              "role": "author",
+              "entity_kind": "human",
+              "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/siman-169%E2%80%9317010-it-permitted-give-food-one-who-will-not-make",
+              "byline_evidence": "The official lesson page names Tani Bednarsh as an author.",
+              "state": "publisher_page_checked"
+            }
+          ],
+          "boundary": {
+            "kind": "whole_document",
+            "description": {
+              "en": "The English publisher page identifies this as Lesson 5: Siman 169–170:10 | Is it Permitted to Give Food to one who Will Not Make a Bracha on it?. The selected unit is the complete public lesson page, with its page and byline checked.",
+              "he": "עמוד המוציא לאור בעברית מזהה את יחידת השיעור כסימן קס\"ט סעיף א' עד סימן ק\"ע סעיף י' | האם מותר לתת אוכל למי שלא יברך עליו?. היחידה שנבחרה היא עמוד השיעור הציבורי המלא; העמוד והייחוס נבדקו. מספר השיעור בעברית עשוי להיות שונה מזה שבדף האנגלי."
+            },
+            "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/siman-169%E2%80%9317010-it-permitted-give-food-one-who-will-not-make",
+            "state": "publisher_page_checked"
+          },
+          "source_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/siman-169%E2%80%9317010-it-permitted-give-food-one-who-will-not-make",
+          "status": "in_review",
+          "reason": {
+            "en": "The official series page lists Lesson 5 (14.11.2026) with the complete lesson page linked below. Its named byline and bilingual page were checked. Editorial review must decide whether it meets the substantial-work threshold before substantive audit; no audit result is implied.",
+            "he": "דף הסדרה הרשמי מקשר ליחידת השיעור המלאה (תאריך הדף באנגלית: 14.11.2026); נבדקו הכותרת והייחוס בדפים בשתי השפות. נדרשת בדיקה עריכתית כדי לקבוע אם הפריט עומד ברף של חיבור מהותי לפני ביקורת תוכן; אין כאן תוצאת ביקורת. מספרי השיעורים בשתי השפות אינם בהכרח זהים."
+          }
+        },
+        {
+          "id": "etzion-lesson-06",
+          "source_id": "etzion-series-7783",
+          "parent_id": "etzion-orach-chaim-beshana-2",
+          "kind": "self_contained_chapter",
+          "title": {
+            "en": "Siman 170:11-22 | Halachot of “Derech Eretz” (Respect) During Meals",
+            "he": "סימן ק\"ע סעיפים יא-כב | הלכות דרך ארץ בסעודה"
+          },
+          "contributors": [
+            {
+              "name": "Amitai Bar-Tikva",
+              "role": "author",
+              "entity_kind": "human",
+              "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/siman-17011-22-halachot-%E2%80%9Cderech-eretz%E2%80%9D-respect-during-meals",
+              "byline_evidence": "The official lesson page names Amitai Bar-Tikva as an author.",
+              "state": "publisher_page_checked"
+            }
+          ],
+          "boundary": {
+            "kind": "whole_document",
+            "description": {
+              "en": "The English publisher page identifies this as Lesson 6: Siman 170:11-22 | Halachot of “Derech Eretz” (Respect) During Meals. The selected unit is the complete public lesson page, with its page and byline checked.",
+              "he": "עמוד המוציא לאור בעברית מזהה את יחידת השיעור כסימן ק\"ע סעיפים יא-כב | הלכות דרך ארץ בסעודה. היחידה שנבחרה היא עמוד השיעור הציבורי המלא; העמוד והייחוס נבדקו. מספר השיעור בעברית עשוי להיות שונה מזה שבדף האנגלי."
+            },
+            "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/siman-17011-22-halachot-%E2%80%9Cderech-eretz%E2%80%9D-respect-during-meals",
+            "state": "publisher_page_checked"
+          },
+          "source_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/siman-17011-22-halachot-%E2%80%9Cderech-eretz%E2%80%9D-respect-during-meals",
+          "status": "in_review",
+          "reason": {
+            "en": "The official series page lists Lesson 6 (15.11.2026) with the complete lesson page linked below. Its named byline and bilingual page were checked. Editorial review must decide whether it meets the substantial-work threshold before substantive audit; no audit result is implied.",
+            "he": "דף הסדרה הרשמי מקשר ליחידת השיעור המלאה (תאריך הדף באנגלית: 15.11.2026); נבדקו הכותרת והייחוס בדפים בשתי השפות. נדרשת בדיקה עריכתית כדי לקבוע אם הפריט עומד ברף של חיבור מהותי לפני ביקורת תוכן; אין כאן תוצאת ביקורת. מספרי השיעורים בשתי השפות אינם בהכרח זהים."
+          }
+        },
+        {
+          "id": "etzion-lesson-07",
+          "source_id": "etzion-series-7783",
+          "parent_id": "etzion-orach-chaim-beshana-2",
+          "kind": "self_contained_chapter",
+          "title": {
+            "en": "Simanim 171-173 | What To Do If You Forgot To Make A Bracha",
+            "he": "סימנים קע\"א-קע\"ג | מה יעשה מי ששכח לברך?"
+          },
+          "contributors": [
+            {
+              "name": "Tani Bednarsh",
+              "role": "author",
+              "entity_kind": "human",
+              "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/simanim-171-173-what-do-if-you-forgot-make-bracha",
+              "byline_evidence": "The official lesson page names Tani Bednarsh as an author.",
+              "state": "publisher_page_checked"
+            }
+          ],
+          "boundary": {
+            "kind": "whole_document",
+            "description": {
+              "en": "The English publisher page identifies this as Lesson 7: Simanim 171-173 | What To Do If You Forgot To Make A Bracha. The selected unit is the complete public lesson page, with its page and byline checked.",
+              "he": "עמוד המוציא לאור בעברית מזהה את יחידת השיעור כסימנים קע\"א-קע\"ג | מה יעשה מי ששכח לברך?. היחידה שנבחרה היא עמוד השיעור הציבורי המלא; העמוד והייחוס נבדקו. מספר השיעור בעברית עשוי להיות שונה מזה שבדף האנגלי."
+            },
+            "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/simanim-171-173-what-do-if-you-forgot-make-bracha",
+            "state": "publisher_page_checked"
+          },
+          "source_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/simanim-171-173-what-do-if-you-forgot-make-bracha",
+          "status": "in_review",
+          "reason": {
+            "en": "The official series page lists Lesson 7 (16.11.2026) with the complete lesson page linked below. Its named byline and bilingual page were checked. Editorial review must decide whether it meets the substantial-work threshold before substantive audit; no audit result is implied.",
+            "he": "דף הסדרה הרשמי מקשר ליחידת השיעור המלאה (תאריך הדף באנגלית: 16.11.2026); נבדקו הכותרת והייחוס בדפים בשתי השפות. נדרשת בדיקה עריכתית כדי לקבוע אם הפריט עומד ברף של חיבור מהותי לפני ביקורת תוכן; אין כאן תוצאת ביקורת. מספרי השיעורים בשתי השפות אינם בהכרח זהים."
+          }
+        },
+        {
+          "id": "etzion-lesson-08",
+          "source_id": "etzion-series-7783",
+          "parent_id": "etzion-orach-chaim-beshana-2",
+          "kind": "self_contained_chapter",
+          "title": {
+            "en": "Simanim 174-175 | The Bracha on Wine and Other Drinks During A Meal",
+            "he": "סימנים קע\"ד-קע\"ה | ברכת היין ומשקים נוספים תוך כדי הסעודה"
+          },
+          "contributors": [
+            {
+              "name": "Amitai Bar-Tikva",
+              "role": "author",
+              "entity_kind": "human",
+              "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/simanim-174-175-bracha-wine-and-other-drinks-during-meal",
+              "byline_evidence": "The official lesson page names Amitai Bar-Tikva as an author.",
+              "state": "publisher_page_checked"
+            }
+          ],
+          "boundary": {
+            "kind": "whole_document",
+            "description": {
+              "en": "The English publisher page identifies this as Lesson 8: Simanim 174-175 | The Bracha on Wine and Other Drinks During A Meal. The selected unit is the complete public lesson page, with its page and byline checked.",
+              "he": "עמוד המוציא לאור בעברית מזהה את יחידת השיעור כסימנים קע\"ד-קע\"ה | ברכת היין ומשקים נוספים תוך כדי הסעודה. היחידה שנבחרה היא עמוד השיעור הציבורי המלא; העמוד והייחוס נבדקו. מספר השיעור בעברית עשוי להיות שונה מזה שבדף האנגלי."
+            },
+            "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/simanim-174-175-bracha-wine-and-other-drinks-during-meal",
+            "state": "publisher_page_checked"
+          },
+          "source_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/simanim-174-175-bracha-wine-and-other-drinks-during-meal",
+          "status": "in_review",
+          "reason": {
+            "en": "The official series page lists Lesson 8 (17.11.2026) with the complete lesson page linked below. Its named byline and bilingual page were checked. Editorial review must decide whether it meets the substantial-work threshold before substantive audit; no audit result is implied.",
+            "he": "דף הסדרה הרשמי מקשר ליחידת השיעור המלאה (תאריך הדף באנגלית: 17.11.2026); נבדקו הכותרת והייחוס בדפים בשתי השפות. נדרשת בדיקה עריכתית כדי לקבוע אם הפריט עומד ברף של חיבור מהותי לפני ביקורת תוכן; אין כאן תוצאת ביקורת. מספרי השיעורים בשתי השפות אינם בהכרח זהים."
+          }
+        },
+        {
+          "id": "etzion-lesson-09",
+          "source_id": "etzion-series-7783",
+          "parent_id": "etzion-orach-chaim-beshana-2",
+          "kind": "self_contained_chapter",
+          "title": {
+            "en": "Simanim 176-177 | The Bracha of ”HaMotzi”: A Bracha on the Meal",
+            "he": "סימנים קע\"ו-קע\"ז | ברכת המוציא - ברכת הסעודה"
+          },
+          "contributors": [
+            {
+              "name": "Tani Bednarsh",
+              "role": "author",
+              "entity_kind": "human",
+              "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/simanim-176-177-bracha-%E2%80%9Dhamotzi%E2%80%9D-bracha-meal",
+              "byline_evidence": "The official lesson page names Tani Bednarsh as an author.",
+              "state": "publisher_page_checked"
+            }
+          ],
+          "boundary": {
+            "kind": "whole_document",
+            "description": {
+              "en": "The English publisher page identifies this as Lesson 9: Simanim 176-177 | The Bracha of ”HaMotzi”: A Bracha on the Meal. The selected unit is the complete public lesson page, with its page and byline checked.",
+              "he": "עמוד המוציא לאור בעברית מזהה את יחידת השיעור כסימנים קע\"ו-קע\"ז | ברכת המוציא - ברכת הסעודה. היחידה שנבחרה היא עמוד השיעור הציבורי המלא; העמוד והייחוס נבדקו. מספר השיעור בעברית עשוי להיות שונה מזה שבדף האנגלי."
+            },
+            "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/simanim-176-177-bracha-%E2%80%9Dhamotzi%E2%80%9D-bracha-meal",
+            "state": "publisher_page_checked"
+          },
+          "source_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/simanim-176-177-bracha-%E2%80%9Dhamotzi%E2%80%9D-bracha-meal",
+          "status": "in_review",
+          "reason": {
+            "en": "The official series page lists Lesson 9 (18.11.2026) with the complete lesson page linked below. Its named byline and bilingual page were checked. Editorial review must decide whether it meets the substantial-work threshold before substantive audit; no audit result is implied.",
+            "he": "דף הסדרה הרשמי מקשר ליחידת השיעור המלאה (תאריך הדף באנגלית: 18.11.2026); נבדקו הכותרת והייחוס בדפים בשתי השפות. נדרשת בדיקה עריכתית כדי לקבוע אם הפריט עומד ברף של חיבור מהותי לפני ביקורת תוכן; אין כאן תוצאת ביקורת. מספרי השיעורים בשתי השפות אינם בהכרח זהים."
+          }
+        },
+        {
+          "id": "etzion-lesson-10",
+          "source_id": "etzion-series-7783",
+          "parent_id": "etzion-orach-chaim-beshana-2",
+          "kind": "self_contained_chapter",
+          "title": {
+            "en": "Simanim 178-179 | An Interruption During a Meal",
+            "he": "סימנים קע\"ח-קע\"ט | שינוי מקום באמצע הסעודה"
+          },
+          "contributors": [
+            {
+              "name": "Tani Bednarsh",
+              "role": "author",
+              "entity_kind": "human",
+              "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/simanim-178-179-interruption-during-meal",
+              "byline_evidence": "The official lesson page names Tani Bednarsh as an author.",
+              "state": "publisher_page_checked"
+            }
+          ],
+          "boundary": {
+            "kind": "whole_document",
+            "description": {
+              "en": "The English publisher page identifies this as Lesson 10: Simanim 178-179 | An Interruption During a Meal. The selected unit is the complete public lesson page, with its page and byline checked.",
+              "he": "עמוד המוציא לאור בעברית מזהה את יחידת השיעור כסימנים קע\"ח-קע\"ט | שינוי מקום באמצע הסעודה. היחידה שנבחרה היא עמוד השיעור הציבורי המלא; העמוד והייחוס נבדקו. מספר השיעור בעברית עשוי להיות שונה מזה שבדף האנגלי."
+            },
+            "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/simanim-178-179-interruption-during-meal",
+            "state": "publisher_page_checked"
+          },
+          "source_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/simanim-178-179-interruption-during-meal",
+          "status": "in_review",
+          "reason": {
+            "en": "The official series page lists Lesson 10 (19.11.2026) with the complete lesson page linked below. Its named byline and bilingual page were checked. Editorial review must decide whether it meets the substantial-work threshold before substantive audit; no audit result is implied.",
+            "he": "דף הסדרה הרשמי מקשר ליחידת השיעור המלאה (תאריך הדף באנגלית: 19.11.2026); נבדקו הכותרת והייחוס בדפים בשתי השפות. נדרשת בדיקה עריכתית כדי לקבוע אם הפריט עומד ברף של חיבור מהותי לפני ביקורת תוכן; אין כאן תוצאת ביקורת. מספרי השיעורים בשתי השפות אינם בהכרח זהים."
+          }
+        },
+        {
+          "id": "etzion-lesson-11",
+          "source_id": "etzion-series-7783",
+          "parent_id": "etzion-orach-chaim-beshana-2",
+          "kind": "self_contained_chapter",
+          "title": {
+            "en": "Simanim 180-181 | “Mayim Acharonim”",
+            "he": "סימנים ק\"פ-קפ\"א | מים אחרונים"
+          },
+          "contributors": [
+            {
+              "name": "Tani Bednarsh",
+              "role": "author",
+              "entity_kind": "human",
+              "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/simanim-180-181-%E2%80%9Cmayim-acharonim%E2%80%9D",
+              "byline_evidence": "The official lesson page names Tani Bednarsh as an author.",
+              "state": "publisher_page_checked"
+            }
+          ],
+          "boundary": {
+            "kind": "whole_document",
+            "description": {
+              "en": "The English publisher page identifies this as Lesson 11: Simanim 180-181 | “Mayim Acharonim”. The selected unit is the complete public lesson page, with its page and byline checked.",
+              "he": "עמוד המוציא לאור בעברית מזהה את יחידת השיעור כסימנים ק\"פ-קפ\"א | מים אחרונים. היחידה שנבחרה היא עמוד השיעור הציבורי המלא; העמוד והייחוס נבדקו. מספר השיעור בעברית עשוי להיות שונה מזה שבדף האנגלי."
+            },
+            "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/simanim-180-181-%E2%80%9Cmayim-acharonim%E2%80%9D",
+            "state": "publisher_page_checked"
+          },
+          "source_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/simanim-180-181-%E2%80%9Cmayim-acharonim%E2%80%9D",
+          "status": "in_review",
+          "reason": {
+            "en": "The official series page lists Lesson 11 (20.11.2026) with the complete lesson page linked below. Its named byline and bilingual page were checked. Editorial review must decide whether it meets the substantial-work threshold before substantive audit; no audit result is implied.",
+            "he": "דף הסדרה הרשמי מקשר ליחידת השיעור המלאה (תאריך הדף באנגלית: 20.11.2026); נבדקו הכותרת והייחוס בדפים בשתי השפות. נדרשת בדיקה עריכתית כדי לקבוע אם הפריט עומד ברף של חיבור מהותי לפני ביקורת תוכן; אין כאן תוצאת ביקורת. מספרי השיעורים בשתי השפות אינם בהכרח זהים."
+          }
+        },
+        {
+          "id": "etzion-lesson-12",
+          "source_id": "etzion-series-7783",
+          "parent_id": "etzion-orach-chaim-beshana-2",
+          "kind": "self_contained_chapter",
+          "title": {
+            "en": "Simanim 182-183:7 | Cup of Bracha",
+            "he": "סימנים קפ\"ב-קפ\"ג:ז | כוס של ברכה"
+          },
+          "contributors": [
+            {
+              "name": "Amitai Bar-Tikva",
+              "role": "author",
+              "entity_kind": "human",
+              "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/simanim-182-1837-cup-bracha",
+              "byline_evidence": "The official lesson page names Amitai Bar-Tikva as an author.",
+              "state": "publisher_page_checked"
+            }
+          ],
+          "boundary": {
+            "kind": "whole_document",
+            "description": {
+              "en": "The English publisher page identifies this as Lesson 12: Simanim 182-183:7 | Cup of Bracha. The selected unit is the complete public lesson page, with its page and byline checked.",
+              "he": "עמוד המוציא לאור בעברית מזהה את יחידת השיעור כסימנים קפ\"ב-קפ\"ג:ז | כוס של ברכה. היחידה שנבחרה היא עמוד השיעור הציבורי המלא; העמוד והייחוס נבדקו. מספר השיעור בעברית עשוי להיות שונה מזה שבדף האנגלי."
+            },
+            "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/simanim-182-1837-cup-bracha",
+            "state": "publisher_page_checked"
+          },
+          "source_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/simanim-182-1837-cup-bracha",
+          "status": "in_review",
+          "reason": {
+            "en": "The official series page lists Lesson 12 (21.11.2026) with the complete lesson page linked below. Its named byline and bilingual page were checked. Editorial review must decide whether it meets the substantial-work threshold before substantive audit; no audit result is implied.",
+            "he": "דף הסדרה הרשמי מקשר ליחידת השיעור המלאה (תאריך הדף באנגלית: 21.11.2026); נבדקו הכותרת והייחוס בדפים בשתי השפות. נדרשת בדיקה עריכתית כדי לקבוע אם הפריט עומד ברף של חיבור מהותי לפני ביקורת תוכן; אין כאן תוצאת ביקורת. מספרי השיעורים בשתי השפות אינם בהכרח זהים."
+          }
+        },
+        {
+          "id": "etzion-lesson-13",
+          "source_id": "etzion-series-7783",
+          "parent_id": "etzion-orach-chaim-beshana-2",
+          "kind": "self_contained_chapter",
+          "title": {
+            "en": "Simanim 183:8-184 | The Honor of the Bracha and the Amount of Food Requiring a Bracha",
+            "he": "סימנים קפ\"ג:ח-קפ\"ד | כבוד הברכה וכמות האוכל עליה צריך לברך"
+          },
+          "contributors": [
+            {
+              "name": "Tani Bednarsh",
+              "role": "author",
+              "entity_kind": "human",
+              "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/simanim-1838-184-honor-bracha-and-amount-food-requiring",
+              "byline_evidence": "The official lesson page names Tani Bednarsh as an author.",
+              "state": "publisher_page_checked"
+            }
+          ],
+          "boundary": {
+            "kind": "whole_document",
+            "description": {
+              "en": "The English publisher page identifies this as Lesson 13: Simanim 183:8-184 | The Honor of the Bracha and the Amount of Food Requiring a Bracha. The selected unit is the complete public lesson page, with its page and byline checked.",
+              "he": "עמוד המוציא לאור בעברית מזהה את יחידת השיעור כסימנים קפ\"ג:ח-קפ\"ד | כבוד הברכה וכמות האוכל עליה צריך לברך. היחידה שנבחרה היא עמוד השיעור הציבורי המלא; העמוד והייחוס נבדקו. מספר השיעור בעברית עשוי להיות שונה מזה שבדף האנגלי."
+            },
+            "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/simanim-1838-184-honor-bracha-and-amount-food-requiring",
+            "state": "publisher_page_checked"
+          },
+          "source_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/simanim-1838-184-honor-bracha-and-amount-food-requiring",
+          "status": "in_review",
+          "reason": {
+            "en": "The official series page lists Lesson 13 (22.11.2026) with the complete lesson page linked below. Its named byline and bilingual page were checked. Editorial review must decide whether it meets the substantial-work threshold before substantive audit; no audit result is implied.",
+            "he": "דף הסדרה הרשמי מקשר ליחידת השיעור המלאה (תאריך הדף באנגלית: 22.11.2026); נבדקו הכותרת והייחוס בדפים בשתי השפות. נדרשת בדיקה עריכתית כדי לקבוע אם הפריט עומד ברף של חיבור מהותי לפני ביקורת תוכן; אין כאן תוצאת ביקורת. מספרי השיעורים בשתי השפות אינם בהכרח זהים."
+          }
+        },
+        {
+          "id": "etzion-lesson-14",
+          "source_id": "etzion-series-7783",
+          "parent_id": "etzion-orach-chaim-beshana-2",
+          "kind": "self_contained_chapter",
+          "title": {
+            "en": "Simanim 185-187 | Comparison Between Birkat HaMazon and Tefilla and the Law of a Drunk",
+            "he": "סימנים קפ\"ה-קפ\"ז | השוואה בין ברכת המזון לתפילה ודין השיכור"
+          },
+          "contributors": [
+            {
+              "name": "Amitai Bar-Tikva",
+              "role": "author",
+              "entity_kind": "human",
+              "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/simanim-185-187-comparison-between-birkat-hamazon-and",
+              "byline_evidence": "The official lesson page names Amitai Bar-Tikva as an author.",
+              "state": "publisher_page_checked"
+            }
+          ],
+          "boundary": {
+            "kind": "whole_document",
+            "description": {
+              "en": "The English publisher page identifies this as Lesson 14: Simanim 185-187 | Comparison Between Birkat HaMazon and Tefilla and the Law of a Drunk. The selected unit is the complete public lesson page, with its page and byline checked.",
+              "he": "עמוד המוציא לאור בעברית מזהה את יחידת השיעור כסימנים קפ\"ה-קפ\"ז | השוואה בין ברכת המזון לתפילה ודין השיכור. היחידה שנבחרה היא עמוד השיעור הציבורי המלא; העמוד והייחוס נבדקו. מספר השיעור בעברית עשוי להיות שונה מזה שבדף האנגלי."
+            },
+            "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/simanim-185-187-comparison-between-birkat-hamazon-and",
+            "state": "publisher_page_checked"
+          },
+          "source_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/simanim-185-187-comparison-between-birkat-hamazon-and",
+          "status": "in_review",
+          "reason": {
+            "en": "The official series page lists Lesson 14 (23.11.2026) with the complete lesson page linked below. Its named byline and bilingual page were checked. Editorial review must decide whether it meets the substantial-work threshold before substantive audit; no audit result is implied.",
+            "he": "דף הסדרה הרשמי מקשר ליחידת השיעור המלאה (תאריך הדף באנגלית: 23.11.2026); נבדקו הכותרת והייחוס בדפים בשתי השפות. נדרשת בדיקה עריכתית כדי לקבוע אם הפריט עומד ברף של חיבור מהותי לפני ביקורת תוכן; אין כאן תוצאת ביקורת. מספרי השיעורים בשתי השפות אינם בהכרח זהים."
+          }
+        },
+        {
+          "id": "etzion-lesson-15",
+          "source_id": "etzion-series-7783",
+          "parent_id": "etzion-orach-chaim-beshana-2",
+          "kind": "self_contained_chapter",
+          "title": {
+            "en": "Siman 188 | Additions to Birkat HaMazon",
+            "he": "סימן קפ\"ח | הוספות בברכת המזון"
+          },
+          "contributors": [
+            {
+              "name": "Tani Bednarsh",
+              "role": "author",
+              "entity_kind": "human",
+              "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/siman-188-additions-birkat-hamazon",
+              "byline_evidence": "The official lesson page names Tani Bednarsh as an author.",
+              "state": "publisher_page_checked"
+            }
+          ],
+          "boundary": {
+            "kind": "whole_document",
+            "description": {
+              "en": "The English publisher page identifies this as Lesson 15: Siman 188 | Additions to Birkat HaMazon. The selected unit is the complete public lesson page, with its page and byline checked.",
+              "he": "עמוד המוציא לאור בעברית מזהה את יחידת השיעור כסימן קפ\"ח | הוספות בברכת המזון. היחידה שנבחרה היא עמוד השיעור הציבורי המלא; העמוד והייחוס נבדקו. מספר השיעור בעברית עשוי להיות שונה מזה שבדף האנגלי."
+            },
+            "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/siman-188-additions-birkat-hamazon",
+            "state": "publisher_page_checked"
+          },
+          "source_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/siman-188-additions-birkat-hamazon",
+          "status": "in_review",
+          "reason": {
+            "en": "The official series page lists Lesson 15 (24.11.2026) with the complete lesson page linked below. Its named byline and bilingual page were checked. Editorial review must decide whether it meets the substantial-work threshold before substantive audit; no audit result is implied.",
+            "he": "דף הסדרה הרשמי מקשר ליחידת השיעור המלאה (תאריך הדף באנגלית: 24.11.2026); נבדקו הכותרת והייחוס בדפים בשתי השפות. נדרשת בדיקה עריכתית כדי לקבוע אם הפריט עומד ברף של חיבור מהותי לפני ביקורת תוכן; אין כאן תוצאת ביקורת. מספרי השיעורים בשתי השפות אינם בהכרח זהים."
+          }
+        },
+        {
+          "id": "etzion-lesson-16",
+          "source_id": "etzion-series-7783",
+          "parent_id": "etzion-orach-chaim-beshana-2",
+          "kind": "self_contained_chapter",
+          "title": {
+            "en": "Simanim 189-191 | The Bracha of “HaTov v’HaMeitiv,” the “HaRachamanim,” and the Conclusion of Birkat HaMazon",
+            "he": "סימנים קפ\"ט-קצ\"א | ברכת הטוב והמיטיב, הרחמנים וסיום ברכת המזון"
+          },
+          "contributors": [
+            {
+              "name": "Amitai Bar-Tikva",
+              "role": "author",
+              "entity_kind": "human",
+              "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/simanim-189-191-bracha-%E2%80%9Chatov-v%E2%80%99hameitiv%E2%80%9D-%E2%80%9Charachamanim%E2%80%9D-and",
+              "byline_evidence": "The official lesson page names Amitai Bar-Tikva as an author.",
+              "state": "publisher_page_checked"
+            }
+          ],
+          "boundary": {
+            "kind": "whole_document",
+            "description": {
+              "en": "The English publisher page identifies this as Lesson 16: Simanim 189-191 | The Bracha of “HaTov v’HaMeitiv,” the “HaRachamanim,” and the Conclusion of Birkat HaMazon. The selected unit is the complete public lesson page, with its page and byline checked.",
+              "he": "עמוד המוציא לאור בעברית מזהה את יחידת השיעור כסימנים קפ\"ט-קצ\"א | ברכת הטוב והמיטיב, הרחמנים וסיום ברכת המזון. היחידה שנבחרה היא עמוד השיעור הציבורי המלא; העמוד והייחוס נבדקו. מספר השיעור בעברית עשוי להיות שונה מזה שבדף האנגלי."
+            },
+            "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/simanim-189-191-bracha-%E2%80%9Chatov-v%E2%80%99hameitiv%E2%80%9D-%E2%80%9Charachamanim%E2%80%9D-and",
+            "state": "publisher_page_checked"
+          },
+          "source_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/simanim-189-191-bracha-%E2%80%9Chatov-v%E2%80%99hameitiv%E2%80%9D-%E2%80%9Charachamanim%E2%80%9D-and",
+          "status": "in_review",
+          "reason": {
+            "en": "The official series page lists Lesson 16 (25.11.2026) with the complete lesson page linked below. Its named byline and bilingual page were checked. Editorial review must decide whether it meets the substantial-work threshold before substantive audit; no audit result is implied.",
+            "he": "דף הסדרה הרשמי מקשר ליחידת השיעור המלאה (תאריך הדף באנגלית: 25.11.2026); נבדקו הכותרת והייחוס בדפים בשתי השפות. נדרשת בדיקה עריכתית כדי לקבוע אם הפריט עומד ברף של חיבור מהותי לפני ביקורת תוכן; אין כאן תוצאת ביקורת. מספרי השיעורים בשתי השפות אינם בהכרח זהים."
+          }
+        },
+        {
+          "id": "etzion-lesson-17",
+          "source_id": "etzion-series-7783",
+          "parent_id": "etzion-orach-chaim-beshana-2",
+          "kind": "self_contained_chapter",
+          "title": {
+            "en": "Simanim 192-194 | Introduction to the Laws of Zimun",
+            "he": "סימנים קצ\"ב-קצ\"ד | מבוא לדיני זימון"
+          },
+          "contributors": [
+            {
+              "name": "Tani Bednarsh",
+              "role": "author",
+              "entity_kind": "human",
+              "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/simanim-192-194-introduction-laws-zimun",
+              "byline_evidence": "The official lesson page names Tani Bednarsh as an author.",
+              "state": "publisher_page_checked"
+            }
+          ],
+          "boundary": {
+            "kind": "whole_document",
+            "description": {
+              "en": "The English publisher page identifies this as Lesson 17: Simanim 192-194 | Introduction to the Laws of Zimun. The selected unit is the complete public lesson page, with its page and byline checked.",
+              "he": "עמוד המוציא לאור בעברית מזהה את יחידת השיעור כסימנים קצ\"ב-קצ\"ד | מבוא לדיני זימון. היחידה שנבחרה היא עמוד השיעור הציבורי המלא; העמוד והייחוס נבדקו. מספר השיעור בעברית עשוי להיות שונה מזה שבדף האנגלי."
+            },
+            "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/simanim-192-194-introduction-laws-zimun",
+            "state": "publisher_page_checked"
+          },
+          "source_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/simanim-192-194-introduction-laws-zimun",
+          "status": "in_review",
+          "reason": {
+            "en": "The official series page lists Lesson 17 (26.11.2026) with the complete lesson page linked below. Its named byline and bilingual page were checked. Editorial review must decide whether it meets the substantial-work threshold before substantive audit; no audit result is implied.",
+            "he": "דף הסדרה הרשמי מקשר ליחידת השיעור המלאה (תאריך הדף באנגלית: 26.11.2026); נבדקו הכותרת והייחוס בדפים בשתי השפות. נדרשת בדיקה עריכתית כדי לקבוע אם הפריט עומד ברף של חיבור מהותי לפני ביקורת תוכן; אין כאן תוצאת ביקורת. מספרי השיעורים בשתי השפות אינם בהכרח זהים."
+          }
+        },
+        {
+          "id": "etzion-lesson-18",
+          "source_id": "etzion-series-7783",
+          "parent_id": "etzion-orach-chaim-beshana-2",
+          "kind": "self_contained_chapter",
+          "title": {
+            "en": "Simanim 195-198 | What One Must Eat in Order to Join a Zimun, and the Law of Zimun with Ten",
+            "he": "סימנים קצ\"ה-קצ\"ח | מה צריך לאכול כדי להצטרף לזימון ודין זימון בעשרה"
+          },
+          "contributors": [
+            {
+              "name": "Amitai Bar-Tikva",
+              "role": "author",
+              "entity_kind": "human",
+              "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/simanim-195-198-what-one-must-eat-order-join-zimun-and-law",
+              "byline_evidence": "The official lesson page names Amitai Bar-Tikva as an author.",
+              "state": "publisher_page_checked"
+            }
+          ],
+          "boundary": {
+            "kind": "whole_document",
+            "description": {
+              "en": "The English publisher page identifies this as Lesson 18: Simanim 195-198 | What One Must Eat in Order to Join a Zimun, and the Law of Zimun with Ten. The selected unit is the complete public lesson page, with its page and byline checked.",
+              "he": "עמוד המוציא לאור בעברית מזהה את יחידת השיעור כסימנים קצ\"ה-קצ\"ח | מה צריך לאכול כדי להצטרף לזימון ודין זימון בעשרה. היחידה שנבחרה היא עמוד השיעור הציבורי המלא; העמוד והייחוס נבדקו. מספר השיעור בעברית עשוי להיות שונה מזה שבדף האנגלי."
+            },
+            "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/simanim-195-198-what-one-must-eat-order-join-zimun-and-law",
+            "state": "publisher_page_checked"
+          },
+          "source_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/simanim-195-198-what-one-must-eat-order-join-zimun-and-law",
+          "status": "in_review",
+          "reason": {
+            "en": "The official series page lists Lesson 18 (27.11.2026) with the complete lesson page linked below. Its named byline and bilingual page were checked. Editorial review must decide whether it meets the substantial-work threshold before substantive audit; no audit result is implied.",
+            "he": "דף הסדרה הרשמי מקשר ליחידת השיעור המלאה (תאריך הדף באנגלית: 27.11.2026); נבדקו הכותרת והייחוס בדפים בשתי השפות. נדרשת בדיקה עריכתית כדי לקבוע אם הפריט עומד ברף של חיבור מהותי לפני ביקורת תוכן; אין כאן תוצאת ביקורת. מספרי השיעורים בשתי השפות אינם בהכרח זהים."
+          }
+        },
+        {
+          "id": "etzion-lesson-19",
+          "source_id": "etzion-series-7783",
+          "parent_id": "etzion-orach-chaim-beshana-2",
+          "kind": "self_contained_chapter",
+          "title": {
+            "en": "Siman 199 | Zimun for Women",
+            "he": "סימן קצ\"ט | זימון נשים"
+          },
+          "contributors": [
+            {
+              "name": "Tani Bednarsh",
+              "role": "author",
+              "entity_kind": "human",
+              "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/siman-199-zimun-women",
+              "byline_evidence": "The official lesson page names Tani Bednarsh as an author.",
+              "state": "publisher_page_checked"
+            }
+          ],
+          "boundary": {
+            "kind": "whole_document",
+            "description": {
+              "en": "The English publisher page identifies this as Lesson 19: Siman 199 | Zimun for Women. The selected unit is the complete public lesson page, with its page and byline checked.",
+              "he": "עמוד המוציא לאור בעברית מזהה את יחידת השיעור כסימן קצ\"ט | זימון נשים. היחידה שנבחרה היא עמוד השיעור הציבורי המלא; העמוד והייחוס נבדקו. מספר השיעור בעברית עשוי להיות שונה מזה שבדף האנגלי."
+            },
+            "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/siman-199-zimun-women",
+            "state": "publisher_page_checked"
+          },
+          "source_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/siman-199-zimun-women",
+          "status": "in_review",
+          "reason": {
+            "en": "The official series page lists Lesson 19 (28.11.2026) with the complete lesson page linked below. Its named byline and bilingual page were checked. Editorial review must decide whether it meets the substantial-work threshold before substantive audit; no audit result is implied.",
+            "he": "דף הסדרה הרשמי מקשר ליחידת השיעור המלאה (תאריך הדף באנגלית: 28.11.2026); נבדקו הכותרת והייחוס בדפים בשתי השפות. נדרשת בדיקה עריכתית כדי לקבוע אם הפריט עומד ברף של חיבור מהותי לפני ביקורת תוכן; אין כאן תוצאת ביקורת. מספרי השיעורים בשתי השפות אינם בהכרח זהים."
+          }
+        },
+        {
+          "id": "etzion-lesson-20",
+          "source_id": "etzion-series-7783",
+          "parent_id": "etzion-orach-chaim-beshana-2",
+          "kind": "self_contained_chapter",
+          "title": {
+            "en": "Simanim 200-201 | Leaving Before the Zimun and the Guest's Bracha",
+            "he": "סימנים ר'-ר\"א | יציאה לפני הזימון וברכת האורח"
+          },
+          "contributors": [
+            {
+              "name": "Amitai Bar-Tikva",
+              "role": "author",
+              "entity_kind": "human",
+              "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/simanim-200-201-leaving-zimun-and-guests-bracha",
+              "byline_evidence": "The official lesson page names Amitai Bar-Tikva as an author.",
+              "state": "publisher_page_checked"
+            }
+          ],
+          "boundary": {
+            "kind": "whole_document",
+            "description": {
+              "en": "The English publisher page identifies this as Lesson 20: Simanim 200-201 | Leaving Before the Zimun and the Guest's Bracha. The selected unit is the complete public lesson page, with its page and byline checked.",
+              "he": "עמוד המוציא לאור בעברית מזהה את יחידת השיעור כסימנים ר'-ר\"א | יציאה לפני הזימון וברכת האורח. היחידה שנבחרה היא עמוד השיעור הציבורי המלא; העמוד והייחוס נבדקו. מספר השיעור בעברית עשוי להיות שונה מזה שבדף האנגלי."
+            },
+            "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/simanim-200-201-leaving-zimun-and-guests-bracha",
+            "state": "publisher_page_checked"
+          },
+          "source_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/simanim-200-201-leaving-zimun-and-guests-bracha",
+          "status": "in_review",
+          "reason": {
+            "en": "The official series page lists Lesson 20 (29.11.2026) with the complete lesson page linked below. Its named byline and bilingual page were checked. Editorial review must decide whether it meets the substantial-work threshold before substantive audit; no audit result is implied.",
+            "he": "דף הסדרה הרשמי מקשר ליחידת השיעור המלאה (תאריך הדף באנגלית: 29.11.2026); נבדקו הכותרת והייחוס בדפים בשתי השפות. נדרשת בדיקה עריכתית כדי לקבוע אם הפריט עומד ברף של חיבור מהותי לפני ביקורת תוכן; אין כאן תוצאת ביקורת. מספרי השיעורים בשתי השפות אינם בהכרח זהים."
+          }
+        },
+        {
+          "id": "etzion-lesson-21",
+          "source_id": "etzion-series-7783",
+          "parent_id": "etzion-orach-chaim-beshana-2",
+          "kind": "self_contained_chapter",
+          "title": {
+            "en": "Siman 202 | The Bracha on Fruits",
+            "he": "סימן ר\"ב | ברכת הפירות"
+          },
+          "contributors": [
+            {
+              "name": "Tani Bednarsh",
+              "role": "author",
+              "entity_kind": "human",
+              "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/siman-202-bracha-fruits",
+              "byline_evidence": "The official lesson page names Tani Bednarsh as an author.",
+              "state": "publisher_page_checked"
+            }
+          ],
+          "boundary": {
+            "kind": "whole_document",
+            "description": {
+              "en": "The English publisher page identifies this as Lesson 21: Siman 202 | The Bracha on Fruits. The selected unit is the complete public lesson page, with its page and byline checked.",
+              "he": "עמוד המוציא לאור בעברית מזהה את יחידת השיעור כסימן ר\"ב | ברכת הפירות. היחידה שנבחרה היא עמוד השיעור הציבורי המלא; העמוד והייחוס נבדקו. מספר השיעור בעברית עשוי להיות שונה מזה שבדף האנגלי."
+            },
+            "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/siman-202-bracha-fruits",
+            "state": "publisher_page_checked"
+          },
+          "source_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/siman-202-bracha-fruits",
+          "status": "in_review",
+          "reason": {
+            "en": "The official series page lists Lesson 21 (30.11.2026) with the complete lesson page linked below. Its named byline and bilingual page were checked. Editorial review must decide whether it meets the substantial-work threshold before substantive audit; no audit result is implied.",
+            "he": "דף הסדרה הרשמי מקשר ליחידת השיעור המלאה (תאריך הדף באנגלית: 30.11.2026); נבדקו הכותרת והייחוס בדפים בשתי השפות. נדרשת בדיקה עריכתית כדי לקבוע אם הפריט עומד ברף של חיבור מהותי לפני ביקורת תוכן; אין כאן תוצאת ביקורת. מספרי השיעורים בשתי השפות אינם בהכרח זהים."
+          }
+        },
+        {
+          "id": "etzion-lesson-22",
+          "source_id": "etzion-series-7783",
+          "parent_id": "etzion-orach-chaim-beshana-2",
+          "kind": "self_contained_chapter",
+          "title": {
+            "en": "Siman 203 | \"Borei pri ha'adama\"",
+            "he": "סימן ר\"ג | בורא פרי האדמה - מה מוגדר כאילן ומה מוגדר כשיח?"
+          },
+          "contributors": [
+            {
+              "name": "Amitai Bar-Tikva",
+              "role": "author",
+              "entity_kind": "human",
+              "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/siman-203-borei-pri-haadama",
+              "byline_evidence": "The official lesson page names Amitai Bar-Tikva as an author.",
+              "state": "publisher_page_checked"
+            }
+          ],
+          "boundary": {
+            "kind": "whole_document",
+            "description": {
+              "en": "The English publisher page identifies this as Lesson 22: Siman 203 | \"Borei pri ha'adama\". The selected unit is the complete public lesson page, with its page and byline checked.",
+              "he": "עמוד המוציא לאור בעברית מזהה את יחידת השיעור כסימן ר\"ג | בורא פרי האדמה - מה מוגדר כאילן ומה מוגדר כשיח?. היחידה שנבחרה היא עמוד השיעור הציבורי המלא; העמוד והייחוס נבדקו. מספר השיעור בעברית עשוי להיות שונה מזה שבדף האנגלי."
+            },
+            "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/siman-203-borei-pri-haadama",
+            "state": "publisher_page_checked"
+          },
+          "source_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/siman-203-borei-pri-haadama",
+          "status": "in_review",
+          "reason": {
+            "en": "The official series page lists Lesson 22 (01.12.2026) with the complete lesson page linked below. Its named byline and bilingual page were checked. Editorial review must decide whether it meets the substantial-work threshold before substantive audit; no audit result is implied.",
+            "he": "דף הסדרה הרשמי מקשר ליחידת השיעור המלאה (תאריך הדף באנגלית: 01.12.2026); נבדקו הכותרת והייחוס בדפים בשתי השפות. נדרשת בדיקה עריכתית כדי לקבוע אם הפריט עומד ברף של חיבור מהותי לפני ביקורת תוכן; אין כאן תוצאת ביקורת. מספרי השיעורים בשתי השפות אינם בהכרח זהים."
+          }
+        },
+        {
+          "id": "etzion-lesson-23",
+          "source_id": "etzion-series-7783",
+          "parent_id": "etzion-orach-chaim-beshana-2",
+          "kind": "self_contained_chapter",
+          "title": {
+            "en": "Siman 204 | The Bracha of \"Shehakol nihiyeh bidvaro\"",
+            "he": "סימן ר\"ד | ברכת \"שהכל נהיה בדברו\""
+          },
+          "contributors": [
+            {
+              "name": "Tani Bednarsh",
+              "role": "author",
+              "entity_kind": "human",
+              "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/siman-204-bracha-shehakol-nihiyeh-bidvaro",
+              "byline_evidence": "The official lesson page names Tani Bednarsh as an author.",
+              "state": "publisher_page_checked"
+            }
+          ],
+          "boundary": {
+            "kind": "whole_document",
+            "description": {
+              "en": "The English publisher page identifies this as Lesson 23: Siman 204 | The Bracha of \"Shehakol nihiyeh bidvaro\". The selected unit is the complete public lesson page, with its page and byline checked.",
+              "he": "עמוד המוציא לאור בעברית מזהה את יחידת השיעור כסימן ר\"ד | ברכת \"שהכל נהיה בדברו\". היחידה שנבחרה היא עמוד השיעור הציבורי המלא; העמוד והייחוס נבדקו. מספר השיעור בעברית עשוי להיות שונה מזה שבדף האנגלי."
+            },
+            "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/siman-204-bracha-shehakol-nihiyeh-bidvaro",
+            "state": "publisher_page_checked"
+          },
+          "source_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/siman-204-bracha-shehakol-nihiyeh-bidvaro",
+          "status": "in_review",
+          "reason": {
+            "en": "The official series page lists Lesson 23 (02.12.2026) with the complete lesson page linked below. Its named byline and bilingual page were checked. Editorial review must decide whether it meets the substantial-work threshold before substantive audit; no audit result is implied.",
+            "he": "דף הסדרה הרשמי מקשר ליחידת השיעור המלאה (תאריך הדף באנגלית: 02.12.2026); נבדקו הכותרת והייחוס בדפים בשתי השפות. נדרשת בדיקה עריכתית כדי לקבוע אם הפריט עומד ברף של חיבור מהותי לפני ביקורת תוכן; אין כאן תוצאת ביקורת. מספרי השיעורים בשתי השפות אינם בהכרח זהים."
+          }
+        },
+        {
+          "id": "etzion-lesson-24",
+          "source_id": "etzion-series-7783",
+          "parent_id": "etzion-orach-chaim-beshana-2",
+          "kind": "self_contained_chapter",
+          "title": {
+            "en": "Simanim 207–208:11 | The Bracha on Grain",
+            "he": "סימנים ר\"ז-ר\"ח:יא | ברכה על דגן"
+          },
+          "contributors": [
+            {
+              "name": "Tani Bednarsh",
+              "role": "author",
+              "entity_kind": "human",
+              "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/simanim-207%E2%80%9320811-bracha-grain",
+              "byline_evidence": "The official lesson page names Tani Bednarsh as an author.",
+              "state": "publisher_page_checked"
+            }
+          ],
+          "boundary": {
+            "kind": "whole_document",
+            "description": {
+              "en": "The English publisher page identifies this as Lesson 24: Simanim 207–208:11 | The Bracha on Grain. The selected unit is the complete public lesson page, with its page and byline checked.",
+              "he": "עמוד המוציא לאור בעברית מזהה את יחידת השיעור כסימנים ר\"ז-ר\"ח:יא | ברכה על דגן. היחידה שנבחרה היא עמוד השיעור הציבורי המלא; העמוד והייחוס נבדקו. מספר השיעור בעברית עשוי להיות שונה מזה שבדף האנגלי."
+            },
+            "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/simanim-207%E2%80%9320811-bracha-grain",
+            "state": "publisher_page_checked"
+          },
+          "source_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/simanim-207%E2%80%9320811-bracha-grain",
+          "status": "in_review",
+          "reason": {
+            "en": "The official series page lists Lesson 24 (04.12.2026) with the complete lesson page linked below. Its named byline and bilingual page were checked. Editorial review must decide whether it meets the substantial-work threshold before substantive audit; no audit result is implied.",
+            "he": "דף הסדרה הרשמי מקשר ליחידת השיעור המלאה (תאריך הדף באנגלית: 04.12.2026); נבדקו הכותרת והייחוס בדפים בשתי השפות. נדרשת בדיקה עריכתית כדי לקבוע אם הפריט עומד ברף של חיבור מהותי לפני ביקורת תוכן; אין כאן תוצאת ביקורת. מספרי השיעורים בשתי השפות אינם בהכרח זהים."
+          }
+        },
+        {
+          "id": "etzion-lesson-25",
+          "source_id": "etzion-series-7783",
+          "parent_id": "etzion-orach-chaim-beshana-2",
+          "kind": "self_contained_chapter",
+          "title": {
+            "en": "Siman 208:12–210 | Safek Brachot L'hakel (When in Doubt About Brachot, Be Lenient)",
+            "he": "סימן ר\"ח סעיף י\"ב עד סוף סימן ר\"י | ספק ברכות להקל"
+          },
+          "contributors": [
+            {
+              "name": "Amitai Bar-Tikva",
+              "role": "author",
+              "entity_kind": "human",
+              "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/siman-20812%E2%80%93210-safek-brachot-lhakel-when-doubt-about",
+              "byline_evidence": "The official lesson page names Amitai Bar-Tikva as an author.",
+              "state": "publisher_page_checked"
+            }
+          ],
+          "boundary": {
+            "kind": "whole_document",
+            "description": {
+              "en": "The English publisher page identifies this as Lesson 25: Siman 208:12–210 | Safek Brachot L'hakel (When in Doubt About Brachot, Be Lenient). The selected unit is the complete public lesson page, with its page and byline checked.",
+              "he": "עמוד המוציא לאור בעברית מזהה את יחידת השיעור כסימן ר\"ח סעיף י\"ב עד סוף סימן ר\"י | ספק ברכות להקל. היחידה שנבחרה היא עמוד השיעור הציבורי המלא; העמוד והייחוס נבדקו. מספר השיעור בעברית עשוי להיות שונה מזה שבדף האנגלי."
+            },
+            "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/siman-20812%E2%80%93210-safek-brachot-lhakel-when-doubt-about",
+            "state": "publisher_page_checked"
+          },
+          "source_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/siman-20812%E2%80%93210-safek-brachot-lhakel-when-doubt-about",
+          "status": "in_review",
+          "reason": {
+            "en": "The official series page lists Lesson 25 (05.12.2026) with the complete lesson page linked below. Its named byline and bilingual page were checked. Editorial review must decide whether it meets the substantial-work threshold before substantive audit; no audit result is implied.",
+            "he": "דף הסדרה הרשמי מקשר ליחידת השיעור המלאה (תאריך הדף באנגלית: 05.12.2026); נבדקו הכותרת והייחוס בדפים בשתי השפות. נדרשת בדיקה עריכתית כדי לקבוע אם הפריט עומד ברף של חיבור מהותי לפני ביקורת תוכן; אין כאן תוצאת ביקורת. מספרי השיעורים בשתי השפות אינם בהכרח זהים."
+          }
+        },
+        {
+          "id": "etzion-lesson-26",
+          "source_id": "etzion-series-7783",
+          "parent_id": "etzion-orach-chaim-beshana-2",
+          "kind": "self_contained_chapter",
+          "title": {
+            "en": "Simanim 211-212 | Ikar v'Tafel (Principal and Secondary)",
+            "he": "סימנים רי\"א-רי\"ב | עיקר וטפל"
+          },
+          "contributors": [
+            {
+              "name": "Tani Bednarsh",
+              "role": "author",
+              "entity_kind": "human",
+              "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/simanim-211-212-ikar-vtafel-principal-and-secondary",
+              "byline_evidence": "The official lesson page names Tani Bednarsh as an author.",
+              "state": "publisher_page_checked"
+            }
+          ],
+          "boundary": {
+            "kind": "whole_document",
+            "description": {
+              "en": "The English publisher page identifies this as Lesson 26: Simanim 211-212 | Ikar v'Tafel (Principal and Secondary). The selected unit is the complete public lesson page, with its page and byline checked.",
+              "he": "עמוד המוציא לאור בעברית מזהה את יחידת השיעור כסימנים רי\"א-רי\"ב | עיקר וטפל. היחידה שנבחרה היא עמוד השיעור הציבורי המלא; העמוד והייחוס נבדקו. מספר השיעור בעברית עשוי להיות שונה מזה שבדף האנגלי."
+            },
+            "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/simanim-211-212-ikar-vtafel-principal-and-secondary",
+            "state": "publisher_page_checked"
+          },
+          "source_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/simanim-211-212-ikar-vtafel-principal-and-secondary",
+          "status": "in_review",
+          "reason": {
+            "en": "The official series page lists Lesson 26 (06.12.2026) with the complete lesson page linked below. Its named byline and bilingual page were checked. Editorial review must decide whether it meets the substantial-work threshold before substantive audit; no audit result is implied.",
+            "he": "דף הסדרה הרשמי מקשר ליחידת השיעור המלאה (תאריך הדף באנגלית: 06.12.2026); נבדקו הכותרת והייחוס בדפים בשתי השפות. נדרשת בדיקה עריכתית כדי לקבוע אם הפריט עומד ברף של חיבור מהותי לפני ביקורת תוכן; אין כאן תוצאת ביקורת. מספרי השיעורים בשתי השפות אינם בהכרח זהים."
+          }
+        },
+        {
+          "id": "etzion-lesson-27",
+          "source_id": "etzion-series-7783",
+          "parent_id": "etzion-orach-chaim-beshana-2",
+          "kind": "self_contained_chapter",
+          "title": {
+            "en": "Simanim 213-215 | Answering Amen",
+            "he": "סימנים רי\"ג-רט\"ו | עניית אמן"
+          },
+          "contributors": [
+            {
+              "name": "Amitai Bar-Tikva",
+              "role": "author",
+              "entity_kind": "human",
+              "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/simanim-213-215-answering-amen",
+              "byline_evidence": "The official lesson page names Amitai Bar-Tikva as an author.",
+              "state": "publisher_page_checked"
+            }
+          ],
+          "boundary": {
+            "kind": "whole_document",
+            "description": {
+              "en": "The English publisher page identifies this as Lesson 27: Simanim 213-215 | Answering Amen. The selected unit is the complete public lesson page, with its page and byline checked.",
+              "he": "עמוד המוציא לאור בעברית מזהה את יחידת השיעור כסימנים רי\"ג-רט\"ו | עניית אמן. היחידה שנבחרה היא עמוד השיעור הציבורי המלא; העמוד והייחוס נבדקו. מספר השיעור בעברית עשוי להיות שונה מזה שבדף האנגלי."
+            },
+            "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/simanim-213-215-answering-amen",
+            "state": "publisher_page_checked"
+          },
+          "source_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/simanim-213-215-answering-amen",
+          "status": "in_review",
+          "reason": {
+            "en": "The official series page lists Lesson 27 (07.12.2026) with the complete lesson page linked below. Its named byline and bilingual page were checked. Editorial review must decide whether it meets the substantial-work threshold before substantive audit; no audit result is implied.",
+            "he": "דף הסדרה הרשמי מקשר ליחידת השיעור המלאה (תאריך הדף באנגלית: 07.12.2026); נבדקו הכותרת והייחוס בדפים בשתי השפות. נדרשת בדיקה עריכתית כדי לקבוע אם הפריט עומד ברף של חיבור מהותי לפני ביקורת תוכן; אין כאן תוצאת ביקורת. מספרי השיעורים בשתי השפות אינם בהכרח זהים."
+          }
+        },
+        {
+          "id": "etzion-lesson-28",
+          "source_id": "etzion-series-7783",
+          "parent_id": "etzion-orach-chaim-beshana-2",
+          "kind": "self_contained_chapter",
+          "title": {
+            "en": "Siman 216 | The Bracha on Smell",
+            "he": "סימן רט\"ז | ברכת הריח"
+          },
+          "contributors": [
+            {
+              "name": "Amitai Bar-Tikva",
+              "role": "author",
+              "entity_kind": "human",
+              "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/siman-216-bracha-smell",
+              "byline_evidence": "The official lesson page names Amitai Bar-Tikva as an author.",
+              "state": "publisher_page_checked"
+            }
+          ],
+          "boundary": {
+            "kind": "whole_document",
+            "description": {
+              "en": "The English publisher page identifies this as Lesson 28: Siman 216 | The Bracha on Smell. The selected unit is the complete public lesson page, with its page and byline checked.",
+              "he": "עמוד המוציא לאור בעברית מזהה את יחידת השיעור כסימן רט\"ז | ברכת הריח. היחידה שנבחרה היא עמוד השיעור הציבורי המלא; העמוד והייחוס נבדקו. מספר השיעור בעברית עשוי להיות שונה מזה שבדף האנגלי."
+            },
+            "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/siman-216-bracha-smell",
+            "state": "publisher_page_checked"
+          },
+          "source_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/siman-216-bracha-smell",
+          "status": "in_review",
+          "reason": {
+            "en": "The official series page lists Lesson 28 (08.12.2026) with the complete lesson page linked below. Its named byline and bilingual page were checked. Editorial review must decide whether it meets the substantial-work threshold before substantive audit; no audit result is implied.",
+            "he": "דף הסדרה הרשמי מקשר ליחידת השיעור המלאה (תאריך הדף באנגלית: 08.12.2026); נבדקו הכותרת והייחוס בדפים בשתי השפות. נדרשת בדיקה עריכתית כדי לקבוע אם הפריט עומד ברף של חיבור מהותי לפני ביקורת תוכן; אין כאן תוצאת ביקורת. מספרי השיעורים בשתי השפות אינם בהכרח זהים."
+          }
+        },
+        {
+          "id": "etzion-lesson-29",
+          "source_id": "etzion-series-7783",
+          "parent_id": "etzion-orach-chaim-beshana-2",
+          "kind": "self_contained_chapter",
+          "title": {
+            "en": "Siman 217 | On Which Pleasant Smells Does One Not Make a Bracha?",
+            "he": "סימן רי\"ז | על אלו ריחות טובים לא מברכים?"
+          },
+          "contributors": [
+            {
+              "name": "Amitai Bar-Tikva",
+              "role": "author",
+              "entity_kind": "human",
+              "evidence_url": "https://www.etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/siman-217-which-pleasant-smells-does-one-not-make-bracha",
+              "byline_evidence": "The English and Hebrew publisher pages name Amitai Bar-Tikva as the lesson author.",
+              "state": "publisher_page_checked"
+            }
+          ],
+          "boundary": {
+            "kind": "whole_document",
+            "description": {
+              "en": "The English publisher page identifies this as Lesson 29 and links the complete lesson text. Its full page is a distinct unit from the complete Siman 217 PDF, which is queued separately. The Hebrew edition calls this Lesson 59.",
+              "he": "עמוד המוציא לאור בעברית מזהה יחידה זו כשיעור 59 ומציג את תוכן השיעור המלא. העמוד המלא הוא יחידה נפרדת מקובץ ה־PDF של סימן רי״ז השלם, שנמצא בתור בנפרד; בדף האנגלי זהו שיעור 29."
+            },
+            "evidence_url": "https://www.etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/siman-217-which-pleasant-smells-does-one-not-make-bracha",
+            "state": "publisher_page_checked"
+          },
+          "source_url": "https://www.etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/siman-217-which-pleasant-smells-does-one-not-make-bracha",
+          "status": "in_review",
+          "reason": {
+            "en": "The official series lists Lesson 29 (09.12.2026), and the English and Hebrew pages give the complete lesson text and name Amitai Bar-Tikva. This page is separate from the complete Siman 217 PDF queued beside it. Keep this lesson in editorial review until its substantial-work eligibility is confirmed; no audit result is implied.",
+            "he": "דף הסדרה הרשמי מציג את שיעור 29 (09.12.2026), והדפים באנגלית ובעברית כוללים את תוכן השיעור המלא ומציינים את אמיתי בר־תקוה. עמוד זה נפרד מקובץ ה־PDF של סימן רי״ז השלם שנמצא בתור לצדו. היחידה תישאר בבדיקה עריכתית עד לאישור שהיא עומדת ברף של חיבור מהותי; אין כאן תוצאת ביקורת. בדף העברי היא מופיעה כשיעור 59."
+          }
+        },
+        {
           "id": "etzion-siman-217",
-          "source_id": "etzion-siman-217",
+          "source_id": "etzion-series-7783",
+          "parent_id": "etzion-orach-chaim-beshana-2",
           "kind": "complete_siman",
           "title": {
             "en": "Siman 217 | On Which Pleasant Smells Does One Not Make a Bracha?",
@@ -83,6 +1141,321 @@
           "reason": {
             "en": "The institution labels the linked lesson a short dvar Torah and identifies Amitai Bar-Tikva and the date. The official PDF covers se'ifim 1–8, giving a complete siman boundary. The PDF includes third-party AlHaTorah text, Shulchan Arukh KiPshuto commentary, and a Claude translation; it is linked only and is not copied into this repository.",
             "he": "המוסד מציין שהשיעור המקושר הוא דבר תורה קצר ומזהה את אמיתי בר־תקוה ואת התאריך. קובץ ה־PDF הרשמי כולל סעיפים א–ח ומגדיר גבול של סימן שלם. הקובץ כולל טקסט מצד שלישי מאתר על התורה, פירוש שולחן ערוך כפשוטו ותרגום של Claude; הוא מקושר בלבד ואינו מועתק למאגר זה."
+          }
+        },
+        {
+          "id": "etzion-lesson-30",
+          "source_id": "etzion-series-7783",
+          "parent_id": "etzion-orach-chaim-beshana-2",
+          "kind": "self_contained_chapter",
+          "title": {
+            "en": "Siman 218 | The Bracha on a Place Where a Miracle Occurred",
+            "he": "סימן רי\"ח | ברכה על מקום שנעשה בו נס"
+          },
+          "contributors": [
+            {
+              "name": "Tani Bednarsh",
+              "role": "author",
+              "entity_kind": "human",
+              "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/siman-218-bracha-place-where-miracle-occurred",
+              "byline_evidence": "The official lesson page names Tani Bednarsh as an author.",
+              "state": "publisher_page_checked"
+            }
+          ],
+          "boundary": {
+            "kind": "whole_document",
+            "description": {
+              "en": "The English publisher page identifies this as Lesson 30: Siman 218 | The Bracha on a Place Where a Miracle Occurred. The selected unit is the complete public lesson page, with its page and byline checked.",
+              "he": "עמוד המוציא לאור בעברית מזהה את יחידת השיעור כסימן רי\"ח | ברכה על מקום שנעשה בו נס. היחידה שנבחרה היא עמוד השיעור הציבורי המלא; העמוד והייחוס נבדקו. מספר השיעור בעברית עשוי להיות שונה מזה שבדף האנגלי."
+            },
+            "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/siman-218-bracha-place-where-miracle-occurred",
+            "state": "publisher_page_checked"
+          },
+          "source_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/siman-218-bracha-place-where-miracle-occurred",
+          "status": "in_review",
+          "reason": {
+            "en": "The official series page lists Lesson 30 (10.12.2026) with the complete lesson page linked below. Its named byline and bilingual page were checked. Editorial review must decide whether it meets the substantial-work threshold before substantive audit; no audit result is implied.",
+            "he": "דף הסדרה הרשמי מקשר ליחידת השיעור המלאה (תאריך הדף באנגלית: 10.12.2026); נבדקו הכותרת והייחוס בדפים בשתי השפות. נדרשת בדיקה עריכתית כדי לקבוע אם הפריט עומד ברף של חיבור מהותי לפני ביקורת תוכן; אין כאן תוצאת ביקורת. מספרי השיעורים בשתי השפות אינם בהכרח זהים."
+          }
+        },
+        {
+          "id": "etzion-lesson-31",
+          "source_id": "etzion-series-7783",
+          "parent_id": "etzion-orach-chaim-beshana-2",
+          "kind": "self_contained_chapter",
+          "title": {
+            "en": "Simanim 219-220 | The Bracha of \"Hagomel\"",
+            "he": "סימנים רי\"ט-ר\"כ | ברכת הגומל"
+          },
+          "contributors": [
+            {
+              "name": "Amitai Bar-Tikva",
+              "role": "author",
+              "entity_kind": "human",
+              "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/simanim-219-220-bracha-hagomel",
+              "byline_evidence": "The official lesson page names Amitai Bar-Tikva as an author.",
+              "state": "publisher_page_checked"
+            }
+          ],
+          "boundary": {
+            "kind": "whole_document",
+            "description": {
+              "en": "The English publisher page identifies this as Lesson 31: Simanim 219-220 | The Bracha of \"Hagomel\". The selected unit is the complete public lesson page, with its page and byline checked.",
+              "he": "עמוד המוציא לאור בעברית מזהה את יחידת השיעור כסימנים רי\"ט-ר\"כ | ברכת הגומל. היחידה שנבחרה היא עמוד השיעור הציבורי המלא; העמוד והייחוס נבדקו. מספר השיעור בעברית עשוי להיות שונה מזה שבדף האנגלי."
+            },
+            "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/simanim-219-220-bracha-hagomel",
+            "state": "publisher_page_checked"
+          },
+          "source_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/simanim-219-220-bracha-hagomel",
+          "status": "in_review",
+          "reason": {
+            "en": "The official series page lists Lesson 31 (11.12.2026) with the complete lesson page linked below. Its named byline and bilingual page were checked. Editorial review must decide whether it meets the substantial-work threshold before substantive audit; no audit result is implied.",
+            "he": "דף הסדרה הרשמי מקשר ליחידת השיעור המלאה (תאריך הדף באנגלית: 11.12.2026); נבדקו הכותרת והייחוס בדפים בשתי השפות. נדרשת בדיקה עריכתית כדי לקבוע אם הפריט עומד ברף של חיבור מהותי לפני ביקורת תוכן; אין כאן תוצאת ביקורת. מספרי השיעורים בשתי השפות אינם בהכרח זהים."
+          }
+        },
+        {
+          "id": "etzion-lesson-32",
+          "source_id": "etzion-series-7783",
+          "parent_id": "etzion-orach-chaim-beshana-2",
+          "kind": "self_contained_chapter",
+          "title": {
+            "en": "Simanim 221-223 | The Bracha of \"Hatov v'hameitiv\"",
+            "he": "סימנים רכ\"א-רכ\"ג | ברכת הטוב והמטיב"
+          },
+          "contributors": [
+            {
+              "name": "Tani Bednarsh",
+              "role": "author",
+              "entity_kind": "human",
+              "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/simanim-221-223-bracha-hatov-vhameitiv",
+              "byline_evidence": "The official lesson page names Tani Bednarsh as an author.",
+              "state": "publisher_page_checked"
+            }
+          ],
+          "boundary": {
+            "kind": "whole_document",
+            "description": {
+              "en": "The English publisher page identifies this as Lesson 32: Simanim 221-223 | The Bracha of \"Hatov v'hameitiv\". The selected unit is the complete public lesson page, with its page and byline checked.",
+              "he": "עמוד המוציא לאור בעברית מזהה את יחידת השיעור כסימנים רכ\"א-רכ\"ג | ברכת הטוב והמטיב. היחידה שנבחרה היא עמוד השיעור הציבורי המלא; העמוד והייחוס נבדקו. מספר השיעור בעברית עשוי להיות שונה מזה שבדף האנגלי."
+            },
+            "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/simanim-221-223-bracha-hatov-vhameitiv",
+            "state": "publisher_page_checked"
+          },
+          "source_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/simanim-221-223-bracha-hatov-vhameitiv",
+          "status": "in_review",
+          "reason": {
+            "en": "The official series page lists Lesson 32 (12.12.2026) with the complete lesson page linked below. Its named byline and bilingual page were checked. Editorial review must decide whether it meets the substantial-work threshold before substantive audit; no audit result is implied.",
+            "he": "דף הסדרה הרשמי מקשר ליחידת השיעור המלאה (תאריך הדף באנגלית: 12.12.2026); נבדקו הכותרת והייחוס בדפים בשתי השפות. נדרשת בדיקה עריכתית כדי לקבוע אם הפריט עומד ברף של חיבור מהותי לפני ביקורת תוכן; אין כאן תוצאת ביקורת. מספרי השיעורים בשתי השפות אינם בהכרח זהים."
+          }
+        },
+        {
+          "id": "etzion-lesson-33",
+          "source_id": "etzion-series-7783",
+          "parent_id": "etzion-orach-chaim-beshana-2",
+          "kind": "self_contained_chapter",
+          "title": {
+            "en": "Siman 224 | The Brachot on Sages and Kings",
+            "he": "סימן רכ\"ד | ברכות החכמים והמלכים"
+          },
+          "contributors": [
+            {
+              "name": "Amitai Bar-Tikva",
+              "role": "author",
+              "entity_kind": "human",
+              "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/siman-224-brachot-sages-and-kings",
+              "byline_evidence": "The official lesson page names Amitai Bar-Tikva as an author.",
+              "state": "publisher_page_checked"
+            }
+          ],
+          "boundary": {
+            "kind": "whole_document",
+            "description": {
+              "en": "The English publisher page identifies this as Lesson 33: Siman 224 | The Brachot on Sages and Kings. The selected unit is the complete public lesson page, with its page and byline checked.",
+              "he": "עמוד המוציא לאור בעברית מזהה את יחידת השיעור כסימן רכ\"ד | ברכות החכמים והמלכים. היחידה שנבחרה היא עמוד השיעור הציבורי המלא; העמוד והייחוס נבדקו. מספר השיעור בעברית עשוי להיות שונה מזה שבדף האנגלי."
+            },
+            "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/siman-224-brachot-sages-and-kings",
+            "state": "publisher_page_checked"
+          },
+          "source_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/siman-224-brachot-sages-and-kings",
+          "status": "in_review",
+          "reason": {
+            "en": "The official series page lists Lesson 33 (13.12.2026) with the complete lesson page linked below. Its named byline and bilingual page were checked. Editorial review must decide whether it meets the substantial-work threshold before substantive audit; no audit result is implied.",
+            "he": "דף הסדרה הרשמי מקשר ליחידת השיעור המלאה (תאריך הדף באנגלית: 13.12.2026); נבדקו הכותרת והייחוס בדפים בשתי השפות. נדרשת בדיקה עריכתית כדי לקבוע אם הפריט עומד ברף של חיבור מהותי לפני ביקורת תוכן; אין כאן תוצאת ביקורת. מספרי השיעורים בשתי השפות אינם בהכרח זהים."
+          }
+        },
+        {
+          "id": "etzion-lesson-34",
+          "source_id": "etzion-series-7783",
+          "parent_id": "etzion-orach-chaim-beshana-2",
+          "kind": "self_contained_chapter",
+          "title": {
+            "en": "Siman 225 | The Bracha of Shehechiyanu",
+            "he": "סימן רכ\"ה | ברכת שהחיינו"
+          },
+          "contributors": [
+            {
+              "name": "Tani Bednarsh",
+              "role": "author",
+              "entity_kind": "human",
+              "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/siman-225-bracha-shehechiyanu",
+              "byline_evidence": "The official lesson page names Tani Bednarsh as an author.",
+              "state": "publisher_page_checked"
+            }
+          ],
+          "boundary": {
+            "kind": "whole_document",
+            "description": {
+              "en": "The English publisher page identifies this as Lesson 34: Siman 225 | The Bracha of Shehechiyanu. The selected unit is the complete public lesson page, with its page and byline checked.",
+              "he": "עמוד המוציא לאור בעברית מזהה את יחידת השיעור כסימן רכ\"ה | ברכת שהחיינו. היחידה שנבחרה היא עמוד השיעור הציבורי המלא; העמוד והייחוס נבדקו. מספר השיעור בעברית עשוי להיות שונה מזה שבדף האנגלי."
+            },
+            "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/siman-225-bracha-shehechiyanu",
+            "state": "publisher_page_checked"
+          },
+          "source_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/siman-225-bracha-shehechiyanu",
+          "status": "in_review",
+          "reason": {
+            "en": "The official series page lists Lesson 34 (14.12.2026) with the complete lesson page linked below. Its named byline and bilingual page were checked. Editorial review must decide whether it meets the substantial-work threshold before substantive audit; no audit result is implied.",
+            "he": "דף הסדרה הרשמי מקשר ליחידת השיעור המלאה (תאריך הדף באנגלית: 14.12.2026); נבדקו הכותרת והייחוס בדפים בשתי השפות. נדרשת בדיקה עריכתית כדי לקבוע אם הפריט עומד ברף של חיבור מהותי לפני ביקורת תוכן; אין כאן תוצאת ביקורת. מספרי השיעורים בשתי השפות אינם בהכרח זהים."
+          }
+        },
+        {
+          "id": "etzion-lesson-35",
+          "source_id": "etzion-series-7783",
+          "parent_id": "etzion-orach-chaim-beshana-2",
+          "kind": "self_contained_chapter",
+          "title": {
+            "en": "Simanim 226-231 | Brachot Said in the Rainy Season",
+            "he": "סימנים רכ\"ו-רל\"א | ברכות שמברכים בימות הגשמים"
+          },
+          "contributors": [
+            {
+              "name": "Amitai Bar-Tikva",
+              "role": "author",
+              "entity_kind": "human",
+              "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/simanim-226-231-brachot-said-rainy-season",
+              "byline_evidence": "The official lesson page names Amitai Bar-Tikva as an author.",
+              "state": "publisher_page_checked"
+            }
+          ],
+          "boundary": {
+            "kind": "whole_document",
+            "description": {
+              "en": "The English publisher page identifies this as Lesson 35: Simanim 226-231 | Brachot Said in the Rainy Season. The selected unit is the complete public lesson page, with its page and byline checked.",
+              "he": "עמוד המוציא לאור בעברית מזהה את יחידת השיעור כסימנים רכ\"ו-רל\"א | ברכות שמברכים בימות הגשמים. היחידה שנבחרה היא עמוד השיעור הציבורי המלא; העמוד והייחוס נבדקו. מספר השיעור בעברית עשוי להיות שונה מזה שבדף האנגלי."
+            },
+            "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/simanim-226-231-brachot-said-rainy-season",
+            "state": "publisher_page_checked"
+          },
+          "source_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/simanim-226-231-brachot-said-rainy-season",
+          "status": "in_review",
+          "reason": {
+            "en": "The official series page lists Lesson 35 (15.12.2026) with the complete lesson page linked below. Its named byline and bilingual page were checked. Editorial review must decide whether it meets the substantial-work threshold before substantive audit; no audit result is implied.",
+            "he": "דף הסדרה הרשמי מקשר ליחידת השיעור המלאה (תאריך הדף באנגלית: 15.12.2026); נבדקו הכותרת והייחוס בדפים בשתי השפות. נדרשת בדיקה עריכתית כדי לקבוע אם הפריט עומד ברף של חיבור מהותי לפני ביקורת תוכן; אין כאן תוצאת ביקורת. מספרי השיעורים בשתי השפות אינם בהכרח זהים."
+          }
+        },
+        {
+          "id": "etzion-lesson-36",
+          "source_id": "etzion-series-7783",
+          "parent_id": "etzion-orach-chaim-beshana-2",
+          "kind": "self_contained_chapter",
+          "title": {
+            "en": "Simanim 232-234 | Mincha Gedola and Mincha Ketana",
+            "he": "סימנים רל\"ב-רל\"ד | מנחה גדולה ומנחה קטנה"
+          },
+          "contributors": [
+            {
+              "name": "Tani Bednarsh",
+              "role": "author",
+              "entity_kind": "human",
+              "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/simanim-232-234-mincha-gedola-and-mincha-ketana",
+              "byline_evidence": "The official lesson page names Tani Bednarsh as an author.",
+              "state": "publisher_page_checked"
+            }
+          ],
+          "boundary": {
+            "kind": "whole_document",
+            "description": {
+              "en": "The English publisher page identifies this as Lesson 36: Simanim 232-234 | Mincha Gedola and Mincha Ketana. The selected unit is the complete public lesson page, with its page and byline checked.",
+              "he": "עמוד המוציא לאור בעברית מזהה את יחידת השיעור כסימנים רל\"ב-רל\"ד | מנחה גדולה ומנחה קטנה. היחידה שנבחרה היא עמוד השיעור הציבורי המלא; העמוד והייחוס נבדקו. מספר השיעור בעברית עשוי להיות שונה מזה שבדף האנגלי."
+            },
+            "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/simanim-232-234-mincha-gedola-and-mincha-ketana",
+            "state": "publisher_page_checked"
+          },
+          "source_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/simanim-232-234-mincha-gedola-and-mincha-ketana",
+          "status": "in_review",
+          "reason": {
+            "en": "The official series page lists Lesson 36 (16.12.2026) with the complete lesson page linked below. Its named byline and bilingual page were checked. Editorial review must decide whether it meets the substantial-work threshold before substantive audit; no audit result is implied.",
+            "he": "דף הסדרה הרשמי מקשר ליחידת השיעור המלאה (תאריך הדף באנגלית: 16.12.2026); נבדקו הכותרת והייחוס בדפים בשתי השפות. נדרשת בדיקה עריכתית כדי לקבוע אם הפריט עומד ברף של חיבור מהותי לפני ביקורת תוכן; אין כאן תוצאת ביקורת. מספרי השיעורים בשתי השפות אינם בהכרח זהים."
+          }
+        },
+        {
+          "id": "etzion-lesson-37",
+          "source_id": "etzion-series-7783",
+          "parent_id": "etzion-orach-chaim-beshana-2",
+          "kind": "self_contained_chapter",
+          "title": {
+            "en": "Simanim 235-239 | The Bedtime Shema: Torah Study or Protection?",
+            "he": "סימנים רל\"ה-רל\"ט | קריאת שמע שעל המיטה: לימוד תורה או הגנה?"
+          },
+          "contributors": [
+            {
+              "name": "Amitai Bar-Tikva",
+              "role": "author",
+              "entity_kind": "human",
+              "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/simanim-235-239-bedtime-shema-torah-study-or-protection",
+              "byline_evidence": "The official lesson page names Amitai Bar-Tikva as an author.",
+              "state": "publisher_page_checked"
+            }
+          ],
+          "boundary": {
+            "kind": "whole_document",
+            "description": {
+              "en": "The English publisher page identifies this as Lesson 37: Simanim 235-239 | The Bedtime Shema: Torah Study or Protection?. The selected unit is the complete public lesson page, with its page and byline checked.",
+              "he": "עמוד המוציא לאור בעברית מזהה את יחידת השיעור כסימנים רל\"ה-רל\"ט | קריאת שמע שעל המיטה: לימוד תורה או הגנה?. היחידה שנבחרה היא עמוד השיעור הציבורי המלא; העמוד והייחוס נבדקו. מספר השיעור בעברית עשוי להיות שונה מזה שבדף האנגלי."
+            },
+            "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/simanim-235-239-bedtime-shema-torah-study-or-protection",
+            "state": "publisher_page_checked"
+          },
+          "source_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/simanim-235-239-bedtime-shema-torah-study-or-protection",
+          "status": "in_review",
+          "reason": {
+            "en": "The official series page lists Lesson 37 (17.12.2026) with the complete lesson page linked below. Its named byline and bilingual page were checked. Editorial review must decide whether it meets the substantial-work threshold before substantive audit; no audit result is implied.",
+            "he": "דף הסדרה הרשמי מקשר ליחידת השיעור המלאה (תאריך הדף באנגלית: 17.12.2026); נבדקו הכותרת והייחוס בדפים בשתי השפות. נדרשת בדיקה עריכתית כדי לקבוע אם הפריט עומד ברף של חיבור מהותי לפני ביקורת תוכן; אין כאן תוצאת ביקורת. מספרי השיעורים בשתי השפות אינם בהכרח זהים."
+          }
+        },
+        {
+          "id": "etzion-lesson-38",
+          "source_id": "etzion-series-7783",
+          "parent_id": "etzion-orach-chaim-beshana-2",
+          "kind": "self_contained_chapter",
+          "title": {
+            "en": "Simanim 240-241 | Marital Relations",
+            "he": "סימנים ר\"מ-רמ\"א | תשמיש המיטה"
+          },
+          "contributors": [
+            {
+              "name": "Tani Bednarsh",
+              "role": "author",
+              "entity_kind": "human",
+              "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/simanim-240-241-marital-relations",
+              "byline_evidence": "The official lesson page names Tani Bednarsh as an author.",
+              "state": "publisher_page_checked"
+            }
+          ],
+          "boundary": {
+            "kind": "whole_document",
+            "description": {
+              "en": "The English publisher page identifies this as Lesson 38: Simanim 240-241 | Marital Relations. The selected unit is the complete public lesson page, with its page and byline checked.",
+              "he": "עמוד המוציא לאור בעברית מזהה את יחידת השיעור כסימנים ר\"מ-רמ\"א | תשמיש המיטה. היחידה שנבחרה היא עמוד השיעור הציבורי המלא; העמוד והייחוס נבדקו. מספר השיעור בעברית עשוי להיות שונה מזה שבדף האנגלי."
+            },
+            "evidence_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/simanim-240-241-marital-relations",
+            "state": "publisher_page_checked"
+          },
+          "source_url": "https://etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/simanim-240-241-marital-relations",
+          "status": "in_review",
+          "reason": {
+            "en": "The official series page lists Lesson 38 (18.12.2026) with the complete lesson page linked below. Its named byline and bilingual page were checked. Editorial review must decide whether it meets the substantial-work threshold before substantive audit; no audit result is implied.",
+            "he": "דף הסדרה הרשמי מקשר ליחידת השיעור המלאה (תאריך הדף באנגלית: 18.12.2026); נבדקו הכותרת והייחוס בדפים בשתי השפות. נדרשת בדיקה עריכתית כדי לקבוע אם הפריט עומד ברף של חיבור מהותי לפני ביקורת תוכן; אין כאן תוצאת ביקורת. מספרי השיעורים בשתי השפות אינם בהכרח זהים."
           }
         }
       ]

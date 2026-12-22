@@ -80,6 +80,37 @@ fn curated_source_config_is_versioned_and_covers_feeds_and_public_indexes() {
         hakirah.item_selector.as_deref(),
         Some("a[href*='Volume%2039.htm']")
     );
+    let chabad = config
+        .sources
+        .iter()
+        .find(|source| source.id == "chabad-halachah-for-life-archive")
+        .expect("the Chabad.org Halachah for Life archive should be listed for manual review");
+    assert_eq!(
+        chabad.kind,
+        halacha_source_discovery::SourceKind::ManualReview
+    );
+    assert_eq!(
+        chabad.url,
+        "https://www.chabad.org/library/article_cdo/aid/6016915/jewish/Halachah-for-Life.htm"
+    );
+    assert!(chabad.item_selector.is_none());
+    assert!(chabad.max_items.is_none());
+    assert!(
+        chabad
+            .eligibility_rule
+            .contains("No items are discovered automatically")
+    );
+    assert!(
+        chabad
+            .eligibility_rule
+            .contains("substantial source-based halakhic reasoning")
+    );
+    assert!(
+        chabad
+            .eligibility_rule
+            .contains("routine practical guidance")
+    );
+    assert!(chabad.scope.contains("HTTP 403"));
 }
 
 #[test]

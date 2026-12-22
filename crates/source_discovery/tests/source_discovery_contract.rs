@@ -2,19 +2,19 @@ use halacha_source_discovery::{SourceConfig, parse_config};
 
 fn rss_source_config(url: &str) -> String {
     format!(
-        "schema_version = 1\n\n[[sources]]\nid = \"fixture\"\nname = \"Fixture\"\nkind = \"rss\"\nurl = {url:?}\nlanguage = \"mixed\"\nscope = \"test fixture\"\neligibility_rule = \"review metadata\"\n"
+        "schema_version = 2\n\n[[sources]]\nid = \"fixture\"\nname = \"Fixture\"\nkind = \"rss\"\nurl = {url:?}\nlanguage = \"mixed\"\nscope = \"test fixture\"\neligibility_rule = \"review metadata\"\n"
     )
 }
 
 fn html_source_config(max_items: usize) -> String {
     format!(
-        "schema_version = 1\n\n[[sources]]\nid = \"fixture\"\nname = \"Fixture\"\nkind = \"html_index\"\nurl = \"https://journal.example.org/issues\"\nlanguage = \"mixed\"\nscope = \"test fixture\"\neligibility_rule = \"review metadata\"\nitem_selector = \"a.entry\"\nmax_items = {max_items}\n"
+        "schema_version = 2\n\n[[sources]]\nid = \"fixture\"\nname = \"Fixture\"\nkind = \"html_index\"\nurl = \"https://journal.example.org/issues\"\nlanguage = \"mixed\"\nscope = \"test fixture\"\neligibility_rule = \"review metadata\"\nitem_selector = \"a.entry\"\nmax_items = {max_items}\n"
     )
 }
 
 fn paginated_rss_source_config(url: &str, max_pages: usize) -> String {
     format!(
-        "schema_version = 1\n\n[[sources]]\nid = \"fixture\"\nname = \"Fixture\"\nkind = \"rss\"\nurl = {url:?}\nlanguage = \"mixed\"\nscope = \"test fixture\"\neligibility_rule = \"review metadata\"\npagination = {{ query_parameter = \"paged\", page_size = 10, max_pages = {max_pages} }}\n"
+        "schema_version = 2\n\n[[sources]]\nid = \"fixture\"\nname = \"Fixture\"\nkind = \"rss\"\nurl = {url:?}\nlanguage = \"mixed\"\nscope = \"test fixture\"\neligibility_rule = \"review metadata\"\npagination = {{ query_parameter = \"paged\", page_size = 10, max_pages = {max_pages} }}\n"
     )
 }
 

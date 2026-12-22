@@ -88,6 +88,12 @@ fn run_discovery(
                 halacha_source_discovery::SourceStatus::Empty => {
                     println!("{} responded but contained no entries", source.source_id)
                 }
+                halacha_source_discovery::SourceStatus::ManualReviewRequired { reason } => {
+                    println!(
+                        "{} is manual-review only; no automated request was made ({reason})",
+                        source.source_id
+                    )
+                }
                 halacha_source_discovery::SourceStatus::HttpError { status_code } => println!(
                     "{} failed with HTTP status {}",
                     source.source_id, status_code
@@ -110,7 +116,7 @@ fn run_discovery(
         Ok(())
     } else {
         Err((
-            "no candidates were returned, or one or more configured endpoint responses were inaccessible, truncated, or had skipped entries"
+            "no candidates were returned, or one or more automatically fetched endpoint responses were inaccessible, truncated, or had skipped entries; manual-review sources still require a person to check them"
                 .into(),
             1,
         ))

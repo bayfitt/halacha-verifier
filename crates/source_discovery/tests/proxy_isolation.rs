@@ -11,7 +11,7 @@ fn environment_proxy_cannot_intercept_discovery() {
     if std::env::var_os(CHILD_FLAG).is_some() {
         let config = parse_config(
             r#"
-schema_version = 1
+schema_version = 2
 
 [[sources]]
 id = "proxy-check"

@@ -1,8 +1,9 @@
-schema_version = 1
+schema_version = 2
 
 # Discovery records public metadata only. Each match needs human editorial review.
 # Follow page links for the published work; this scanner does not fetch full texts.
-# Every configured URL was read-only checked on 2026-12-21; runtime errors stay explicit.
+# Automated requests are metadata-only; runtime failures stay explicit. Sources
+# marked manual_review are recorded without a request and carry their access limit.
 
 [[sources]]
 id = "hamaayan-current-issue"
@@ -133,3 +134,17 @@ scope = "The official article index for Techumin volume 46 (5786) only; this doe
 eligibility_rule = "Treat each selected link as a metadata-only discovery candidate. On the original article page, verify the full human byline, publication date and complete work boundary, and confirm a substantial halachic argument or researched source essay. Record Zomet as publisher/institution, never as the human author. Exclude previews, notices and items without a verifiable complete original."
 item_selector = "a[href*='books.zomet.org.il']"
 fallback_charset = "utf-8"
+
+# The verifier's direct metadata request to this archive returned HTTP 403 on
+# 2026-12-22. Chabad.org's RSS directory limits feed use to personal,
+# non-commercial readers and asks application builders to contact them first.
+# Keep the source visible for manual review; do not retry, spoof or ingest RSS.
+[[sources]]
+id = "chabad-halachah-for-life-archive"
+name = "Chabad.org Halachah for Life archive"
+kind = "manual_review"
+url = "https://www.chabad.org/library/article_cdo/aid/6016915/jewish/Halachah-for-Life.htm"
+language = "en"
+scope = "Manual review only: the official Halachah for Life archive is one bounded series, not a complete census of Chabad.org publications; automated metadata fetch returned HTTP 403 on 2026-12-22"
+eligibility_rule = "No items are discovered automatically. Manually inspect the first-party archive and each new full work; verify its named human author, publication date, complete work boundary, and substantial source-based halakhic reasoning or researched analysis. The archive is a practical how-to series, so most entries may be excluded. Exclude routine practical guidance, short how-to pieces, unsourced Q&A, audio/video-only items, promotions, old items resurfaced in the archive, and works without a verifiable complete original. Do not use Chabad.org RSS without first contacting the publisher."
+publication_date_from_feed = false
