@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/bayfitt/halacha-verifier/blob/main/schema/source-candidate-extraction-v1.schema.json",
+  "title": "Unreviewed source-candidate extraction output v1",
+  "description": "A machine-proposed, nonpublishing candidate list. It cannot assert inventory completeness, source authenticity, translation correctness, or publication eligibility.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "request_sha256", "review_state", "coverage_status", "publication_eligible", "analyzer", "passages"],
+  "properties": {
+    "schema_version": {"const": "source-candidate-extraction/1"},
+    "request_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "review_state": {"const": "unreviewed_candidate_proposals"},
+    "coverage_status": {"const": "not_assessed"},
+    "publication_eligible": {"const": false},
+    "analyzer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "version", "model", "model_revision", "prompt_sha256", "runtime_sha256"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "version": {"type": "string", "minLength": 1},
+        "model": {"type": "string", "minLength": 1},
+        "model_revision": {"type": "string", "minLength": 1},
+        "prompt_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "runtime_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+      }
+    },
+    "passages": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["passage_id", "source_text_sha256", "status", "candidates", "abstention"],
+        "properties": {
+          "passage_id": {"type": "string", "pattern": "^[a-z][a-z0-9_-]{0,79}$"},
+          "source_text_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+          "status": {"enum": ["candidates_proposed", "abstained"]},
+          "candidates": {
+            "type": "array",
+            "items": {"$ref": "#/$defs/candidate"}
+          },
+          "abstention": {
+            "oneOf": [
+              {"type": "null"},
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["reason"],
+                "properties": {"reason": {"$ref": "#/$defs/localized"}}
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["en", "he"],
+      "properties": {
+        "en": {"type": "string", "minLength": 1},
+        "he": {"type": "string", "minLength": 1}
+      }
+    },
+    "candidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["candidate_id", "span", "proposed_proposition", "interpretation", "uncertainties"],
+      "properties": {
+        "candidate_id": {"type": "string", "pattern": "^[a-z][a-z0-9_-]{0,79}$"},
+        "span": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["start_char", "end_char", "quote", "quote_sha256"],
+          "properties": {
+            "start_char": {"type": "integer", "minimum": 0},
+            "end_char": {"type": "integer", "minimum": 1},
+            "quote": {"type": "string", "minLength": 1},
+            "quote_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+          }
+        },
+        "proposed_proposition": {"$ref": "#/$defs/localized"},
+        "interpretation": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["claim_kind", "source_layer", "argument_role", "attribution", "rationale"],
+          "properties": {
+            "claim_kind": {"enum": ["explicit_statement", "reported_view", "interpretation", "case_classification", "added_premise", "inference", "unclear"]},
+            "source_layer": {"enum": ["chazal", "geonim", "rishonim", "acharonim", "contemporary_author", "editorial", "unclear"]},
+            "argument_role": {"enum": ["premise", "conclusion", "bridge", "background", "not_assigned", "unclear"]},
+            "attribution": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["status", "label"],
+              "properties": {
+                "status": {"enum": ["explicit_in_span", "inferred", "not_stated", "unclear"]},
+                "label": {"type": ["string", "null"]}
+              }
+            },
+            "rationale": {"$ref": "#/$defs/localized"}
+          }
+        },
+        "uncertainties": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "explanation"],
+            "properties": {
+              "kind": {"enum": ["translation", "attribution", "scope", "textual_variant", "logical_role", "other"]},
+              "explanation": {"$ref": "#/$defs/localized"}
+            }
+          }
+        }
+      }
+    }
+  }
+}

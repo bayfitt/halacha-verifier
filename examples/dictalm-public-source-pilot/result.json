@@ -1,0 +1,61 @@
+{
+  "completed_at": "2026-12-22T21:35:44.703894+00:00",
+  "elapsed_seconds": 191.423,
+  "model_id": "dicta-il/DictaLM-3.0-24B-Thinking-W4A16",
+  "model_manifest": {
+    "model_id": "dicta-il/DictaLM-3.0-24B-Thinking-W4A16",
+    "revision": "d3a27a9344c4f2519fee18b0282f14333146036b",
+    "weights": [
+      {
+        "name": "model-00001-of-00003.safetensors",
+        "sha256": "ca04ee07020a269e75167ef18f4eba07d6c4472b1c7e3f48890565a067373bea",
+        "size_bytes": 4981180656
+      },
+      {
+        "name": "model-00002-of-00003.safetensors",
+        "sha256": "c7b64f97254a5d0709875f59adef00504b32ca667b2e8c49c910bdcce23fc5ed",
+        "size_bytes": 4985413200
+      },
+      {
+        "name": "model-00003-of-00003.safetensors",
+        "sha256": "d84fb9e63f0c0b38a5fb297402ead851a656a01cfcdb5fbab2fa504c1b626b77",
+        "size_bytes": 4180946336
+      }
+    ]
+  },
+  "model_manifest_sha256": "273b2c7ab00157fb59d9d3387afb550e85dc7e8e109a8d6ccd4d2b2871913d78",
+  "model_revision": "d3a27a9344c4f2519fee18b0282f14333146036b",
+  "pilot_schema_version": 1,
+  "prompt_sha256": "aaaa355e4930dffcbd29cb4eafd6e9566d658e7b9bb9f48c8699e065e50b701f",
+  "raw_response_sha256": "233dfb17b862af83541531152bfbd2260d1c19b2ae0a9adf194fa78a533e711e",
+  "result": {
+    "assessment": "supported",
+    "rationale": {
+      "en": "The passage explicitly says that the time for the evening Shema is from the moment the priests enter to eat their terumah, which matches the claim.",
+      "he": "הפסוק אומר במפורש שזמן קריאת שמע של ערבית הוא משעה שהכוהנים נכנסים לאכול בתרומתם, וזה תואם את הטענה."
+    },
+    "uncertainty": []
+  },
+  "runtime": {
+    "base_image": "nvidia/cuda:12.9.0-devel-ubuntu22.04",
+    "cuda_runtime": "13.0",
+    "enforce_eager": true,
+    "gpu": "NVIDIA A10",
+    "gpu_memory_bytes": 23707451392,
+    "gpu_memory_utilization": 0.88,
+    "huggingface_hub": "2.1.1",
+    "max_model_len": 8192,
+    "max_tokens": 768,
+    "python": "3.12.15",
+    "seed": 0,
+    "temperature": 0,
+    "top_p": 1,
+    "torch": "2.14.0+cu130",
+    "vllm": "0.35.0"
+  },
+  "runtime_sha256": "f6abec49c177277d01ea08930af5a7c978b085bc1d243306c30a023f2b52e32e",
+  "source_reference": "Berakhot 2a:8",
+  "source_url": "https://www.sefaria.org/Berakhot.2a.8",
+  "source_version_title": "William Davidson Edition - English; Hebrew/Aramaic text",
+  "status": "pilot_only_not_approved"
+}

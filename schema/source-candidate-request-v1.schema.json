@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/bayfitt/halacha-verifier/blob/main/schema/source-candidate-request-v1.schema.json",
+  "title": "Bounded source-candidate extraction request v1",
+  "description": "A request for unreviewed candidate extraction from explicitly supplied source passages. It makes no claim that the passages cover a complete work or contain every material claim.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "request_id", "source", "unit", "passages"],
+  "properties": {
+    "schema_version": {"const": "source-candidate-request/1"},
+    "request_id": {"type": "string", "pattern": "^[a-z][a-z0-9_-]{0,79}$"},
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["work_id", "work_title", "author_or_institution", "edition", "source_url", "source_text_policy"],
+      "properties": {
+        "work_id": {"type": "string", "minLength": 1},
+        "work_title": {"$ref": "#/$defs/localized"},
+        "author_or_institution": {"type": ["string", "null"]},
+        "edition": {"type": "string", "minLength": 1},
+        "source_url": {"type": "string", "format": "uri", "pattern": "^https://"},
+        "source_text_policy": {"enum": ["public_source", "permissioned_local", "private_local", "unknown"]}
+      }
+    },
+    "unit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["unit_id", "title", "kind", "boundary_note"],
+      "properties": {
+        "unit_id": {"type": "string", "minLength": 1},
+        "title": {"$ref": "#/$defs/localized"},
+        "kind": {"enum": ["source_passage", "complete_siman", "complete_teshuvah", "self_contained_chapter", "standalone_essay", "whole_work", "other"]},
+        "boundary_note": {"$ref": "#/$defs/localized"}
+      }
+    },
+    "passages": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["passage_id", "language", "locator", "text", "text_sha256"],
+        "properties": {
+          "passage_id": {"type": "string", "pattern": "^[a-z][a-z0-9_-]{0,79}$"},
+          "language": {"enum": ["hebrew", "aramaic", "hebrew_aramaic", "english", "other"]},
+          "locator": {"type": "string", "minLength": 1},
+          "text": {"type": "string", "minLength": 1},
+          "text_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["en", "he"],
+      "properties": {
+        "en": {"type": "string", "minLength": 1},
+        "he": {"type": "string", "minLength": 1}
+      }
+    }
+  }
+}

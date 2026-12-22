@@ -1,0 +1,36 @@
+{
+  "schema_version": "source-candidate-request/1",
+  "request_id": "berakhot-2a8-format-example",
+  "source": {
+    "work_id": "babylonian-talmud-berakhot",
+    "work_title": {
+      "en": "Babylonian Talmud, Berakhot",
+      "he": "תלמוד בבלי, ברכות"
+    },
+    "author_or_institution": null,
+    "edition": "William Davidson Edition - Hebrew/Aramaic text",
+    "source_url": "https://www.sefaria.org/Berakhot.2a.8",
+    "source_text_policy": "public_source"
+  },
+  "unit": {
+    "unit_id": "berakhot-2a8-passage",
+    "title": {
+      "en": "Berakhot 2a:8 passage",
+      "he": "קטע מברכות ב ע״א"
+    },
+    "kind": "source_passage",
+    "boundary_note": {
+      "en": "One supplied passage only; this is not a complete daf or work audit.",
+      "he": "קטע אחד שסופק בלבד; אין כאן ביקורת מלאה של דף או חיבור."
+    }
+  },
+  "passages": [
+    {
+      "passage_id": "berakhot-2a8-p1",
+      "language": "aramaic",
+      "locator": "Berakhot 2a:8, opening question",
+      "text": "וְהָכִי קָתָנֵי: זְמַן קְרִיאַת שְׁמַע דִּשְׁכִיבָה אֵימַת? — מִשָּׁעָה שֶׁהַכֹּהֲנִים נִכְנָסִין לֶאֱכֹל בִּתְרוּמָתָן.",
+      "text_sha256": "5c1133aa7d84425eb6f665f92d5cfcc9a7b8c46a8b6e1b09a6bc02f0169f7226"
+    }
+  ]
+}
