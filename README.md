@@ -16,6 +16,8 @@ This verifies relations among the propositions in the package. Each premise has 
 
 Every material claim in a published item must have a checked formal result. Every premise/source pair and every formula atom must also have a pinned automated mapping assessment and bilingual reason. Missing, unsupported, conflicting or ambiguous mappings block publication. The package checker recomputes the analysis input and output hashes, but does not authenticate the analyzer or prove the reading is correct. See the [verification model](docs/verification-model.md) for the exact meanings of the formal results and the [release review](docs/release-review.md) for the publication gates.
 
+There is not yet a production Hebrew/Aramaic semantic analyzer. Candidate model evidence, the host-versus-Modal boundary, and the required benchmark before integration are documented in the [semantic analyzer evaluation](docs/semantic-analyzer-evaluation.md).
+
 Audit package schema version 4 records each covered unit separately and carries the full work-unit map with queued, in-review, audited and excluded states. An editor attests that the material-claim inventory is complete and separately cites the public contents or original source used to build the work-unit map. The checker requires both declarations and checks their source references; it cannot prove either inventory is complete or that unit statuses are accurate. A complete siman, teshuvah or self-contained chapter can therefore be identified without implying that the rest of its book was also audited.
 
 ## Install and replay
