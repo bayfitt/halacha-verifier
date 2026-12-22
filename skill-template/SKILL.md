@@ -50,6 +50,7 @@ Use this workflow when preparing, reviewing or reproducing a formal audit of a h
 ## Source-discovery coverage
 
 - The weekly discovery job scans only the endpoints in `config/sources.toml`; it is a curated watchlist, not a complete census of published halachic work. Candidates are metadata only until an editor confirms the original and the complete unit boundary.
+- When an HTML index is known to list its newest issue last, `select_last_items` can keep the final matching links within `max_items`. It selects by page order; it does not establish recency. Record the primary-page evidence and check the issue number/date before queueing it. Recheck the ordering after the publisher changes its index.
 - A source-discovery run is incomplete when an endpoint fails or parses incorrectly, a configured cap skips older entries, a selector returns no item, or any selected feed/index entry lacks a title or public HTTPS link—even if other entries from that endpoint were usable. Keep endpoint status and skipped counts in the report; do not publish “all new work found” from this scan.
 - The queue inventory is a curated editorial list and can still miss source items. Keep the contents-page link and scope basis with each inventory. CI checks the versioned queue data, audit references and packages together; the static browser still does not replay mathematical proofs.
 
