@@ -10,9 +10,14 @@ from urllib.parse import parse_qs, urlparse
 
 ROOT = Path(__file__).resolve().parents[1]
 QUEUE_DIR = ROOT / "queue"
-STATUSES = {"queued", "in_review", "excluded"}
+STATUSES = {"queued", "in_review", "audited", "excluded"}
+UNIT_KINDS = {
+    "biographical_essay", "complete_siman", "complete_teshuvah", "correction", "editorial",
+    "editorial_notices", "eulogy", "historical_essay", "research_essay", "response",
+    "self_contained_chapter", "standalone_essay", "textual_study", "whole_work",
+}
 ID_PATTERN = re.compile(r"^[a-z][a-z0-9_-]{0,79}$")
-UNIT_ID_PATTERN = re.compile(r"^(?:[a-z][a-z0-9_-]{0,79}|[0-9]+)$")
+UNIT_ID_PATTERN = ID_PATTERN
 
 
 def require(condition: bool, message: str) -> None:
@@ -49,6 +54,13 @@ def check_file(path: Path) -> tuple[int, int]:
         unit_ids.add(unit_id)
         units_by_id[unit_id] = unit
         require(unit.get("status") in STATUSES, f"{path.name}: invalid status for unit {unit_id}")
+        require(isinstance(unit.get("kind"), str) and unit["kind"] in UNIT_KINDS,
+                f"{path.name}: invalid work-unit kind for unit {unit_id}")
+        audit_id = unit.get("audit_id")
+        if unit["status"] == "audited":
+            require(bool(ID_PATTERN.fullmatch(str(audit_id or ""))), f"{path.name}: audited unit {unit_id} needs an audit id")
+        else:
+            require(audit_id is None, f"{path.name}: non-audited unit {unit_id} must not claim an audit id")
         title = unit.get("title", {})
         require(all(isinstance(title.get(lang), str) and title[lang].strip() for lang in ("en", "he")),
                 f"{path.name}: unit {unit_id} needs English and Hebrew titles")
@@ -56,14 +68,17 @@ def check_file(path: Path) -> tuple[int, int]:
         require(source_url.startswith("https://"), f"{path.name}: unit {unit_id} source URL must use HTTPS")
         query_id = parse_qs(urlparse(source_url).query).get("id", [None])[0]
         source_id = str(unit.get("source_id", unit_id))
-        require(source_id.isdigit() and query_id == source_id, f"{path.name}: unit {unit_id} does not match its publisher URL")
+        require(bool(re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,79}", source_id)),
+                f"{path.name}: unit {unit_id} has an invalid stable source id")
+        if query_id is not None or source_id.isdigit():
+            require(query_id == source_id, f"{path.name}: unit {unit_id} does not match its publisher URL")
         parent_id = unit.get("parent_id")
         require(parent_id is None or (isinstance(parent_id, str) and UNIT_ID_PATTERN.fullmatch(parent_id)),
                 f"{path.name}: unit {unit_id} has an invalid parent id")
         require(localized(unit.get("reason")), f"{path.name}: unit {unit_id} needs English and Hebrew scope reasons")
-        if unit["status"] == "queued":
+        if unit["status"] in {"queued", "audited"}:
             authors = unit.get("authors", [])
-            require(bool(unit.get("author") or authors), f"{path.name}: queued unit {unit_id} has no named author")
+            require(bool(unit.get("author") or authors), f"{path.name}: {unit['status']} unit {unit_id} has no named author")
 
     for unit in units:
         parent_id = unit.get("parent_id")
@@ -75,6 +90,11 @@ def check_file(path: Path) -> tuple[int, int]:
             parent_source_id = str(parent.get("source_id", parent["id"]))
             require(child_source_id == parent_source_id,
                     f"{path.name}: split unit {unit['id']} must share its parent publisher source ID")
+
+    if len({unit.get("audit_id") for unit in units if unit.get("audit_id")}) != sum(
+        unit.get("audit_id") is not None for unit in units
+    ):
+        raise ValueError(f"{path.name}: one audit id cannot publish multiple queue units")
 
     false_positives = data.get("scan_false_positives", [])
     for item in false_positives:

@@ -105,7 +105,33 @@ def build_request(audit: dict[str, Any], claims: list[dict[str, Any]]) -> list[d
     return rows
 
 
-def validate_adapter_result(result: Any, request_rows: list[dict[str, Any]]) -> tuple[dict[str, Any], dict[tuple[str, str, str, str], dict[str, Any]]]:
+def build_formalization_request(claims: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    rows = []
+    for claim in sorted(claims, key=lambda row: row["id"]):
+        proposition = claim.get("proposition")
+        conclusion = claim.get("conclusion")
+        if not isinstance(proposition, dict) or any(
+            not isinstance(proposition.get(lang), str) or not proposition[lang].strip()
+            for lang in ("en", "he")
+        ) or not isinstance(conclusion, dict):
+            raise ValueError(f"claim {claim['id']} needs bilingual prose and a conclusion formula")
+        rows.append({
+            "claim_id": claim["id"],
+            "proposition": proposition,
+            "conclusion": conclusion,
+        })
+    return rows
+
+
+def validate_adapter_result(
+    result: Any,
+    request_rows: list[dict[str, Any]],
+    formalization_rows: list[dict[str, Any]],
+) -> tuple[
+    dict[str, Any],
+    dict[tuple[str, str, str, str], dict[str, Any]],
+    dict[str, dict[str, Any]],
+]:
     if not isinstance(result, dict):
         raise ValueError("source analyzer output must be a JSON object")
     for field in ("engine_id", "engine_version", "model_id"):
@@ -156,6 +182,31 @@ def validate_adapter_result(result: Any, request_rows: list[dict[str, Any]]) -> 
         }
     if observed.keys() != expected:
         raise ValueError("source analyzer did not return exactly one result for every source passage")
+    raw_formalizations = result.get("formalizations")
+    if not isinstance(raw_formalizations, list):
+        raise ValueError("source analyzer output needs a formalizations array")
+    expected_formalizations = {row["claim_id"] for row in formalization_rows}
+    observed_formalizations: dict[str, dict[str, Any]] = {}
+    for row in raw_formalizations:
+        if not isinstance(row, dict):
+            raise ValueError("source analyzer returned a non-object proposition mapping")
+        claim_id = row.get("claim_id")
+        if claim_id not in expected_formalizations or claim_id in observed_formalizations:
+            raise ValueError("source analyzer returned an unknown or duplicate proposition mapping")
+        assessment = row.get("assessment")
+        if assessment not in ASSESSMENTS:
+            raise ValueError("source analyzer returned an unknown proposition-mapping assessment")
+        rationale = localized(row.get("rationale"), "proposition-mapping rationale")
+        uncertainty = row.get("uncertainty")
+        if not isinstance(uncertainty, list):
+            raise ValueError("source analyzer proposition-mapping uncertainty must be an array")
+        observed_formalizations[claim_id] = {
+            "assessment": assessment,
+            "rationale": rationale,
+            "uncertainty": [localized(item, "proposition-mapping uncertainty") for item in uncertainty],
+        }
+    if observed_formalizations.keys() != expected_formalizations:
+        raise ValueError("source analyzer did not return exactly one proposition mapping for every claim")
     metadata = {
         "engine_id": result["engine_id"],
         "engine_version": result["engine_version"],
@@ -167,7 +218,7 @@ def validate_adapter_result(result: Any, request_rows: list[dict[str, Any]]) -> 
         "seed": seed,
         "completed_at": completed_at,
     }
-    return metadata, observed
+    return metadata, observed, observed_formalizations
 
 
 def analysis_output_rows(claims: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -187,6 +238,18 @@ def analysis_output_rows(claims: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return rows
 
 
+def formalization_output_rows(claims: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [
+        {
+            "claim_id": claim["id"],
+            "assessment": claim["proposition_formalization"]["assessment"],
+            "rationale": claim["proposition_formalization"]["rationale"],
+            "uncertainty": claim["proposition_formalization"]["uncertainty"],
+        }
+        for claim in sorted(claims, key=lambda row: row["id"])
+    ]
+
+
 def atomic_write(path: Path, value: dict[str, Any]) -> None:
     encoded = (json.dumps(value, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
     with tempfile.NamedTemporaryFile(prefix=f".{path.name}.", dir=path.parent, delete=False) as handle:
@@ -200,14 +263,17 @@ def atomic_write(path: Path, value: dict[str, Any]) -> None:
 def run(directory: Path, adapter: Path, adapter_digest_file: Path, adapter_args: list[str], timeout: int) -> None:
     audit_path = directory / "audit.json"
     audit = read_json(audit_path)
+    if audit.get("material_claim_inventory_complete") is not True:
+        raise ValueError("editor must attest that the material-claim inventory is complete before source analysis")
     claims: list[dict[str, Any]] = []
     for finding in audit.get("findings", []):
         claim_path = directory / "claims" / f"{finding['id']}.json"
         claims.append(read_json(claim_path))
     rows = build_request(audit, claims)
+    formalization_rows = build_formalization_request(claims)
     if not rows:
         raise ValueError("audit has no premise/source pairs to analyze")
-    request = {"schema_version": 1, "mappings": rows}
+    request = {"schema_version": 2, "mappings": rows, "formalizations": formalization_rows}
     request_bytes = (json.dumps(request, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n").encode("utf-8")
     completed = subprocess.run(
         [str(adapter), *adapter_args],
@@ -225,7 +291,7 @@ def run(directory: Path, adapter: Path, adapter_digest_file: Path, adapter_args:
         result = json.loads(completed.stdout)
     except (json.JSONDecodeError, UnicodeDecodeError) as error:
         raise ValueError("source analyzer did not return valid JSON") from error
-    metadata, outputs = validate_adapter_result(result, rows)
+    metadata, outputs, formalizations = validate_adapter_result(result, rows, formalization_rows)
 
     by_identity: dict[tuple[str, str], dict[str, Any]] = {}
     for claim in claims:
@@ -236,15 +302,21 @@ def run(directory: Path, adapter: Path, adapter_digest_file: Path, adapter_args:
         premise = by_identity[(row["claim_id"], row["premise_id"])]
         mapping = next(m for m in premise["source_mappings"] if m["source_id"] == row["source_id"] and m["locator"] == row["locator"])
         mapping.update(outputs[identity])
+    for claim in claims:
+        claim["proposition_formalization"] = formalizations[claim["id"]]
     metadata.update({
         "adapter_sha256": digest_bytes(adapter_digest_file.read_bytes()),
         "input_sha256": canonical_digest(request),
-        "output_sha256": canonical_digest({"schema_version": 1, "mappings": analysis_output_rows(claims)}),
+        "output_sha256": canonical_digest({
+            "schema_version": 2,
+            "mappings": analysis_output_rows(claims),
+            "formalizations": formalization_output_rows(claims),
+        }),
     })
-    audit["schema_version"] = 3
+    audit["schema_version"] = 4
     audit["source_analysis"] = metadata
     for finding, claim in zip(audit["findings"], claims, strict=True):
-        claim["schema_version"] = 3
+        claim["schema_version"] = 5
         atomic_write(directory / "claims" / f"{finding['id']}.json", claim)
     atomic_write(audit_path, audit)
 

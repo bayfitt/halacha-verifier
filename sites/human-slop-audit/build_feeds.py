@@ -9,6 +9,7 @@ import os
 import re
 import stat
 import subprocess
+import tempfile
 import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
@@ -44,6 +45,7 @@ AUDIT_ID = re.compile(r"^[a-z][a-z0-9_-]{0,79}$")
 CLAIM_ID = re.compile(r"^[a-z][a-z0-9_-]{0,79}$")
 LINK_ID = re.compile(r"^[a-z][a-z0-9_-]{0,79}$")
 SHA256 = re.compile(r"^[a-f0-9]{64}$")
+CVC5_BINARY_SHA256 = "f8ddc08a292b0d21ff0ec68371c742c14abe09df3a118ba913ec7e47459b602c"
 SOURCE_NOTICE = {
     "en": "Quotations come from my personal database. Sefaria links are provided for reference. I cannot guarantee that every letter matches.",
     "he": "הציטוטים לקוחים ממסד הנתונים האישי שלי. קישורים לספריא מובאים לעיון. איני יכול להבטיח התאמה של כל אות ואות.",
@@ -115,6 +117,11 @@ def validate_coverage(coverage: object, audit_id: str, source_ids: set[str]) -> 
     current_id = coverage.get("current_unit_id")
     if not isinstance(current_id, str) or not AUDIT_ID.fullmatch(current_id):
         raise ValueError(f"{audit_id}: invalid current coverage unit ID")
+    queue_ref = coverage.get("queue_ref")
+    if not isinstance(queue_ref, dict) or set(queue_ref) != {"inventory_id", "unit_id"}:
+        raise ValueError(f"{audit_id}: public audit needs a queue inventory reference")
+    if not all(isinstance(queue_ref.get(field), str) and AUDIT_ID.fullmatch(queue_ref[field]) for field in ("inventory_id", "unit_id")) or queue_ref["unit_id"] != current_id:
+        raise ValueError(f"{audit_id}: queue reference must identify the current coverage unit")
     units = coverage.get("units")
     if not isinstance(units, list) or not units or len(units) > 10000:
         raise ValueError(f"{audit_id}: coverage must list 1 to 10000 work units")
@@ -169,10 +176,17 @@ def validate_claim_document(raw: bytes, finding: dict, known_source_ids: set[str
         claim = json.loads(raw)
     except (json.JSONDecodeError, UnicodeDecodeError) as error:
         raise ValueError(f"claim {finding['id']} JSON is invalid") from error
-    if not isinstance(claim, dict) or claim.get("schema_version") != 3 or not isinstance(claim.get("id"), str) or not LINK_ID.fullmatch(claim["id"]) or claim.get("finding_id") != finding["id"]:
+    if not isinstance(claim, dict) or claim.get("schema_version") != 5 or not isinstance(claim.get("id"), str) or not LINK_ID.fullmatch(claim["id"]) or claim.get("finding_id") != finding["id"]:
         raise ValueError(f"claim {finding['id']} JSON has an incompatible identity or schema")
     if not isinstance(claim.get("proposition"), dict) or any(not isinstance(claim["proposition"].get(lang), str) or not claim["proposition"][lang].strip() for lang in ("en", "he")):
         raise ValueError(f"claim {finding['id']} needs a bilingual proposition")
+    formalization = claim.get("proposition_formalization")
+    if (not isinstance(formalization, dict)
+            or formalization.get("assessment") != "supported"
+            or formalization.get("uncertainty") != []
+            or not isinstance(formalization.get("rationale"), dict)
+            or any(not isinstance(formalization["rationale"].get(lang), str) or not formalization["rationale"][lang].strip() for lang in ("en", "he"))):
+        raise ValueError(f"claim {finding['id']} needs a supported, explained proposition-to-formula mapping with no uncertainty")
     if not isinstance(claim.get("conclusion"), dict) or not isinstance(claim.get("premises"), list) or not claim["premises"]:
         raise ValueError(f"claim {finding['id']} is missing its formal formulas")
     premise_ids: set[str] = set()
@@ -261,9 +275,11 @@ def validate_audit_document(raw: bytes, item: dict, lang: str) -> dict:
         audit = json.loads(raw)
     except (json.JSONDecodeError, UnicodeDecodeError) as error:
         raise ValueError("audit.json is invalid") from error
-    if not isinstance(audit, dict) or audit.get("schema_version") != 3 or audit.get("id") != item["id"]:
+    if not isinstance(audit, dict) or audit.get("schema_version") != 4 or audit.get("id") != item["id"]:
         raise ValueError("audit.json has an incompatible identity or schema")
-    for field in ("published_at", "author", "work", "topics", "coverage", "source_analysis", "source_notice"):
+    if audit.get("material_claim_inventory_complete") is not True:
+        raise ValueError("audit.json does not contain an explicit complete material-claim inventory attestation")
+    for field in ("published_at", "author", "work", "material_claim_inventory_complete", "topics", "coverage", "source_analysis", "source_notice"):
         if audit.get(field) != item.get(field):
             raise ValueError(f"audit.json {field} differs from the published record")
     for field in ("title", "summary"):
@@ -298,7 +314,20 @@ def source_analysis_digests(audit: dict, claims: list[dict]) -> tuple[str, str]:
     sources = {source["id"]: source for source in audit["sources"]}
     input_rows = []
     output_rows = []
+    formalization_inputs = []
+    formalization_outputs = []
     for claim in sorted(claims, key=lambda row: row["id"]):
+        formalization_inputs.append({
+            "claim_id": claim["id"],
+            "proposition": claim["proposition"],
+            "conclusion": claim["conclusion"],
+        })
+        formalization_outputs.append({
+            "claim_id": claim["id"],
+            "assessment": claim["proposition_formalization"]["assessment"],
+            "rationale": claim["proposition_formalization"]["rationale"],
+            "uncertainty": claim["proposition_formalization"]["uncertainty"],
+        })
         for premise in sorted(claim["premises"], key=lambda row: row["id"]):
             for mapping in sorted(premise["source_mappings"], key=lambda row: (row["source_id"], row["locator"])):
                 input_rows.append({
@@ -317,8 +346,8 @@ def source_analysis_digests(audit: dict, claims: list[dict]) -> tuple[str, str]:
                     "uncertainty": mapping["uncertainty"],
                 })
     return (
-        canonical_digest({"schema_version": 1, "mappings": input_rows}),
-        canonical_digest({"schema_version": 1, "mappings": output_rows}),
+        canonical_digest({"schema_version": 2, "mappings": input_rows, "formalizations": formalization_inputs}),
+        canonical_digest({"schema_version": 2, "mappings": output_rows, "formalizations": formalization_outputs}),
     )
 
 
@@ -328,6 +357,8 @@ def run_formal_verifier(
     item: dict,
     claims: list[dict],
     report_cache: dict[tuple[str, str], dict] | None = None,
+    expected_mm0_checks: int = 0,
+    expected_mm0_paths: set[str] | None = None,
 ) -> dict:
     verifier = os.environ.get("HALACHA_VERIFIER", "halacha-verifier")
     cache_key = (verifier, expected_archive_sha256)
@@ -363,15 +394,22 @@ def run_formal_verifier(
     )
     if (
         type(report.get("schema_version")) is not int
-        or report["schema_version"] != 3
+        or report["schema_version"] != 4
         or report.get("audit_sha256") != expected_archive_sha256
     ):
-        raise ValueError("formal proof report does not identify this exact schema-3 archive")
+        raise ValueError("formal proof report does not identify this exact schema-4 archive")
+    if report.get("material_claim_inventory_complete") is not True:
+        raise ValueError("formal proof report does not confirm the editor's complete claim-inventory attestation")
     if (
         type(report.get("claims_checked")) is not int
         or report["claims_checked"] != len(item["findings"])
     ):
         raise ValueError("formal proof report does not cover every published claim")
+    if (
+        type(report.get("proposition_formalizations_checked")) is not int
+        or report["proposition_formalizations_checked"] != len(claims)
+    ):
+        raise ValueError("formal proof report does not cover every proposition-to-formula mapping")
     if (
         type(report.get("source_mappings_checked")) is not int
         or report["source_mappings_checked"] != expected_mappings
@@ -384,6 +422,15 @@ def run_formal_verifier(
         or report["solver_checks"] < expected_links
     ):
         raise ValueError("formal proof report does not cover every argument-chain link")
+    if type(report.get("mm0_checks")) is not int or report["mm0_checks"] != expected_mm0_checks:
+        raise ValueError("formal proof report does not cover the exact MM0 attachment inventory")
+    validate_mm0_check_results(
+        report,
+        archive_path,
+        claims,
+        expected_mm0_paths or set(),
+        expected_mm0_checks,
+    )
     if report.get("sandboxed") is not True:
         raise ValueError("formal proof checks did not all run in the required sandbox")
     versions = report.get("tool_versions")
@@ -392,6 +439,22 @@ def run_formal_verifier(
         for name in ("lean", "lake", "cvc5", "bubblewrap")
     ):
         raise ValueError("formal proof report is missing pinned checker versions")
+    if versions.get("cvc5_binary_sha256") != CVC5_BINARY_SHA256:
+        raise ValueError("formal proof report does not identify the pinned cvc5 binary")
+    if expected_mm0_checks and (
+        versions.get("mm0_upstream_commit") != "d2ba6e7d019bdd6134dd89b477becb7fc6e71e43"
+        or any(
+            not isinstance(versions.get(name), str)
+            or not SHA256.fullmatch(versions[name])
+            for name in (
+                "mm0_rs_binary_sha256",
+                "mm0_c_binary_sha256",
+                "mm0_provenance_sha256",
+                "mm0_cargo_lock_sha256",
+            )
+        )
+    ):
+        raise ValueError("formal proof report is missing pinned MM0 kernel provenance")
     expected_findings = {
         finding["id"]: finding["status"] for finding in item["findings"]
     }
@@ -413,6 +476,81 @@ def run_formal_verifier(
     return report
 
 
+def validate_mm0_check_results(
+    report: dict,
+    archive_path: Path,
+    claims: list[dict],
+    expected_paths: set[str],
+    expected_count: int,
+) -> None:
+    mm0_paths = {name for name in expected_paths if name.endswith(".mm0")}
+    if len(mm0_paths) != expected_count or expected_paths != mm0_paths | {name[:-4] + ".mm1" for name in mm0_paths}:
+        raise ValueError("proof archive contains an inconsistent MM0 attachment inventory")
+    expected_pairs: dict[tuple[str, str], tuple[str, str, str]] = {}
+    claims_by_id = {claim["id"]: claim for claim in claims}
+    for mm0_path in mm0_paths:
+        parts = mm0_path.split("/")
+        if len(parts) != 3 or parts[0] != "mm0":
+            raise ValueError("proof archive contains an invalid MM0 attachment path")
+        claim_id = parts[1]
+        link_id = parts[2][:-4]
+        claim = claims_by_id.get(claim_id)
+        if claim is None or link_id not in {link.get("id") for link in claim.get("argument_chain", [])}:
+            raise ValueError("MM0 attachment path does not match a packaged claim link")
+        pair = (claim_id, link_id)
+        if pair in expected_pairs:
+            raise ValueError("proof archive repeats an MM0 claim/link attachment")
+        expected_pairs[pair] = (
+            f"claims/{claim['finding_id']}.json",
+            mm0_path,
+            mm0_path[:-4] + ".mm1",
+        )
+    check_results = report.get("check_results", [])
+    if not isinstance(check_results, list) or any(not isinstance(result, dict) for result in check_results):
+        raise ValueError("formal proof report contains invalid check results")
+    mm0_results = [
+        result for result in check_results
+        if result.get("checker") == "mm0-c-pinned-kernel-sandboxed"
+    ]
+    if len(mm0_results) != expected_count:
+        raise ValueError("formal proof report has the wrong number of MM0 kernel result rows")
+    if expected_count == 0:
+        return
+    observed_pairs: set[tuple[str, str]] = set()
+    with zipfile.ZipFile(archive_path) as archive:
+        for result in mm0_results:
+            pair = (result.get("claim_id"), result.get("step_id"))
+            if pair not in expected_pairs or pair in observed_pairs:
+                raise ValueError("formal proof report MM0 rows do not match exact claim/link pairs")
+            observed_pairs.add(pair)
+            claim_path, mm0_path, mm1_path = expected_pairs[pair]
+            inputs = result.get("inputs")
+            required_inputs = {
+                claim_path,
+                mm0_path,
+                mm1_path,
+                "ordered_link_binding_sha256",
+                "mm0_upstream_commit",
+                "generated/mmb_sha256",
+            }
+            if not isinstance(inputs, dict) or set(inputs) != required_inputs:
+                raise ValueError("formal proof report MM0 row is missing exact source bindings")
+            if (
+                inputs[claim_path] != hashlib.sha256(archive.read(claim_path)).hexdigest()
+                or inputs[mm0_path] != hashlib.sha256(archive.read(mm0_path)).hexdigest()
+                or inputs[mm1_path] != hashlib.sha256(archive.read(mm1_path)).hexdigest()
+                or inputs["mm0_upstream_commit"] != "d2ba6e7d019bdd6134dd89b477becb7fc6e71e43"
+                or not SHA256.fullmatch(str(inputs["ordered_link_binding_sha256"]))
+                or not SHA256.fullmatch(str(inputs["generated/mmb_sha256"]))
+                or not SHA256.fullmatch(str(result.get("output_sha256", "")))
+                or result.get("result") != "accepted"
+                or result.get("sandboxed") is not True
+            ):
+                raise ValueError("formal proof report MM0 row is not bound to the checked attachment pair")
+    if observed_pairs != set(expected_pairs):
+        raise ValueError("formal proof report is missing a checked MM0 claim/link pair")
+
+
 def verify_package(
     package: dict,
     item: dict,
@@ -429,7 +567,10 @@ def verify_package(
     if parsed.netloc != origin.netloc or not parsed.path.startswith("/packages/") or not parsed.path.lower().endswith(".zip") or parsed.query or parsed.fragment:
         raise ValueError("proof packages must be ZIP files hosted under this site's /packages/ path")
     site_root = dist.resolve()
-    archive_path = (site_root / unquote(parsed.path).lstrip("/")).resolve(strict=True)
+    requested_archive_path = site_root / unquote(parsed.path).lstrip("/")
+    if requested_archive_path.is_symlink():
+        raise ValueError("proof package must not be a symbolic link")
+    archive_path = requested_archive_path.resolve(strict=True)
     try:
         relative_path = archive_path.relative_to(site_root)
     except ValueError as error:
@@ -438,14 +579,21 @@ def verify_package(
         raise ValueError("proof package path must remain under /packages/")
     if not archive_path.is_file():
         raise ValueError("proof package is not a regular file")
-    digest = hashlib.sha256()
-    with archive_path.open("rb") as content:
-        for chunk in iter(lambda: content.read(1024 * 1024), b""):
-            digest.update(chunk)
-    if archive_path.stat().st_size != package["size_bytes"] or digest.hexdigest() != package.get("sha256"):
+    archive_bytes = archive_path.read_bytes()
+    archive_digest = hashlib.sha256(archive_bytes).hexdigest()
+    if len(archive_bytes) != package["size_bytes"] or archive_digest != package.get("sha256"):
         raise ValueError("proof package size or SHA-256 does not match the archive")
+    snapshot_fd, snapshot_name = tempfile.mkstemp(
+        prefix=".hsa-verified-", suffix=".snapshot", dir=archive_path.parent
+    )
+    snapshot_path = Path(snapshot_name)
+    original_mode = stat.S_IMODE(archive_path.stat().st_mode)
+    with os.fdopen(snapshot_fd, "wb") as snapshot:
+        snapshot.write(archive_bytes)
+        snapshot.flush()
+        os.fsync(snapshot.fileno())
     try:
-        with zipfile.ZipFile(archive_path) as archive:
+        with zipfile.ZipFile(snapshot_path) as archive:
             if len(archive.infolist()) > 4096:
                 raise ValueError("proof package has too many archive entries")
             names: set[str] = set()
@@ -463,7 +611,15 @@ def verify_package(
                 if stat.S_ISLNK(member.external_attr >> 16):
                     raise ValueError("proof package contains a symbolic link")
                 if member.is_dir():
-                    if raw_name != "claims/":
+                    allowed_claims = raw_name == "claims/"
+                    allowed_mm0_root = raw_name == "mm0/"
+                    allowed_mm0_claim = (
+                        raw_name.startswith("mm0/")
+                        and raw_name.endswith("/")
+                        and len(raw_name.rstrip("/").split("/")) == 2
+                        and AUDIT_ID.fullmatch(raw_name.rstrip("/").split("/")[1])
+                    )
+                    if not (allowed_claims or allowed_mm0_root or allowed_mm0_claim):
                         raise ValueError("proof package contains an unapproved directory")
                     continue
                 regular_names.add(raw_name)
@@ -476,7 +632,22 @@ def verify_package(
                 for path in (f"claims/{finding['id']}.json", f"claims/{finding['id']}.lean")
             }
             required_names = {"audit.json", "integrity.json"} | expected_claim_files
-            allowed_names = required_names | {"README.md"}
+            mm0_names = {name for name in regular_names if name.startswith("mm0/")}
+            for name in mm0_names:
+                parts = name.split("/")
+                if (
+                    len(parts) != 3
+                    or parts[0] != "mm0"
+                    or not AUDIT_ID.fullmatch(parts[1])
+                    or not (parts[2].endswith(".mm0") or parts[2].endswith(".mm1"))
+                    or not AUDIT_ID.fullmatch(parts[2].rsplit(".", 1)[0])
+                ):
+                    raise ValueError("proof package contains an invalid MM0 attachment path")
+            mm0_specs = {name for name in mm0_names if name.endswith(".mm0")}
+            mm1_specs = {name[:-4] + ".mm1" for name in mm0_specs}
+            if mm0_names != mm0_specs | mm1_specs:
+                raise ValueError("proof package MM0 attachment pairs are incomplete")
+            allowed_names = required_names | {"README.md"} | mm0_names
             missing_names = sorted(required_names - regular_names)
             if missing_names:
                 raise ValueError(f"proof package is missing {', '.join(missing_names)}")
@@ -490,7 +661,7 @@ def verify_package(
                 integrity = json.loads(archive.read("integrity.json"))
             except (json.JSONDecodeError, UnicodeDecodeError) as error:
                 raise ValueError("proof package integrity.json is invalid") from error
-            if not isinstance(integrity, dict) or integrity.get("schema_version") != 3 or integrity.get("algorithm") != "sha256" or not isinstance(integrity.get("files"), dict):
+            if not isinstance(integrity, dict) or integrity.get("schema_version") != 4 or integrity.get("algorithm") != "sha256" or not isinstance(integrity.get("files"), dict):
                 raise ValueError("proof package integrity manifest has an incompatible schema")
             integrity_files = integrity["files"]
             if set(integrity_files) != regular_names - {"integrity.json"}:
@@ -520,14 +691,23 @@ def verify_package(
             if output_digest != analysis.get("output_sha256"):
                 raise ValueError("source-analysis output digest does not match packaged assessments and reasons")
             report = run_formal_verifier(
-                archive_path,
+                snapshot_path,
                 package["sha256"],
                 item,
                 package_claims,
-                report_cache,
+                report_cache=report_cache,
+                expected_mm0_checks=len(mm0_specs),
+                expected_mm0_paths=mm0_names,
             )
+        os.chmod(snapshot_path, original_mode)
+        os.replace(snapshot_path, archive_path)
     except zipfile.BadZipFile as error:
         raise ValueError("proof package is not a valid ZIP archive") from error
+    finally:
+        try:
+            snapshot_path.unlink()
+        except FileNotFoundError:
+            pass
     return href, report
 
 
@@ -566,6 +746,8 @@ def read_dataset(
         for field in ("title", "author", "work", "summary"):
             if not isinstance(item.get(field), str) or not item[field].strip():
                 raise ValueError(f"{item['id']}: missing {field}")
+        if item.get("material_claim_inventory_complete") is not True:
+            raise ValueError(f"{item['id']}: material-claim inventory needs an explicit editor attestation")
         if not isinstance(item.get("topics"), list) or not all(isinstance(t, str) and t.strip() for t in item["topics"]):
             raise ValueError(f"{item['id']}: invalid topics")
         notice = item.get("source_notice")
@@ -628,7 +810,7 @@ def parity(english: dict, hebrew: dict) -> None:
         raise ValueError("English and Hebrew feeds contain different audits")
     for audit_id, item in en.items():
         other = he[audit_id]
-        for field in ("published_at", "package", "source_notice", "coverage", "source_analysis"):
+        for field in ("published_at", "package", "source_notice", "coverage", "source_analysis", "material_claim_inventory_complete"):
             if item.get(field) != other.get(field):
                 raise ValueError(f"{audit_id}: {field} differs across languages")
         en_findings = [(f["id"], f["status"], f["claim_type"], f.get("first_issue_link_id"), f.get("first_issue_summary")) for f in item["findings"]]
@@ -639,6 +821,55 @@ def parity(english: dict, hebrew: dict) -> None:
         he_sources = [(s["id"], s["title"], s["url"], s.get("reference"), s.get("author")) for s in other["sources"]]
         if en_sources != he_sources:
             raise ValueError(f"{audit_id}: source links differ across languages")
+
+
+def validate_queue_reconciliation(english: dict, queue_data: object) -> None:
+    if not isinstance(queue_data, dict) or queue_data.get("schema_version") != 1 or not isinstance(queue_data.get("issues"), list):
+        raise ValueError("review queue data has an incompatible schema")
+    queue_units: dict[tuple[str, str], dict] = {}
+    issue_ids: set[str] = set()
+    for issue in queue_data["issues"]:
+        if not isinstance(issue, dict) or not isinstance(issue.get("id"), str) or not AUDIT_ID.fullmatch(issue["id"]) or issue["id"] in issue_ids or not isinstance(issue.get("units"), list):
+            raise ValueError("review queue data contains an invalid or duplicate inventory")
+        issue_ids.add(issue["id"])
+        unit_ids: set[str] = set()
+        for unit in issue["units"]:
+            if not isinstance(unit, dict) or not isinstance(unit.get("id"), str) or not AUDIT_ID.fullmatch(unit["id"]) or unit["id"] in unit_ids:
+                raise ValueError(f"{issue['id']}: review queue contains an invalid or duplicate unit")
+            unit_ids.add(unit["id"])
+            if unit.get("status") not in UNIT_STATUSES:
+                raise ValueError(f"{issue['id']}/{unit['id']}: unsupported queue status")
+            audit_id = unit.get("audit_id")
+            if unit["status"] == "audited":
+                if not isinstance(audit_id, str) or not AUDIT_ID.fullmatch(audit_id):
+                    raise ValueError(f"{issue['id']}/{unit['id']}: audited queue unit needs an audit ID")
+            elif audit_id is not None:
+                raise ValueError(f"{issue['id']}/{unit['id']}: non-audited queue unit must not claim an audit ID")
+            queue_units[(issue["id"], unit["id"])] = unit
+
+    published = {item["id"]: item for item in english["items"]}
+    referenced_units: set[tuple[str, str]] = set()
+    for audit_id, item in published.items():
+        reference = item["coverage"]["queue_ref"]
+        key = (reference["inventory_id"], reference["unit_id"])
+        unit = queue_units.get(key)
+        if unit is None:
+            raise ValueError(f"{audit_id}: queue reference does not resolve to a reviewed inventory unit")
+        if unit["status"] != "audited" or unit.get("audit_id") != audit_id:
+            raise ValueError(f"{audit_id}: the queue unit must be marked audited and name this audit")
+        if key in referenced_units:
+            raise ValueError(f"{audit_id}: more than one audit references the same queue unit")
+        referenced_units.add(key)
+
+    for key, unit in queue_units.items():
+        if unit["status"] != "audited":
+            continue
+        item = published.get(unit["audit_id"])
+        if item is None:
+            raise ValueError(f"{key[0]}/{key[1]}: audited queue unit has no published audit record")
+        reference = item["coverage"]["queue_ref"]
+        if (reference["inventory_id"], reference["unit_id"]) != key:
+            raise ValueError(f"{key[0]}/{key[1]}: queue unit points to an audit for another unit")
 
 
 def item_link(base: str, audit_id: str, lang: str) -> str:
@@ -677,9 +908,9 @@ def render(data: dict, lang: str, base: str) -> bytes:
         excluded_count = sum(unit["status"] == "excluded" for unit in coverage["units"])
         scope = f"{coverage['work_title'][lang]} · {UNIT_KIND_LABELS[current_unit['kind']][lang]}: {current_unit['title'][lang]}"
         queue = (
-            f"Author-supplied work map and unit statuses (not verified by the logic checker): {audited_count}/{len(coverage['units'])} units marked audited; {queued_count} queued; {review_count} in review; {excluded_count} excluded."
+            f"Editor-supplied work map and unit statuses; inventory completeness is an editorial decision, and formal checks cover only claims submitted in this package: {audited_count}/{len(coverage['units'])} units marked audited; {queued_count} queued; {review_count} in review; {excluded_count} excluded."
             if lang == "en" else
-            f"מפת החיבור ומצבי היחידות נמסרו בידי העורך ואינם מאומתים בידי בודק ההיגיון: {audited_count}/{len(coverage['units'])} יחידות סומנו כנבדקות; {queued_count} בתור; {review_count} בבדיקה; {excluded_count} הוחרגו."
+            f"מפת החיבור ומצבי היחידות נמסרו בידי העורך; שלמות המלאי היא החלטה עריכתית, והבדיקה הפורמלית חלה רק על הטענות שנכללו בחבילה: {audited_count}/{len(coverage['units'])} יחידות סומנו כנבדקות; {queued_count} בתור; {review_count} בבדיקה; {excluded_count} הוחרגו."
         )
         source_analysis = item["source_analysis"]
         analysis_note = (
@@ -687,14 +918,24 @@ def render(data: dict, lang: str, base: str) -> bytes:
             if lang == "en" else
             f"ניתוח מקורות אוטומטי: {source_analysis['engine_id']} {source_analysis['engine_version']} · מודל {source_analysis['model_id']}. החבילה קושרת את הקלט והנימוקים באמצעות SHA-256; אין בכך הוכחה שהקריאה בעברית או בארמית נכונה."
         )
+        attachment_note = (
+            f"Download verification: proof package SHA-256 {item['package']['sha256']}."
+            if lang == "en" else
+            f"אימות ההורדה: SHA-256 של חבילת ההוכחה {item['package']['sha256']}."
+        )
         verification = item["_formal_verification"]
         versions = verification["tool_versions"]
         formal_note = (
-            f"Formal replay passed for {verification['claims_checked']} claim(s): {verification['lean_checks']} Lean link checks and {verification['solver_checks']} cvc5 solver runs. Toolchain: {versions['lean']}; {versions['lake']}; {versions['cvc5']}."
+            f"Formal replay passed for {verification['claims_checked']} claim(s): {verification['lean_checks']} Lean link checks, {verification['solver_checks']} cvc5 solver runs and {verification['mm0_checks']} MM0 kernel checks for the bounded conjunction fragment. Toolchain: {versions['lean']}; {versions['lake']}; {versions['cvc5']}."
             if lang == "en" else
-            f"הבדיקה הפורמלית החוזרת הצליחה עבור {verification['claims_checked']} טענות: {verification['lean_checks']} בדיקות חוליה ב-Lean ו-{verification['solver_checks']} הרצות cvc5. כלי הבדיקה: {versions['lean']}; {versions['lake']}; {versions['cvc5']}."
+            f"הבדיקה הפורמלית החוזרת הצליחה עבור {verification['claims_checked']} טענות: {verification['lean_checks']} בדיקות חוליה ב-Lean, {verification['solver_checks']} הרצות cvc5 ו-{verification['mm0_checks']} בדיקות של ליבת MM0 עבור תחום מוגבל של צירופי AND. כלי הבדיקה: {versions['lean']}; {versions['lake']}; {versions['cvc5']}."
         )
-        description = [scope, queue, analysis_note, formal_note, item["summary"]]
+        inventory_note = (
+            "Material-claim inventory: editor attested complete. The verifier checks submitted claims only and cannot prove that none were omitted."
+            if lang == "en" else
+            "מלאי הטענות המהותיות: העורך הצהיר שהוא שלם. המאמת בודק רק את הטענות שהוגשו ואינו יכול להוכיח שלא הושמטה טענה."
+        )
+        description = [scope, queue, inventory_note, analysis_note, formal_note, attachment_note, item["summary"]]
         for finding in item["findings"]:
             description.append(f"[{CLAIM_TYPE_LABELS[finding['claim_type']][lang]} · {finding['id']}] {finding['summary'][lang]}")
             if finding["status"] in ISSUE_STATUSES:
@@ -727,6 +968,11 @@ def build(dist: Path, base_url: str) -> tuple[bytes, bytes]:
     english = read_dataset(dist / "audits-en.json", base, report_cache)
     hebrew = read_dataset(dist / "audits-he.json", base, report_cache)
     parity(english, hebrew)
+    try:
+        queue_data = json.loads((dist / "review-queue.json").read_text(encoding="utf-8"))
+    except OSError as error:
+        raise ValueError(f"review queue data is unavailable: {error}") from error
+    validate_queue_reconciliation(english, queue_data)
     return render(english, "en", base), render(hebrew, "he", base)
 
 

@@ -41,6 +41,30 @@ fn curated_source_config_is_versioned_and_covers_feeds_and_public_indexes() {
             .iter()
             .all(|source| !source.publication_date_from_feed)
     );
+    let lehrhaus = config
+        .sources
+        .iter()
+        .find(|source| source.id == "lehrhaus-publications")
+        .expect("the public named-author essay source should remain watched");
+    assert_eq!(lehrhaus.kind, halacha_source_discovery::SourceKind::Rss);
+    assert_eq!(lehrhaus.url, "https://thelehrhaus.com/feed/");
+    let emunat_itecha = config
+        .sources
+        .iter()
+        .find(|source| source.id == "emunat-itecha-latest-issue")
+        .expect("the latest journal issue should remain watched");
+    assert_eq!(emunat_itecha.max_items, Some(1));
+    assert!(emunat_itecha.select_last_items);
+    let hakirah = config
+        .sources
+        .iter()
+        .find(|source| source.id == "hakirah-current-issue")
+        .expect("the current journal index should remain watched");
+    assert_eq!(hakirah.fallback_charset.as_deref(), Some("windows-1252"));
+    assert_eq!(
+        hakirah.item_selector.as_deref(),
+        Some("a[href*='Volume%2039.htm']")
+    );
 }
 
 #[test]

@@ -14,7 +14,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Check out source
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Install pinned Rust
         run: rustup toolchain install 1.99.1 --profile minimal
@@ -49,7 +49,8 @@ jobs:
 
           report = json.loads(report_path.read_text(encoding="utf-8"))
           sources = report.get("sources", [])
-          coverage_complete = report.get("coverage_complete") is True
+          responses_complete = report.get("configured_responses_complete") is True
+          coverage_scope = report.get("coverage_scope", "coverage scope was not stated")
           candidate_count = report.get("candidate_count", 0)
           attention = []
           for source in sources:
@@ -61,13 +62,14 @@ jobs:
                       detail += f": {warning}"
                   attention.append(detail)
 
-          outcome_label = "completed" if scan_outcome == "success" else "returned incomplete coverage"
-          coverage_label = "complete" if coverage_complete else "incomplete"
+          outcome_label = "completed" if scan_outcome == "success" else "reported an incomplete configured response"
+          response_label = "parsed without detected omissions" if responses_complete else "incomplete"
           lines = [
               "## Weekly publication discovery",
               "",
               f"- Scan command: {outcome_label}",
-              f"- Configured endpoints: {len(sources)}; source coverage: {coverage_label}",
+              f"- Configured endpoints: {len(sources)}; response processing: {response_label}",
+              f"- Coverage scope: {coverage_scope}",
               f"- Candidate metadata records: {candidate_count}",
               "- The attachment contains metadata only. Every candidate needs editorial review; no audit or verdict was published.",
           ]

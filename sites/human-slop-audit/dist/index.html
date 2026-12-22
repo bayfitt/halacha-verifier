@@ -66,8 +66,8 @@
         <div><p class="eyebrow"><span data-en>WEEKLY EDITORIAL TARGET</span><span data-he lang="he" hidden>יעד עריכה שבועי</span></p><h2 id="audits-heading"><span data-en>Verified audits</span><span data-he lang="he" hidden>בדיקות מאומתות</span></h2></div>
         <span class="feed-status"><span class="feed-dot" aria-hidden="true"></span><span data-en>Target cadence: weekly · reviewed release</span><span data-he lang="he" hidden>קצב יעד: שבועי · פרסום לאחר בדיקה</span></span>
       </div>
-      <p class="section-description" data-en>The target is one digest each week. An entry appears only after automated source analysis and checked formal results for every material claim. Scheduled metadata scans do not publish audits.</p>
-      <p class="section-description" data-he lang="he" hidden>יעד הפרסום הוא מהדורה אחת בכל שבוע. רשומה תופיע רק לאחר ניתוח מקורות אוטומטי ותוצאות פורמליות שנבדקו לכל טענה מהותית. סריקות מטא־נתונים מתוזמנות אינן מפרסמות בדיקות.</p>
+      <p class="section-description" data-en>The target is one digest each week. Editors decide whether the material-claim inventory is complete; the verifier checks every claim submitted, including its formal result and source mappings. Scheduled metadata scans do not publish audits.</p>
+      <p class="section-description" data-he lang="he" hidden>יעד הפרסום הוא מהדורה אחת בכל שבוע. העורכים מחליטים אם מלאי הטענות המהותיות שלם; המאמת בודק כל טענה שהוגשה, לרבות התוצאה הפורמלית ומיפויי המקורות שלה. סריקות מטא־נתונים מתוזמנות אינן מפרסמות בדיקות.</p>
       <form class="filters" id="filters" role="search">
         <div class="search-field">
           <label for="query"><span data-en>Search titles, authors and subjects</span><span data-he lang="he" hidden>חיפוש לפי כותרת, מחבר או נושא</span></label>
@@ -85,9 +85,9 @@
       <div class="empty-state" id="empty-state" role="status" aria-live="polite" hidden>
         <img class="empty-fruit" src="./pomegranate.svg" width="116" height="116" alt="">
         <div><p class="empty-label"><span data-en>NO VERIFIED AUDITS PUBLISHED YET</span><span data-he lang="he" hidden>עדיין לא פורסמו בדיקות מאומתות</span></p>
-          <h3><span data-en>A complete proof comes first.</span><span data-he lang="he" hidden>קודם נדרשת הוכחה מלאה.</span></h3>
-          <p data-en>Nothing appears here until every material claim in an audit has a checked formal result and a documented source chain. We’ll add it once an audit passes.</p>
-          <p data-he lang="he" hidden>רשומה תופיע כאן רק לאחר שכל טענה מהותית נבדקה פורמלית ושרשרת המקורות תועדה. נוסיף אותה כשהבדיקה תושלם.</p>
+          <h3><span data-en>A checked audit package comes first.</span><span data-he lang="he" hidden>תחילה נדרשת חבילת ביקורת שנבדקה.</span></h3>
+          <p data-en>An audit appears only after the editor marks its claim inventory complete and the verifier checks every submitted claim and source mapping. The software cannot prove that no material claim was left out.</p>
+          <p data-he lang="he" hidden>בדיקה תופיע רק לאחר שהעורך מסמן שמלאי הטענות שלם והמאמת בודק כל טענה ומיפוי מקור שהוגשו. התוכנה אינה יכולה להוכיח שלא הושמטה טענה מהותית.</p>
         </div>
       </div>
       <div class="empty-state error-state" id="error-state" role="alert" hidden></div>
@@ -98,8 +98,8 @@
         <div><p class="eyebrow"><span data-en>PUBLICATION INTAKE</span><span data-he lang="he" hidden>קליטת פרסומים</span></p><h2 id="queue-heading"><span data-en>Review queue</span><span data-he lang="he" hidden>תור הבדיקה</span></h2></div>
         <span class="feed-status"><span class="feed-dot" aria-hidden="true"></span><span data-en>Queue metadata · no verdicts</span><span data-he lang="he" hidden>מטא־נתוני תור · אין פסקי דין</span></span>
       </div>
-      <p class="section-description" data-en>These are publication units selected for review, not audit findings. “Queued” and “in review” make no claim about whether an argument is right or wrong. Only fully checked audits appear in the RSS feeds.</p>
-      <p class="section-description" data-he lang="he" hidden>אלה יחידות פרסום שנבחרו לבדיקה, לא ממצאי ביקורת. המצבים „בתור” ו„בבדיקה” אינם קובעים אם טיעון נכון או שגוי. רק ביקורות שנבדקו במלואן מופיעות בעדכוני ה־RSS.</p>
+      <p class="section-description" data-en>These are publication units selected for review, not audit findings. “Queued” and “in review” make no claim about whether an argument is right or wrong. “Published audit” links to the checked record and downloadable package. Only fully checked audits appear in the RSS feeds.</p>
+      <p class="section-description" data-he lang="he" hidden>אלה יחידות פרסום שנבחרו לבדיקה, לא ממצאי ביקורת. המצבים „בתור” ו„בבדיקה” אינם קובעים אם טיעון נכון או שגוי. „ביקורת שפורסמה” מקשרת לרשומה שנבדקה ולחבילת ההוכחה להורדה. רק ביקורות שנבדקו במלואן מופיעות בעדכוני ה־RSS.</p>
       <form class="filters queue-filters" id="queue-filters" role="search">
         <div class="search-field">
           <label for="queue-query"><span data-en>Search works, authors and subjects</span><span data-he lang="he" hidden>חיפוש לפי חיבור, מחבר או נושא</span></label>
@@ -108,7 +108,7 @@
         <div class="outcome-field">
           <label for="queue-status"><span data-en>Queue status</span><span data-he lang="he" hidden>מצב בתור</span></label>
           <select id="queue-status" name="status" aria-controls="queue-cards">
-            <option value="all">All queue statuses</option><option value="queued">Queued</option><option value="in_review">In review</option><option value="excluded">Excluded</option>
+            <option value="all">All queue statuses</option><option value="queued">Queued</option><option value="in_review">In review</option><option value="audited">Published audit</option><option value="excluded">Excluded</option>
           </select>
         </div>
       </form>
@@ -131,6 +131,8 @@
         <p class="claim-classes" data-he lang="he" hidden><strong>סוג הטענה:</strong> תיאורית מציינת מה כתוב במקור; פרשנית מסבירה כיצד קוראים אותו; נורמטיבית קובעת מה חובה, מותר או אסור.</p>
         <p class="limit-note" data-en>A machine-checked deduction does not authenticate a text or prove that its formal reading is the only possible reading.</p>
         <p class="limit-note" data-he lang="he" hidden>היסק שנבדק במחשב אינו מאמת את נוסח המקור ואינו מוכיח שהקריאה הפורמלית היא הקריאה היחידה האפשרית.</p>
+        <p class="limit-note" data-en>This project checks arguments and evidence. It does not issue practical halachic rulings (psak).</p>
+        <p class="limit-note" data-he lang="he" hidden>הפרויקט בודק טיעונים ומקורות, ואינו פוסק הלכה למעשה.</p>
       </div>
       <ul class="finding-list">
         <li><span class="finding-index">A</span><span><strong data-en>Supported</strong><strong data-he lang="he" hidden>נתמך</strong><span data-en>The conclusion follows from the listed premises.</span><span data-he lang="he" hidden>המסקנה נובעת מהנחות היסוד הרשומות.</span></span></li>

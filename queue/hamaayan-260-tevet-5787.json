@@ -28,7 +28,7 @@
   },
   "units": [
     {
-      "id": "3064",
+      "id": "hamaayan-3064",
       "kind": "editorial",
       "title": {
         "en": "For a gift, prayer, and war — editor's note",
@@ -40,10 +40,11 @@
       "reason": {
         "en": "Editorial introduction; not identified as a self-contained halachic analysis or responsum.",
         "he": "דברי פתיחה מערכתיים; לא זוהו כתשובה או כניתוח הלכתי עצמאי."
-      }
+      },
+      "source_id": "3064"
     },
     {
-      "id": "3065",
+      "id": "hamaayan-3065",
       "kind": "complete_teshuvah",
       "title": {
         "en": "Can a deaf-mute who is not a halakhic shoteh be converted? A newly published responsum from manuscript",
@@ -55,25 +56,30 @@
       "reason": {
         "en": "The publisher identifies this as a complete responsum by a named author. The online text dates the letter to 21 Adar I 5733 and explicitly defers one argument based on Tosafot; queue status does not mean the reasoning is complete.",
         "he": "המו״ל מציג תשובה שלמה מאת מחבר מזוהה. הנוסח המקוון מתוארך לכ״א באדר א׳ תשל״ג, ובו נדחה במפורש לדיון מאוחר יותר טיעון המבוסס על תוספות; מצב התור אינו מעיד שהנימוק הושלם."
-      }
+      },
+      "source_id": "3065"
     },
     {
-      "id": "3066",
+      "id": "hamaayan-3066",
       "kind": "standalone_essay",
       "title": {
         "en": "Using modern innovations in Temple service",
         "he": "שימוש בחידושים מודרניים בעבודת המקדש"
       },
-      "authors": ["Rabbi Avraham Borstein", "Rabbi Yohanan Lubin"],
+      "authors": [
+        "Rabbi Avraham Borstein",
+        "Rabbi Yohanan Lubin"
+      ],
       "source_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3066",
       "status": "queued",
       "reason": {
         "en": "Substantial halachic essay with separate questions about Temple practice and cited primary sources.",
         "he": "מאמר הלכתי מקיף הכולל שאלות נפרדות על עבודת המקדש ומפנה למקורות ראשוניים."
-      }
+      },
+      "source_id": "3066"
     },
     {
-      "id": "3067",
+      "id": "hamaayan-3067",
       "kind": "standalone_essay",
       "title": {
         "en": "Must an adopted son try to find his biological parents?",
@@ -85,10 +91,11 @@
       "reason": {
         "en": "Named-author halachic question presented as a standalone article.",
         "he": "שאלה הלכתית מאת מחבר מזוהה, המוצגת כמאמר עצמאי."
-      }
+      },
+      "source_id": "3067"
     },
     {
-      "id": "3068",
+      "id": "hamaayan-3068",
       "kind": "standalone_essay",
       "title": {
         "en": "Precedents for conceptual analysis in Responsa Sho'el u-Meshiv",
@@ -100,10 +107,11 @@
       "reason": {
         "en": "Named-author research essay about reasoning in a halachic responsa work.",
         "he": "מאמר מחקרי מאת מחבר מזוהה על מהלך עיוני בספר תשובות הלכתי."
-      }
+      },
+      "source_id": "3068"
     },
     {
-      "id": "3069",
+      "id": "hamaayan-3069",
       "kind": "standalone_essay",
       "title": {
         "en": "Another layer in halachic transmission: notes on Rabbi Chaim of Brisk's claim about prioritizing a mitzvah",
@@ -115,10 +123,11 @@
       "reason": {
         "en": "Named-author essay directly examines a halachic argument and its transmission.",
         "he": "מאמר מאת מחבר מזוהה הבוחן טיעון הלכתי ואת מסירתו."
-      }
+      },
+      "source_id": "3069"
     },
     {
-      "id": "3070",
+      "id": "hamaayan-3070",
       "kind": "research_essay",
       "title": {
         "en": "Did German immigrants leave a mark on the Torah world in the Land of Israel?",
@@ -130,10 +139,11 @@
       "reason": {
         "en": "Named research essay; inspect whether it contains material halachic claims or is historical context only.",
         "he": "מאמר מחקרי מאת מחבר מזוהה; יש לבדוק אם הוא כולל טענות הלכתיות מהותיות או עוסק בהקשר היסטורי בלבד."
-      }
+      },
+      "source_id": "3070"
     },
     {
-      "id": "3071",
+      "id": "hamaayan-3071",
       "kind": "research_essay",
       "title": {
         "en": "The attitude of Chazal toward work",
@@ -145,10 +155,11 @@
       "reason": {
         "en": "Named-author research essay directly concerning claims attributed to Chazal.",
         "he": "מאמר מחקרי מאת מחבר מזוהה העוסק במישרין בטענות המיוחסות לחז״ל."
-      }
+      },
+      "source_id": "3071"
     },
     {
-      "id": "3072",
+      "id": "hamaayan-3072",
       "kind": "historical_essay",
       "title": {
         "en": "The first Novhardok yeshiva in the Land of Israel",
@@ -160,27 +171,12 @@
       "reason": {
         "en": "The contents title identifies a history article, with no halachic argument indicated.",
         "he": "כותרת תוכן העניינים מזהה מאמר היסטורי ואינה מצביעה על טיעון הלכתי."
-      }
-    },
-    {
-      "id": "3073",
-      "kind": "responses_and_notes_collection",
-      "title": {
-        "en": "Responses and notes",
-        "he": "תגובות והערות"
       },
-      "author": null,
-      "source_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3073",
-      "status": "in_review",
-      "reason": {
-        "en": "This publisher page contains five separately authored responses. Aharon Ofir's research note and Avraham Nachshon's halachic argument are listed below as separate units. The other contributions remain under review; this collection page is not treated as one audit unit.",
-        "he": "עמוד המו״ל כולל חמש תגובות מאת מחברים שונים. מחקרו של אהרן אופיר וטיעונו ההלכתי של אברהם נחשון מופיעים להלן כיחידות נפרדות. יתר התרומות עדיין בבדיקה; עמוד האוסף אינו נחשב יחידת ביקורת אחת."
-      }
+      "source_id": "3072"
     },
     {
       "id": "hamaayan-3073-ofir",
       "source_id": "3073",
-      "parent_id": "3073",
       "kind": "research_essay",
       "title": {
         "en": "Further on Maimonides' omissions",
@@ -197,7 +193,6 @@
     {
       "id": "hamaayan-3073-nachshon",
       "source_id": "3073",
-      "parent_id": "3073",
       "kind": "standalone_essay",
       "title": {
         "en": "Further on 'They lit lamps in the courtyards of Your holiness'",
@@ -212,7 +207,55 @@
       }
     },
     {
-      "id": "3074",
+      "id": "hamaayan-3073-ben-meir",
+      "source_id": "3073",
+      "kind": "response",
+      "title": {
+        "en": "Apology and clarification about ‘Ad Radata shel Shabbat’",
+        "he": "התנצלות והבהרה בעניין ׳עד רדתה של השבת׳"
+      },
+      "author": "Yehoshua Ben-Meir",
+      "source_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3073",
+      "status": "in_review",
+      "reason": {
+        "en": "The publisher lists this as a signed response to a prior halachic essay. Review whether it contains a substantial argument that merits a separate audit unit.",
+        "he": "המו״ל מציג זאת כתגובה חתומה למאמר הלכתי קודם. יש לבדוק אם יש בה טיעון מהותי המצדיק יחידת ביקורת נפרדת."
+      }
+    },
+    {
+      "id": "hamaayan-3073-avivi",
+      "source_id": "3073",
+      "kind": "correction",
+      "title": {
+        "en": "Correction about the book ‘Etz Chaim’",
+        "he": "תיקון דברים בעניינו של ספר ׳עץ חיים׳"
+      },
+      "author": "Yosef Avivi",
+      "source_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3073",
+      "status": "in_review",
+      "reason": {
+        "en": "The publisher lists a named author's correction about the textual history of ‘Etz Chaim’. Review its relevance to the halachic-audit scope before queueing it for a formal audit.",
+        "he": "המו״ל מציג תיקון מאת מחבר מזוהה על תולדות נוסח ׳עץ חיים׳. יש לבדוק את התאמתו להיקף הביקורת ההלכתית לפני העברתו לתור ביקורת פורמלית."
+      }
+    },
+    {
+      "id": "hamaayan-3073-elias",
+      "source_id": "3073",
+      "kind": "response",
+      "title": {
+        "en": "Response to the review of ‘Noyo shel Olam’",
+        "he": "על סקירת הספר ׳נויו של עולם׳"
+      },
+      "author": "Amichai Baruch Eliash",
+      "source_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3073",
+      "status": "in_review",
+      "reason": {
+        "en": "The publisher lists this named response and a reply from editor Yoel Katan about a book concerning the Temple Mount. Review its claims and unit boundary before formal audit.",
+        "he": "המו״ל מציג תגובה מאת מחבר מזוהה ותשובה מאת העורך יואל קטן על ספר העוסק במקום המקדש. יש לבדוק את טענותיה ואת גבולות היחידה לפני ביקורת פורמלית."
+      }
+    },
+    {
+      "id": "hamaayan-3074",
       "kind": "eulogy",
       "title": {
         "en": "Eulogy for Rabbi Chaim Meir Druckman",
@@ -224,10 +267,11 @@
       "reason": {
         "en": "Eulogy, not a halachic argument or researched source essay.",
         "he": "הספד, ולא טיעון הלכתי או מאמר מחקרי על מקורות."
-      }
+      },
+      "source_id": "3074"
     },
     {
-      "id": "3075",
+      "id": "hamaayan-3075",
       "kind": "biographical_essay",
       "title": {
         "en": "This book will be a memorial: the life and work of Rabbi Yaakov Kappel Reinitz",
@@ -239,10 +283,11 @@
       "reason": {
         "en": "Biographical history, with no halachic argument indicated by the contents title.",
         "he": "מאמר ביוגרפי-היסטורי; כותרת תוכן העניינים אינה מצביעה על טיעון הלכתי."
-      }
+      },
+      "source_id": "3075"
     },
     {
-      "id": "3076",
+      "id": "hamaayan-3076",
       "kind": "textual_study",
       "title": {
         "en": "Glosses by Rabbi Yaakov Shor on the Chida's Avodat HaKodesh",
@@ -254,10 +299,11 @@
       "reason": {
         "en": "Named textual study on a halachic work; determine whether the published unit contains substantive argument to audit or is primarily an edition of glosses.",
         "he": "מחקר טקסטואלי מאת מחבר מזוהה על ספר הלכתי; יש לקבוע אם היחידה כוללת טיעון מהותי לבדיקה או שהיא בעיקר פרסום הגהות."
-      }
+      },
+      "source_id": "3076"
     },
     {
-      "id": "3077",
+      "id": "hamaayan-3077",
       "kind": "historical_essay",
       "title": {
         "en": "Rabbi Hanoch Hacohen Ehrentreu and the Munich community, one hundred years after his death",
@@ -269,10 +315,11 @@
       "reason": {
         "en": "Biographical and community history, with no halachic argument indicated by the contents title.",
         "he": "מאמר ביוגרפי והיסטורי על קהילה; כותרת תוכן העניינים אינה מצביעה על טיעון הלכתי."
-      }
+      },
+      "source_id": "3077"
     },
     {
-      "id": "3078",
+      "id": "hamaayan-3078",
       "kind": "editorial_notices",
       "title": {
         "en": "Received by the editorial office",
@@ -284,7 +331,8 @@
       "reason": {
         "en": "Editorial notices, not a standalone halachic work.",
         "he": "הודעות מערכת, ולא חיבור הלכתי עצמאי."
-      }
+      },
+      "source_id": "3078"
     }
   ],
   "scan_false_positives": [

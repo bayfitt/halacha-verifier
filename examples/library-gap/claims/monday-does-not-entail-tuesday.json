@@ -1,5 +1,5 @@
 {
-  "schema_version": 3,
+  "schema_version": 5,
   "id": "library-opens-both-days",
   "finding_id": "monday-does-not-entail-tuesday",
   "proposition": {
@@ -18,6 +18,14 @@
       "id": 1,
       "modality": "factual"
     }
+  },
+  "proposition_formalization": {
+    "assessment": "supported",
+    "rationale": {
+      "en": "The proposition says the library opens on both named days; the conclusion is the conjunction of the Monday and Tuesday opening atoms.",
+      "he": "הטענה אומרת שהספרייה פתוחה בשני הימים הנקובים; המסקנה היא צירוף של טענות הפתיחה ביום שני וביום שלישי."
+    },
+    "uncertainty": []
   },
   "premises": [
     {

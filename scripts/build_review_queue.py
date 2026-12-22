@@ -32,6 +32,7 @@ def build_queue() -> dict:
                         key: value
                         for key, value in unit.items()
                         if key in {"id", "source_id", "parent_id", "kind", "title", "author", "authors", "source_url", "status", "reason"}
+                        or key == "audit_id"
                     }
                     for unit in inventory["units"]
                 ],

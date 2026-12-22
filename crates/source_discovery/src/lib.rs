@@ -17,7 +17,7 @@ use sha2::{Digest, Sha256};
 use url::Url;
 
 pub const CONFIG_SCHEMA_VERSION: u32 = 1;
-pub const REPORT_SCHEMA_VERSION: u32 = 1;
+pub const REPORT_SCHEMA_VERSION: u32 = 2;
 const MAX_SOURCES: usize = 20;
 const MAX_ITEMS_PER_SOURCE: usize = 500;
 const MAX_CANDIDATES: usize = MAX_SOURCES * MAX_ITEMS_PER_SOURCE;
@@ -49,6 +49,10 @@ pub struct Source {
     pub publication_date_from_feed: bool,
     #[serde(default)]
     pub max_items: Option<usize>,
+    /// For an index whose current-publication link appears last, select the
+    /// last `max_items` matches as the declared current-publication scope.
+    #[serde(default)]
+    pub select_last_items: bool,
     #[serde(default)]
     pub item_selector: Option<String>,
     #[serde(default)]
@@ -69,7 +73,11 @@ pub enum SourceKind {
 pub struct DiscoveryReport {
     pub schema_version: u32,
     pub candidate_count: usize,
-    pub coverage_complete: bool,
+    /// Whether every configured response was parsed without observed omissions.
+    /// This does not mean the publisher's full catalog or the whole field is covered.
+    pub configured_responses_complete: bool,
+    /// Limits what a clean run can establish about upstream coverage.
+    pub coverage_scope: &'static str,
     pub sources: Vec<SourceRun>,
     pub candidates: Vec<Candidate>,
 }
@@ -283,22 +291,26 @@ pub fn discover(config: &SourceConfig) -> Result<DiscoveryReport, String> {
     let mut report = DiscoveryReport {
         schema_version: REPORT_SCHEMA_VERSION,
         candidate_count,
-        coverage_complete: false,
+        configured_responses_complete: false,
+        coverage_scope: "Current responses from configured endpoints only; not a complete publisher archive or census of new halakhic publications.",
         sources: source_runs,
         candidates,
     };
-    report.coverage_complete = complete_coverage(&report);
+    report.configured_responses_complete = configured_responses_complete(&report);
     Ok(report)
 }
 
-/// Return whether every configured endpoint was fetched and parsed, no source
-/// reported a coverage warning, and the scan returned at least one candidate.
-/// Empty or truncated results are never an all-clear.
-pub fn complete_coverage(report: &DiscoveryReport) -> bool {
+/// Return whether every configured endpoint response was fetched and parsed, no
+/// response reported an observed omission, and the scan returned at least one
+/// candidate. A true result is bounded by `coverage_scope` and is not an
+/// exhaustive catalog or publication census.
+pub fn configured_responses_complete(report: &DiscoveryReport) -> bool {
     report.candidate_count > 0
         && !report.sources.is_empty()
         && report.sources.iter().all(|source| {
-            matches!(&source.status, SourceStatus::Complete) && source.warning.is_none()
+            matches!(&source.status, SourceStatus::Complete)
+                && source.warning.is_none()
+                && source.skipped_without_title_or_https_link == 0
         })
 }
 
@@ -381,11 +393,18 @@ fn validate_config(config: &SourceConfig) -> Result<(), String> {
                 {
                     return Err(format!("source {} has an invalid item limit", source.id));
                 }
+                if source.select_last_items && source.max_items.is_none() {
+                    return Err(format!(
+                        "source {} must set max_items when selecting from the end",
+                        source.id
+                    ));
+                }
             }
             SourceKind::Rss | SourceKind::Atom => {
                 if source.item_selector.is_some()
                     || source.fallback_charset.is_some()
                     || source.max_items.is_some()
+                    || source.select_last_items
                 {
                     return Err(format!(
                         "source {} has HTML-only settings on a feed",
@@ -507,9 +526,9 @@ fn add_feed(
             Some(format!(
                 "The feed contains more than {MAX_ITEMS_PER_SOURCE} entries; older entries were not read."
             ))
-        } else if seen > 0 && added == 0 && skipped > 0 {
+        } else if skipped > 0 {
             Some(
-                "Feed entries were seen, but none had both a title and an HTTPS publication link."
+                "Some feed entries were skipped because they lacked a title or public HTTPS publication link."
                     .into(),
             )
         } else {
@@ -589,16 +608,24 @@ fn add_html_index(
     let mut seen = 0;
     let mut skipped = 0;
     let document = Html::parse_document(html_text);
+    let has_next_page = has_next_page_link(&document);
     let selector = Selector::parse(source.item_selector.as_deref().unwrap_or("a[href]"))
         .expect("the source selector was validated before fetching");
     let base = Url::parse(&source.url).expect("the source URL was validated before fetching");
     let item_limit = source.max_items.unwrap_or(MAX_ITEMS_PER_SOURCE);
-    let mut exceeded_limit = false;
-    for element in document.select(&selector).take(item_limit + 1) {
-        if seen == item_limit {
-            exceeded_limit = true;
-            break;
-        }
+    let mut matches: Vec<_> = document.select(&selector).collect();
+    let exceeded_limit = matches.len() > item_limit;
+    if source.select_last_items {
+        matches = matches
+            .into_iter()
+            .rev()
+            .take(item_limit)
+            .collect::<Vec<_>>();
+        matches.reverse();
+    } else {
+        matches.truncate(item_limit);
+    }
+    for element in matches {
         seen += 1;
         let title = clean_text(&element.text().collect::<String>());
         let href = element.value().attr("href").unwrap_or("");
@@ -634,16 +661,82 @@ fn add_html_index(
         charset_used: Some(charset),
         warning: if seen == 0 {
             Some("The index loaded, but its configured selector returned no entries.".into())
-        } else if exceeded_limit {
+        } else if exceeded_limit && !source.select_last_items {
             Some(format!(
                 "More than {item_limit} entries matched; the configured item limit was applied."
             ))
-        } else if added == 0 && skipped > 0 {
-            Some("Index links were seen, but none had both a title and a public HTTPS URL.".into())
+        } else if has_next_page {
+            Some(
+                "The index advertises another or older page; only this configured response was scanned."
+                    .into(),
+            )
+        } else if skipped > 0 {
+            Some(
+                "Some index links were skipped because they lacked a title or public HTTPS URL."
+                    .into(),
+            )
         } else {
             None
         },
     }
+}
+
+fn has_next_page_link(document: &Html) -> bool {
+    let selector = Selector::parse("a, link").expect("static pagination selector is valid");
+    document.select(&selector).any(|element| {
+        let value = element.value();
+        if value.attr("rel").is_some_and(|rel| {
+            rel.split_ascii_whitespace()
+                .any(|token| token.eq_ignore_ascii_case("next"))
+        }) {
+            return true;
+        }
+        let class_is_pagination = value.attr("class").is_some_and(|classes| {
+            classes.split_ascii_whitespace().any(|class| {
+                let class = class.to_ascii_lowercase();
+                matches!(
+                    class.as_str(),
+                    "next"
+                        | "next-page"
+                        | "next_page"
+                        | "nextpostslink"
+                        | "older"
+                        | "older-posts"
+                        | "older_posts"
+                ) || ((class.contains("pagination") || class.starts_with("nav-"))
+                    && (class.contains("next") || class.contains("older")))
+            })
+        });
+        if class_is_pagination {
+            return true;
+        }
+        let text = element.text().collect::<String>();
+        [
+            value.attr("aria-label"),
+            value.attr("title"),
+            Some(text.as_str()),
+        ]
+        .into_iter()
+        .flatten()
+        .any(|label| {
+            let normalized = clean_text(label).to_ascii_lowercase();
+            matches!(
+                normalized.as_str(),
+                "next"
+                    | "next page"
+                    | "next posts"
+                    | "older"
+                    | "older posts"
+                    | "הבא"
+                    | "העמוד הבא"
+                    | "הבא עמוד"
+            ) || ((normalized.contains("next") || normalized.contains("older"))
+                && (normalized.contains("page")
+                    || normalized.contains("posts")
+                    || normalized.contains("entries")))
+                || (normalized.contains("הבא") && normalized.contains("עמוד"))
+        })
+    })
 }
 
 fn add_item(
@@ -790,6 +883,7 @@ mod tests {
             eligibility_rule: "review fixture metadata".into(),
             publication_date_from_feed: true,
             max_items: None,
+            select_last_items: false,
             item_selector: (kind == SourceKind::HtmlIndex).then(|| "a.entry".into()),
             fallback_charset: None,
         }
@@ -814,7 +908,8 @@ mod tests {
         let report = DiscoveryReport {
             schema_version: REPORT_SCHEMA_VERSION,
             candidate_count: drafts.len(),
-            coverage_complete: true,
+            configured_responses_complete: true,
+            coverage_scope: "test fixtures cover configured endpoint responses only",
             sources: vec![run],
             candidates: drafts
                 .into_iter()
@@ -827,10 +922,41 @@ mod tests {
         assert!(json.contains("2026-12-18"));
         assert!(json.contains("Rabbi Example"));
         assert!(!json.contains("synthetic fixture body"));
-        assert!(json.contains("\"coverage_complete\":true"));
+        assert!(json.contains("\"configured_responses_complete\":true"));
         assert_eq!(report.candidates.len(), 1);
-        assert!(complete_coverage(&report));
+        assert!(configured_responses_complete(&report));
         assert!(report.candidates[0].editorial_review_required);
+
+        let mut partial_metadata = report.clone();
+        partial_metadata.sources[0].skipped_without_title_or_https_link = 1;
+        assert!(!configured_responses_complete(&partial_metadata));
+    }
+
+    #[test]
+    fn feed_with_some_unusable_entries_is_not_configured_responses_complete() {
+        let feed = feed_rs::parser::parse(&br#"<?xml version="1.0"?><rss version="2.0"><channel><title>Review</title><link>https://journal.example.org/</link><description>Fixture</description><item><title>Complete article</title><link>https://journal.example.org/article</link></item><item><title>Entry without publication link</title></item></channel></rss>"#[..])
+        .unwrap();
+        let mut drafts = BTreeMap::new();
+        let config = config(vec![source(
+            SourceKind::Rss,
+            "https://journal.example.org/feed.xml",
+        )]);
+        let run = add_feed(&config.sources[0], &feed, &mut drafts);
+        assert_eq!(run.candidates_emitted, 1);
+        assert_eq!(run.skipped_without_title_or_https_link, 1);
+        assert!(run.warning.is_some());
+        let report = DiscoveryReport {
+            schema_version: REPORT_SCHEMA_VERSION,
+            candidate_count: drafts.len(),
+            configured_responses_complete: false,
+            coverage_scope: "test fixtures cover configured endpoint responses only",
+            sources: vec![run],
+            candidates: drafts
+                .into_iter()
+                .map(|(url, draft)| candidate(url, draft))
+                .collect(),
+        };
+        assert!(!configured_responses_complete(&report));
     }
 
     #[test]
@@ -969,6 +1095,80 @@ mod tests {
     }
 
     #[test]
+    fn html_index_can_select_latest_matching_item_from_the_end() {
+        let mut source = source(SourceKind::HtmlIndex, "https://journal.example.org/issues/");
+        source.max_items = Some(1);
+        source.select_last_items = true;
+        let mut drafts = BTreeMap::new();
+        let run = add_html_index(
+            &source,
+            "<a class='entry' href='/volume/148.pdf'>Issue 148</a><a class='entry' href='/volume/153.pdf'>Issue 153</a>",
+            "utf-8".into(),
+            &mut drafts,
+        );
+
+        assert_eq!(run.items_seen, 1);
+        assert_eq!(run.candidates_emitted, 1);
+        assert!(run.warning.is_none());
+        let draft = drafts.values().next().unwrap();
+        assert_eq!(draft.title, "Issue 153");
+        assert_eq!(draft.url, "https://journal.example.org/volume/153.pdf");
+    }
+
+    #[test]
+    fn html_index_with_next_page_is_not_reported_complete() {
+        let source = source(
+            SourceKind::HtmlIndex,
+            "https://journal.example.org/current/",
+        );
+        let mut drafts = BTreeMap::new();
+        let run = add_html_index(
+            &source,
+            "<html><body><a class='entry' href='/article/1'>Article one</a><a rel='next' href='?page=2'>Next page</a></body></html>",
+            "utf-8".into(),
+            &mut drafts,
+        );
+        let report = DiscoveryReport {
+            schema_version: REPORT_SCHEMA_VERSION,
+            candidate_count: drafts.len(),
+            configured_responses_complete: false,
+            coverage_scope: "test fixtures cover configured endpoint responses only",
+            sources: vec![run.clone()],
+            candidates: drafts
+                .into_iter()
+                .map(|(url, draft)| candidate(url, draft))
+                .collect(),
+        };
+
+        assert!(
+            run.warning
+                .as_deref()
+                .unwrap()
+                .contains("another or older page")
+        );
+        assert!(!configured_responses_complete(&report));
+    }
+
+    #[test]
+    fn article_title_with_next_word_does_not_look_paginated() {
+        let source = source(
+            SourceKind::HtmlIndex,
+            "https://journal.example.org/current/",
+        );
+        let mut drafts = BTreeMap::new();
+        let run = add_html_index(
+            &source,
+            "<html><body><a class='entry' href='/article/1'>Next-generation legal analysis</a></body></html>",
+            "utf-8".into(),
+            &mut drafts,
+        );
+
+        assert_eq!(run.status, SourceStatus::Complete);
+        assert!(run.warning.is_none());
+        assert_eq!(run.candidates_emitted, 1);
+    }
+
+    #[test]
     fn private_or_non_https_links_are_rejected() {
         assert!(canonical_public_https_url("http://journal.example.org/article").is_none());
         assert!(canonical_public_https_url("https://localhost/article").is_none());
@@ -977,11 +1177,12 @@ mod tests {
     }
 
     #[test]
-    fn invalid_or_inaccessible_source_results_never_count_as_complete_coverage() {
+    fn invalid_or_inaccessible_source_results_never_count_as_configured_responses_complete() {
         let report = DiscoveryReport {
             schema_version: REPORT_SCHEMA_VERSION,
             candidate_count: 0,
-            coverage_complete: false,
+            configured_responses_complete: false,
+            coverage_scope: "test fixtures cover configured endpoint responses only",
             sources: vec![SourceRun {
                 source_id: "dead".into(),
                 source_url: "https://example.org/not-feed".into(),
@@ -995,15 +1196,16 @@ mod tests {
             }],
             candidates: vec![],
         };
-        assert!(!complete_coverage(&report));
+        assert!(!configured_responses_complete(&report));
     }
 
     #[test]
-    fn zero_candidates_never_count_as_complete_coverage() {
+    fn zero_candidates_never_count_as_configured_responses_complete() {
         let report = DiscoveryReport {
             schema_version: REPORT_SCHEMA_VERSION,
             candidate_count: 0,
-            coverage_complete: false,
+            configured_responses_complete: false,
+            coverage_scope: "test fixtures cover configured endpoint responses only",
             sources: vec![SourceRun {
                 source_id: "empty".into(),
                 source_url: "https://example.org/feed".into(),
@@ -1017,15 +1219,16 @@ mod tests {
             }],
             candidates: vec![],
         };
-        assert!(!complete_coverage(&report));
+        assert!(!configured_responses_complete(&report));
     }
 
     #[test]
-    fn a_truncated_source_is_not_complete_coverage() {
+    fn a_truncated_source_is_not_configured_responses_complete() {
         let report = DiscoveryReport {
             schema_version: REPORT_SCHEMA_VERSION,
             candidate_count: 1,
-            coverage_complete: false,
+            configured_responses_complete: false,
+            coverage_scope: "test fixtures cover configured endpoint responses only",
             sources: vec![SourceRun {
                 source_id: "limited-index".into(),
                 source_url: "https://example.org/issues".into(),
@@ -1053,7 +1256,7 @@ mod tests {
                 review_flags: vec![ReviewFlag::FullTextAndCitationsNotReviewed],
             }],
         };
-        assert!(!complete_coverage(&report));
+        assert!(!configured_responses_complete(&report));
     }
 
     #[test]
@@ -1113,6 +1316,21 @@ mod tests {
         let mut bad_css = source(SourceKind::HtmlIndex, "https://journal.example.org/current");
         bad_css.item_selector = Some("a:not(".into());
         assert!(validate_config(&config(vec![bad_css])).is_err());
+        let mut no_tail_limit =
+            source(SourceKind::HtmlIndex, "https://journal.example.org/current");
+        no_tail_limit.select_last_items = true;
+        assert!(
+            validate_config(&config(vec![no_tail_limit]))
+                .unwrap_err()
+                .contains("max_items")
+        );
+        let mut feed_tail_limit = source(SourceKind::Rss, "https://journal.example.org/feed.xml");
+        feed_tail_limit.select_last_items = true;
+        assert!(
+            validate_config(&config(vec![feed_tail_limit]))
+                .unwrap_err()
+                .contains("HTML-only settings")
+        );
         assert!(
             parse_config("schema_version = [")
                 .unwrap_err()

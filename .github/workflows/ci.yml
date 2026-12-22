@@ -13,12 +13,12 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Check out source
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Install system checkers
         run: |
           sudo apt-get update
-          sudo apt-get install --yes apparmor bubblewrap unzip zstd
+          sudo apt-get install --yes apparmor bubblewrap build-essential unzip zstd
 
       - name: Permit Bubblewrap user namespaces under Ubuntu AppArmor
         run: |
@@ -45,6 +45,12 @@ jobs:
           ./scripts/install-checkers.sh
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
+      - name: Install pinned experimental MM0 tools
+        run: |
+          ./scripts/install-mm0-experimental.sh
+          mm0_bin="$HOME/.local/share/halacha-verifier/mm0/toolchain-d2ba6e7d019bdd6134dd89b477becb7fc6e71e43/bin"
+          echo "$mm0_bin" >> "$GITHUB_PATH"
+
       - name: Check toolchain and replay the synthetic package
         run: |
           cargo +1.99.1 run --locked -- doctor --json
@@ -67,9 +73,8 @@ jobs:
           lake check --paranoid --json
           lake comparator --config comparator.json --paranoid --json
 
-      - name: Build pinned experimental MM0 tools and recheck fixture
+      - name: Recheck MM0 demo fixture
         run: |
-          ./scripts/install-mm0-experimental.sh
           mm0_bin="$HOME/.local/share/halacha-verifier/mm0/toolchain-d2ba6e7d019bdd6134dd89b477becb7fc6e71e43/bin"
           PATH="$mm0_bin:$PATH" ./scripts/check_mm0_demo.sh
 

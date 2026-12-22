@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "id": "lehrhaus-nation-citizens-2026",
+  "publication": {
+    "title": {
+      "en": "The Lehrhaus — ‘A Nation for all its Citizens’: A Halakhic Analysis",
+      "he": "להרהוס — ׳אומה לכל אזרחיה׳: ניתוח הלכתי"
+    },
+    "publisher": {
+      "en": "The Lehrhaus",
+      "he": "The Lehrhaus"
+    },
+    "issue_date_label": {
+      "en": "July 30, 2026",
+      "he": "30 ביולי 2026"
+    },
+    "gregorian_publication_date": "2026-07-30",
+    "contents_url": "https://thelehrhaus.com/commentary/a-nation-for-all-its-citizens-a-halakhic-analysis/",
+    "inventory_basis": {
+      "en": "The publisher's page identifies the named author and publication date, presents one complete article, has a distinct conclusion, and ends with numbered notes through note 65. This inventory covers that article only.",
+      "he": "עמוד המו״ל מזהה את המחבר ואת תאריך הפרסום, מציג מאמר שלם אחד, כולל סעיף סיכום נפרד ומסתיים בהערות ממוספרות עד הערה 65. הרשימה מכסה מאמר זה בלבד."
+    },
+    "inventory_complete": true
+  },
+  "queue_notice": {
+    "en": "This is a publication inventory and editorial queue, not an audit. A queued item has no checked finding or halachic verdict.",
+    "he": "זוהי רשימת פרסום ותור עריכה, לא ביקורת. פריט שבתור עדיין אינו כולל ממצא בדוק או מסקנה הלכתית."
+  },
+  "units": [
+    {
+      "id": "lehrhaus-nation-citizens-essay",
+      "source_id": "lehrhaus-nation-citizens-2026",
+      "kind": "standalone_essay",
+      "title": {
+        "en": "‘A Nation for all its Citizens’: A Halakhic Analysis",
+        "he": "׳אומה לכל אזרחיה׳: ניתוח הלכתי"
+      },
+      "author": "Aryeh Dienstag",
+      "source_url": "https://thelehrhaus.com/commentary/a-nation-for-all-its-citizens-a-halakhic-analysis/",
+      "status": "queued",
+      "reason": {
+        "en": "The publisher presents one complete, substantial researched essay by Aryeh Dienstag, published July 30, 2026, with sections on biblical and Talmudic sources, Rishonim, later authorities, and current applications. Queue status is intake only; no audit or halachic judgment is recorded.",
+        "he": "המו״ל מציג מאמר מחקרי שלם ומקיף אחד מאת אריה דינשטאג, שפורסם ב־30 ביולי 2026, ובו פרקים על מקרא ותלמוד, ראשונים, פוסקים מאוחרים ויישומים בני זמננו. מצב התור מציין קליטה בלבד; לא נערכה ביקורת ולא נרשמה קביעה הלכתית."
+      }
+    }
+  ]
+}

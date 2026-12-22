@@ -21,10 +21,11 @@ name = "Emunat Itecha journal download index"
 kind = "html_index"
 url = "https://www.toraland.org.il/%D7%93%D7%A4%D7%99-%D7%A0%D7%97%D7%99%D7%AA%D7%94/%D7%A7%D7%91%D7%A6%D7%99-%D7%90%D7%9E%D7%95%D7%A0%D7%AA-%D7%A2%D7%AA%D7%99%D7%9A-%D7%9C%D7%94%D7%95%D7%A8%D7%93%D7%94/"
 language = "he"
-scope = "The institute's twenty newest published issue and PDF links"
+scope = "The last-listed issue PDF; the official index identified issue 153 (Tishrei 5787) as newest when checked on 2026-12-22"
 eligibility_rule = "Select an identifiable new issue or article index. Check the actual article and author before admitting it to the halakhic audit queue."
 item_selector = "a[href*='/media/']"
-max_items = 20
+max_items = 1
+select_last_items = true
 
 [[sources]]
 id = "etzion-hebrew-publications"
@@ -79,7 +80,17 @@ name = "Hakirah current journal issue"
 kind = "html_index"
 url = "https://hakirah.org/"
 language = "en"
-scope = "The first current-issue link shown on the journal homepage"
+scope = "The homepage's View Current Issue link (Volume 39 as checked on 2026-12-22); update the selector when a new volume is released"
 eligibility_rule = "Audit a complete article only after checking the current issue page, named author, access, and direct relevance to halakhah. Exclude general Jewish studies and issue notices."
-item_selector = "a[href*='Volume']"
-max_items = 1
+item_selector = "a[href*='Volume%2039.htm']"
+fallback_charset = "windows-1252"
+
+# Verified 2026-12-22: endpoint returns application/rss+xml.
+[[sources]]
+id = "lehrhaus-publications"
+name = "The Lehrhaus recent publications"
+kind = "rss"
+url = "https://thelehrhaus.com/feed/"
+language = "en"
+scope = "Recent essays, commentary, book reviews and other publications from The Lehrhaus"
+eligibility_rule = "Keep only substantial halachic analysis, complete responsa, or researched source essays by named authors or the institution. Confirm the complete original text, exact unit boundary, author and publication date. Exclude general Torah commentary without a halachic argument, editor letters, short notices, and routine practical Q&A."

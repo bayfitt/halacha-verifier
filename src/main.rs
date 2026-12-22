@@ -5,7 +5,7 @@ use std::{
 };
 
 use clap::{Parser, Subcommand};
-use halacha_source_discovery::{complete_coverage, discover, parse_config};
+use halacha_source_discovery::{configured_responses_complete, discover, parse_config};
 use halacha_verifier::{
     ClaimRecord, FindingStatus, VerificationReport, package_directory, read_package_root,
     validate_package, verify_path,
@@ -29,7 +29,7 @@ enum Command {
         #[arg(long)]
         json: bool,
     },
-    /// Re-run every Lean proof and formula-derived cvc5 check in a ZIP or directory.
+    /// Replay Lean proofs, formula-derived cvc5 checks and any attached MM0 kernel checks in a ZIP or directory.
     Verify {
         package: PathBuf,
         #[arg(long)]
@@ -96,6 +96,7 @@ fn print_report(report: &VerificationReport, json: bool) -> Result<(), Box<dyn s
     );
     println!("Argument links checked by Lean: {}", report.lean_checks);
     println!("cvc5 runs: {}", report.solver_checks);
+    println!("MM0 kernel checks: {}", report.mm0_checks);
     println!("Files hashed: {}", report.files_checked);
     println!("Sandboxed: {}", report.sandboxed);
     for finding in &report.findings {
@@ -180,14 +181,14 @@ fn discover_sources(
     } else {
         println!("{}", String::from_utf8(serialized)?);
     }
-    if !complete_coverage(&report) {
-        return Err("one or more sources failed or the scan produced no candidates; treat coverage as incomplete".into());
+    if !configured_responses_complete(&report) {
+        return Err("one or more configured endpoint responses were inaccessible, truncated, or had skipped entries; treat the scan as incomplete".into());
     }
     Ok(())
 }
 
 fn explain(package: &Path, claim_id: &str) -> Result<(), Box<dyn std::error::Error>> {
-    let (root, _staging) = read_package_root(package)?;
+    let (root, _staging, _archive_sha256) = read_package_root(package)?;
     let (audit, claims, _, _) = validate_package(&root)?;
     let claim = claims
         .iter()

@@ -4,13 +4,14 @@
   "title": "Halacha Verifier claim and ordered inference chain",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema_version", "id", "finding_id", "proposition", "conclusion", "premises", "argument_chain", "lean_check"],
+  "required": ["schema_version", "id", "finding_id", "proposition", "conclusion", "proposition_formalization", "premises", "argument_chain", "lean_check"],
   "properties": {
-    "schema_version": {"const": 3},
+    "schema_version": {"const": 5},
     "id": {"$ref": "#/$defs/id"},
     "finding_id": {"$ref": "#/$defs/id"},
     "proposition": {"$ref": "#/$defs/localized"},
     "conclusion": {"$ref": "#/$defs/formula"},
+    "proposition_formalization": {"$ref": "#/$defs/proposition_formalization"},
     "premises": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/premise"}},
     "argument_chain": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/link"}},
     "lean_check": {
@@ -44,6 +45,16 @@
         "language": {"$ref": "#/$defs/source_language"},
         "quoted_text": {"type": "string", "minLength": 1, "maxLength": 16384},
         "quoted_text_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "assessment": {"const": "supported"},
+        "rationale": {"$ref": "#/$defs/localized"},
+        "uncertainty": {"type": "array", "maxItems": 0}
+      }
+    },
+    "proposition_formalization": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["assessment", "rationale", "uncertainty"],
+      "properties": {
         "assessment": {"const": "supported"},
         "rationale": {"$ref": "#/$defs/localized"},
         "uncertainty": {"type": "array", "maxItems": 0}

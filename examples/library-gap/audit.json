@@ -1,5 +1,5 @@
 {
-  "schema_version": 3,
+  "schema_version": 4,
   "id": "synthetic-library-tuesday",
   "published_at": "2026-12-21T00:00:00Z",
   "title": {
@@ -8,6 +8,7 @@
   },
   "author": "Halacha Verifier synthetic example",
   "work": "Fictional Monday and Tuesday rule",
+  "material_claim_inventory_complete": true,
   "coverage": {
     "work_id": "synthetic-library-rule",
     "work_title": {
@@ -19,6 +20,10 @@
       "fictional-library-rule"
     ],
     "current_unit_id": "whole-rule",
+    "queue_ref": {
+      "inventory_id": "synthetic-library-rule",
+      "unit_id": "whole-rule"
+    },
     "units": [
       {
         "id": "whole-rule",
@@ -75,8 +80,8 @@
     "model_id": "synthetic-fixture-no-model",
     "model_sha256": "ca4118dad8181b53f39346792d4c466a6f54be89a8057765d45f68a43c20fbf3",
     "prompt_sha256": "e05eed8cabab74d6ee3df57af7cf81bfe5f0f60113565c2a0b3cdb06099dc015",
-    "input_sha256": "b3e6b5cae116627d3f48265a10ecce20eb7820db8fd32ddd35ce374f08656dfa",
-    "output_sha256": "b2986e85f9438cd86c332372c8fc8fb68ac68c1de098330507e993e1d239aca8",
+    "input_sha256": "f862fa3bb0b6bbd579cfd7e981d7623c71fd8fae20409a3431513c7d35cdd249",
+    "output_sha256": "2240eba613db2bc55495bb517dcdd72e762702e1ff70e4782c8023c73ce17967",
     "deterministic_decode": true,
     "temperature_milli": 0,
     "seed": 0,

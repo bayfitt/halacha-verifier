@@ -6,7 +6,9 @@ The current core is classical propositional logic. A claim is represented by a f
 
 The generated comparator configuration permits the Lean axioms `propext`, `Classical.choice` and `Quot.sound`. The pinned Lean build also runs `lake check --paranoid --json`; the proof core's `AxiomAudit.lean` prints dependencies for its examples. These assumptions are part of the proof boundary and must remain in the released checker report or CI evidence.
 
-The separate MM0 fixture is experimental. Its `.mm0` file declares K/S, modus ponens and the identity theorem, its `.mm1` file supplies a proof, and the pinned upstream `mm0-c` kernel checks MMB. CI runs that fixture as a second proof-kernel example. No audit claim is yet exported to MM0, so the fixture adds no second-checker coverage to a published claim.
+MM0 adds claim-bound supplementary checks for a bounded positive fragment. For an eligible `supported` or `conditional` link, the package generator can prove the target when it is one of the link inputs or a conjunction tree built from them. It declares one exact input formula per axiom and uses a conjunction-introduction rule. Replay regenerates the `.mm0` and `.mm1` files from the claim JSON, compiles the proof to MMB and checks MMB with the pinned MM0 C kernel in Bubblewrap. The report binds each result to the exact claim, ordered inputs, target, generated sources, MMB digest, upstream commit and binary hashes.
+
+This extra check does not cover every supported formula and cannot prove non-entailment, contradiction or inconsistency. Lean and cvc5 remain the primary checks. A passing MM0 theorem still proves only a relation among encoded formulas; it does not establish a source reading, translation or complete claim inventory. Schema version 4 requires the editor's `material_claim_inventory_complete: true` attestation before packaging; the checker can validate the field, not the completeness claim itself. MMC remains outside the trust path: it is a programming-language/compiler project, not the halachic argument prover, and the current compiler proof has an admitted axiom.
 
 Atom IDs are local to one formalization. Their modality labels (factual, obligation, prohibition, permission, exempted, exception, uncertain or other) keep categories distinct in the encoding. The core does not derive a permission from an obligation, determine which authority outranks another, or select a halachic exception policy. Relations such as `interprets`, `adds_premise`, `applies_exception` and `outranks` are explicit audit labels; the labels do not assert that a historical source supports the relationship.
 
@@ -24,7 +26,7 @@ For each ordered link, let `P` be the conjunction of its listed input formulas a
 
 For `supported`, `conditional` and `contradiction`, cvc5 also checks that the input premises have at least one model. This prevents an inconsistent premise set from making an entailment or refutation pass only by vacuous logic. An unsatisfiable input set must be reported as `internal_inconsistency`.
 
-The formulas and the plain-language premise descriptions are separate fields. Formal acceptance does not show that a description accurately represents a source. `conditional` is an editorial classification in the package; the checker verifies the stated conditional entailment but does not decide which premise is extra.
+The formulas and their plain-language descriptions are separate fields. Each claim now records an automated bilingual assessment of whether its proposition corresponds to its conclusion formula, and the input/output digests bind that assessment to the exact text and formula. This makes the formalization step visible and reviewable; it does not turn translation or interpretation into a theorem, and the verifier does not rerun the analyzer. Formal acceptance does not show that a premise description accurately represents a source. `conditional` is an editorial classification in the package; the checker verifies the stated conditional entailment but does not decide which premise is extra.
 
 ## First issue and historical claims
 
@@ -42,4 +44,4 @@ The private Reader database may be used during research. Its files, paths and pr
 
 ## Reproducibility
 
-The checker validates the package inventory and SHA-256 manifest, refuses extra package files, runs Lean's paranoid comparator and cvc5 inside Bubblewrap, and records the pinned tool versions and binary hashes. SHA-256 is a change detector, not an authorship signature. The package command releases an archive only when every encoded material claim and link passes the checks described above.
+The checker validates the package inventory and SHA-256 manifest, refuses extra package files, runs Lean's paranoid comparator, the exact pinned Linux x86_64 cvc5 1.5.0 binary, and attached MM0 proofs inside Bubblewrap, and records checker versions and binary hashes. The cvc5 hash is checked against the release binary installed from the checksum-pinned archive. SHA-256 is a change detector, not an authorship signature. The package command releases an archive only when every encoded material claim and link passes the checks described above.

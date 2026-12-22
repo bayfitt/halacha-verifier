@@ -12,10 +12,15 @@ use thiserror::Error;
 use walkdir::WalkDir;
 use zip::{DateTime, ZipArchive, ZipWriter, write::SimpleFileOptions};
 
-pub const AUDIT_SCHEMA_VERSION: u16 = 3;
+mod mm0;
+
+pub const AUDIT_SCHEMA_VERSION: u16 = 4;
+pub const CLAIM_SCHEMA_VERSION: u16 = 5;
 const MAX_ARCHIVE_BYTES: u64 = 512 * 1024 * 1024;
 const MAX_ARCHIVE_ENTRIES: usize = 4096;
 const MAX_ENTRY_BYTES: u64 = 64 * 1024 * 1024;
+const CVC5_LINUX_X86_64_SHA256: &str =
+    "f8ddc08a292b0d21ff0ec68371c742c14abe09df3a118ba913ec7e47459b602c";
 pub const SOURCE_NOTICE_EN: &str = "Quotations come from my personal database. Sefaria links are provided for reference. I cannot guarantee that every letter matches.";
 
 #[derive(Debug, Error)]
@@ -116,8 +121,19 @@ pub struct WorkCoverage {
     /// Public source IDs that identify the work and establish its unit list.
     pub inventory_source_ids: Vec<String>,
     pub current_unit_id: String,
+    /// Optional intake-queue identity. Public Site records must include it and
+    /// the feed gate reconciles it against the reviewed queue inventory.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub queue_ref: Option<QueueUnitReference>,
     /// Full work order, including units that are still queued or in review.
     pub units: Vec<CoverageUnit>,
+}
+
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct QueueUnitReference {
+    pub inventory_id: String,
+    pub unit_id: String,
 }
 
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
@@ -179,6 +195,8 @@ pub struct AuditRecord {
     pub title: LocalizedText,
     pub author: String,
     pub work: String,
+    /// Human attestation that the submitted findings inventory covers every material claim.
+    pub material_claim_inventory_complete: bool,
     pub coverage: WorkCoverage,
     pub source_analysis: SourceAnalysisRun,
     pub topics: Vec<String>,
@@ -455,12 +473,24 @@ pub struct LeanCheck {
 
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]
+pub struct PropositionFormalization {
+    /// Automated assessment that the bilingual prose corresponds to the encoded conclusion formula.
+    pub assessment: SourceMappingAssessment,
+    /// Plain-language explanation of the proposed prose-to-formula mapping.
+    pub rationale: LocalizedText,
+    /// Nonempty uncertainty blocks publication.
+    pub uncertainty: Vec<LocalizedText>,
+}
+
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
 pub struct ClaimRecord {
     pub schema_version: u16,
     pub id: String,
     pub finding_id: String,
     pub proposition: LocalizedText,
     pub conclusion: Formula,
+    pub proposition_formalization: PropositionFormalization,
     pub premises: Vec<Premise>,
     pub argument_chain: Vec<ArgumentLink>,
     pub lean_check: LeanCheck,
@@ -478,11 +508,14 @@ pub struct IntegrityFile {
 pub struct VerificationReport {
     pub schema_version: u16,
     pub audit_id: String,
+    pub material_claim_inventory_complete: bool,
     pub claims_checked: usize,
+    pub proposition_formalizations_checked: usize,
     pub source_mappings_checked: usize,
     pub files_checked: usize,
     pub lean_checks: usize,
     pub solver_checks: usize,
+    pub mm0_checks: usize,
     pub audit_sha256: String,
     pub findings: Vec<Finding>,
     pub check_results: Vec<CheckResult>,
@@ -746,6 +779,11 @@ pub fn parse_audit(root: &Path) -> Result<AuditRecord, VerifyError> {
             "author and work must be identified".into(),
         ));
     }
+    if !audit.material_claim_inventory_complete {
+        return Err(VerifyError::Invalid(
+            "material claim inventory must be explicitly attested complete".into(),
+        ));
+    }
     if audit.findings.is_empty() {
         return Err(VerifyError::Invalid(
             "a published audit must contain at least one checked finding".into(),
@@ -893,6 +931,16 @@ fn validate_work_coverage(
             "coverage work and current-unit ids must be lowercase slugs".into(),
         ));
     }
+    if let Some(queue_ref) = &coverage.queue_ref {
+        if !valid_id(&queue_ref.inventory_id)
+            || !valid_id(&queue_ref.unit_id)
+            || queue_ref.unit_id != coverage.current_unit_id
+        {
+            return Err(VerifyError::Invalid(
+                "coverage queue reference must use valid IDs and name the current unit".into(),
+            ));
+        }
+    }
     require_bilingual("coverage work title", &coverage.work_title)?;
     if !coverage.inventory_complete {
         return Err(VerifyError::Invalid(
@@ -963,7 +1011,7 @@ fn require_bilingual(field: &str, value: &LocalizedText) -> Result<(), VerifyErr
 pub fn parse_claim(path: &Path) -> Result<ClaimRecord, VerifyError> {
     let bytes = fs::read(path).map_err(|error| io_error(path, error))?;
     let claim: ClaimRecord = serde_json::from_slice(&bytes)?;
-    if claim.schema_version != AUDIT_SCHEMA_VERSION {
+    if claim.schema_version != CLAIM_SCHEMA_VERSION {
         return Err(VerifyError::Invalid(format!(
             "claim {} has an unsupported schema version",
             claim.id
@@ -975,6 +1023,18 @@ pub fn parse_claim(path: &Path) -> Result<ClaimRecord, VerifyError> {
         ));
     }
     require_bilingual("claim proposition", &claim.proposition)?;
+    if claim.proposition_formalization.assessment != SourceMappingAssessment::Supported
+        || !claim.proposition_formalization.uncertainty.is_empty()
+    {
+        return Err(VerifyError::Invalid(format!(
+            "claim {} proposition-to-formula mapping must be supported and have no unresolved uncertainty",
+            claim.id
+        )));
+    }
+    require_bilingual(
+        "claim proposition-to-formula rationale",
+        &claim.proposition_formalization.rationale,
+    )?;
     if claim.premises.is_empty() {
         return Err(VerifyError::Invalid(format!(
             "claim {} has no explicit premises",
@@ -1110,6 +1170,90 @@ pub fn check_integrity(root: &Path) -> Result<(usize, String), VerifyError> {
     let audit_path = root.join("audit.json");
     let digest = sha256(&fs::read(&audit_path).map_err(|error| io_error(&audit_path, error))?);
     Ok((listed.len(), digest))
+}
+
+fn expected_mm0_attachments(
+    root: &Path,
+    claims: &[ClaimRecord],
+) -> Result<Vec<mm0::ProofAttachment>, VerifyError> {
+    let mut attachments = Vec::new();
+    for claim in claims {
+        let path = root.join(format!("claims/{}.json", claim.finding_id));
+        let claim_bytes = fs::read(&path).map_err(|error| io_error(&path, error))?;
+        let claim_digest = sha256(&claim_bytes);
+        for link in &claim.argument_chain {
+            if let Some(attachment) = mm0::export_link(claim, link, &claim_digest)? {
+                attachments.push(attachment);
+            }
+        }
+    }
+    Ok(attachments)
+}
+
+fn validate_mm0_attachments(
+    root: &Path,
+    expected: &[mm0::ProofAttachment],
+    required: bool,
+) -> Result<bool, VerifyError> {
+    let mut expected_paths = BTreeSet::new();
+    for attachment in expected {
+        if !expected_paths.insert(attachment.mm0_path.as_str())
+            || !expected_paths.insert(attachment.mm1_path.as_str())
+        {
+            return Err(VerifyError::Invalid(
+                "MM0 exporter generated duplicate proof paths".into(),
+            ));
+        }
+    }
+    let mut observed = BTreeSet::new();
+    for item in WalkDir::new(root).follow_links(false) {
+        let item = item.map_err(|error| VerifyError::Invalid(error.to_string()))?;
+        if !item.file_type().is_file() {
+            continue;
+        }
+        let relative = item
+            .path()
+            .strip_prefix(root)
+            .map_err(|error| VerifyError::Invalid(error.to_string()))?
+            .to_string_lossy()
+            .replace('\\', "/");
+        if relative.starts_with("mm0/") {
+            observed.insert(relative);
+        }
+    }
+    if observed.is_empty() {
+        if required && !expected.is_empty() {
+            return Err(VerifyError::Invalid(
+                "proof archive is missing its generated MM0 attachments".into(),
+            ));
+        }
+        return Ok(false);
+    }
+    if observed
+        != expected_paths
+            .iter()
+            .map(|path| (*path).to_owned())
+            .collect()
+    {
+        return Err(VerifyError::Invalid(
+            "MM0 attachment inventory does not match the eligible claim links".into(),
+        ));
+    }
+    for attachment in expected {
+        for (path, expected_bytes) in [
+            (&attachment.mm0_path, &attachment.mm0),
+            (&attachment.mm1_path, &attachment.mm1),
+        ] {
+            let full_path = root.join(validate_relative_path(path)?);
+            let actual = fs::read(&full_path).map_err(|error| io_error(&full_path, error))?;
+            if actual != *expected_bytes {
+                return Err(VerifyError::Invalid(format!(
+                    "MM0 attachment {path} does not match its claim-bound deterministic export"
+                )));
+            }
+        }
+    }
+    Ok(true)
 }
 
 pub fn validate_package(
@@ -1338,6 +1482,8 @@ pub fn validate_package(
             "integrity inventory is incomplete".into(),
         ));
     }
+    let mm0_attachments = expected_mm0_attachments(root, &claims)?;
+    validate_mm0_attachments(root, &mm0_attachments, false)?;
     let mut allowed = BTreeSet::from([
         "audit.json".to_owned(),
         "integrity.json".to_owned(),
@@ -1346,6 +1492,10 @@ pub fn validate_package(
     for finding in &audit.findings {
         allowed.insert(format!("claims/{}.json", finding.id));
         allowed.insert(format!("claims/{}.lean", finding.id));
+    }
+    for attachment in &mm0_attachments {
+        allowed.insert(attachment.mm0_path.clone());
+        allowed.insert(attachment.mm1_path.clone());
     }
     for item in WalkDir::new(root).follow_links(false) {
         let item = item.map_err(|error| VerifyError::Invalid(error.to_string()))?;
@@ -1359,7 +1509,14 @@ pub fn validate_package(
             .to_string_lossy()
             .replace('\\', "/");
         if item.file_type().is_dir() {
-            if relative != "claims" {
+            let allowed_claim_dir = relative == "claims";
+            let allowed_mm0_dir = relative == "mm0"
+                || (relative.starts_with("mm0/")
+                    && relative.split('/').count() == 2
+                    && mm0_attachments
+                        .iter()
+                        .any(|proof| proof.mm0_path.starts_with(&format!("{relative}/"))));
+            if !allowed_claim_dir && !allowed_mm0_dir {
                 return Err(VerifyError::Invalid(format!(
                     "unapproved public package directory {relative}"
                 )));
@@ -1387,7 +1544,20 @@ fn source_analysis_digests(
 
     let mut input_rows = Vec::new();
     let mut output_rows = Vec::new();
+    let mut formalization_inputs = Vec::new();
+    let mut formalization_outputs = Vec::new();
     for claim in ordered_claims {
+        formalization_inputs.push(serde_json::json!({
+            "claim_id": claim.id,
+            "proposition": claim.proposition,
+            "conclusion": claim.conclusion,
+        }));
+        formalization_outputs.push(serde_json::json!({
+            "claim_id": claim.id,
+            "assessment": claim.proposition_formalization.assessment,
+            "rationale": claim.proposition_formalization.rationale,
+            "uncertainty": claim.proposition_formalization.uncertainty,
+        }));
         let mut premises = claim.premises.iter().collect::<Vec<_>>();
         premises.sort_by(|left, right| left.id.cmp(&right.id));
         for premise in premises {
@@ -1428,8 +1598,16 @@ fn source_analysis_digests(
             }
         }
     }
-    let input = serde_json::json!({"schema_version": 1, "mappings": input_rows});
-    let output = serde_json::json!({"schema_version": 1, "mappings": output_rows});
+    let input = serde_json::json!({
+        "schema_version": 2,
+        "mappings": input_rows,
+        "formalizations": formalization_inputs,
+    });
+    let output = serde_json::json!({
+        "schema_version": 2,
+        "mappings": output_rows,
+        "formalizations": formalization_outputs,
+    });
     let input_bytes = serde_json::to_vec(&input)?;
     let output_bytes = serde_json::to_vec(&output)?;
     Ok((sha256(&input_bytes), sha256(&output_bytes)))
@@ -1550,13 +1728,56 @@ fn extract_archive(archive_path: &Path, root: &Path) -> Result<(), VerifyError> 
     Ok(())
 }
 
-pub fn read_package_root(path: &Path) -> Result<(PathBuf, Option<tempfile::TempDir>), VerifyError> {
+pub fn read_package_root(
+    path: &Path,
+) -> Result<(PathBuf, Option<tempfile::TempDir>, Option<String>), VerifyError> {
     if path.is_dir() {
-        return Ok((path.to_owned(), None));
+        return Ok((path.to_owned(), None, None));
     }
     let staging = create_staging_dir()?;
-    extract_archive(path, staging.path())?;
-    Ok((staging.path().to_owned(), Some(staging)))
+    let snapshot_path = staging.path().join("source.zip");
+    let mut source = File::open(path).map_err(|error| io_error(path, error))?;
+    let metadata = source.metadata().map_err(|error| io_error(path, error))?;
+    if !metadata.is_file() || metadata.len() > MAX_ARCHIVE_BYTES {
+        return Err(VerifyError::Invalid(
+            "audit archive must be a regular file no larger than 512 MiB".into(),
+        ));
+    }
+    let mut snapshot = File::options()
+        .write(true)
+        .create_new(true)
+        .open(&snapshot_path)
+        .map_err(|error| io_error(&snapshot_path, error))?;
+    let mut hasher = Sha256::new();
+    let mut copied = 0u64;
+    let mut buffer = [0u8; 64 * 1024];
+    loop {
+        let count = source
+            .read(&mut buffer)
+            .map_err(|error| io_error(path, error))?;
+        if count == 0 {
+            break;
+        }
+        copied = copied.saturating_add(count as u64);
+        if copied > MAX_ARCHIVE_BYTES {
+            return Err(VerifyError::Invalid(
+                "audit archive exceeds the 512 MiB compressed-size limit".into(),
+            ));
+        }
+        snapshot
+            .write_all(&buffer[..count])
+            .map_err(|error| io_error(&snapshot_path, error))?;
+        hasher.update(&buffer[..count]);
+    }
+    snapshot
+        .flush()
+        .map_err(|error| io_error(&snapshot_path, error))?;
+    drop(snapshot);
+    let archive_sha256 = format!("{:x}", hasher.finalize());
+    let contents_root = staging.path().join("contents");
+    fs::create_dir(&contents_root).map_err(|error| io_error(&contents_root, error))?;
+    extract_archive(&snapshot_path, &contents_root)?;
+    Ok((contents_root, Some(staging), Some(archive_sha256)))
 }
 
 fn formula_for_node<'a>(claim: &'a ClaimRecord, node: &str) -> Result<&'a Formula, VerifyError> {
@@ -2145,7 +2366,7 @@ fn executable_path(command: &str) -> Result<PathBuf, VerifyError> {
     Err(VerifyError::Tool(format!("{command} is missing from PATH")))
 }
 
-fn checked_toolchain_versions() -> Result<BTreeMap<String, String>, VerifyError> {
+fn checked_toolchain_versions(include_mm0: bool) -> Result<BTreeMap<String, String>, VerifyError> {
     let solver = solver_path()?;
     let lean = executable_path("lean")?;
     let lake = executable_path("lake")?;
@@ -2177,18 +2398,228 @@ fn checked_toolchain_versions() -> Result<BTreeMap<String, String>, VerifyError>
     }
     versions.insert("lean_binary_sha256".into(), sha256_file(&lean)?);
     versions.insert("lake_binary_sha256".into(), sha256_file(&lake)?);
-    versions.insert("cvc5_binary_sha256".into(), sha256_file(&solver)?);
+    let cvc5_binary_sha256 = sha256_file(&solver)?;
+    if cvc5_binary_sha256 != CVC5_LINUX_X86_64_SHA256 {
+        return Err(VerifyError::Tool(format!(
+            "cvc5 binary digest mismatch: expected the pinned Linux x86_64 release {CVC5_LINUX_X86_64_SHA256}, got {cvc5_binary_sha256}"
+        )));
+    }
+    versions.insert("cvc5_binary_sha256".into(), cvc5_binary_sha256);
+    if include_mm0 {
+        let mm0_rs = executable_path("mm0-rs")?;
+        let mm0_c = executable_path("mm0-c")?;
+        if mm0_rs.parent() != mm0_c.parent() {
+            return Err(VerifyError::Tool(
+                "mm0-rs and mm0-c must come from the same pinned toolchain directory".into(),
+            ));
+        }
+        let provenance_path = mm0_rs
+            .parent()
+            .ok_or_else(|| VerifyError::Tool("MM0 binary has no parent directory".into()))?
+            .join("provenance.json");
+        let provenance_bytes = fs::read(&provenance_path).map_err(|error| {
+            VerifyError::Tool(format!(
+                "could not read the MM0 installer provenance at {}: {error}",
+                provenance_path.display()
+            ))
+        })?;
+        let provenance: serde_json::Value = serde_json::from_slice(&provenance_bytes)?;
+        let mm0_rs_sha256 = sha256_file(&mm0_rs)?;
+        let mm0_c_sha256 = sha256_file(&mm0_c)?;
+        if provenance
+            .get("schema_version")
+            .and_then(serde_json::Value::as_u64)
+            != Some(1)
+            || provenance
+                .get("source_commit")
+                .and_then(serde_json::Value::as_str)
+                != Some(mm0::UPSTREAM_COMMIT)
+            || provenance
+                .get("mm0_rs_sha256")
+                .and_then(serde_json::Value::as_str)
+                != Some(&mm0_rs_sha256)
+            || provenance
+                .get("mm0_c_sha256")
+                .and_then(serde_json::Value::as_str)
+                != Some(&mm0_c_sha256)
+            || provenance
+                .get("cargo_lock_sha256")
+                .and_then(serde_json::Value::as_str)
+                .is_none_or(|digest| !valid_sha256(digest))
+            || ["rustc_version", "cargo_version", "c_compiler_version"]
+                .iter()
+                .any(|name| {
+                    provenance
+                        .get(*name)
+                        .and_then(serde_json::Value::as_str)
+                        .is_none_or(|value| value.trim().is_empty())
+                })
+        {
+            return Err(VerifyError::Tool(
+                "MM0 binaries do not match their pinned installer provenance".into(),
+            ));
+        }
+        versions.insert("mm0_upstream_commit".into(), mm0::UPSTREAM_COMMIT.into());
+        versions.insert("mm0_rs_binary_sha256".into(), mm0_rs_sha256);
+        versions.insert("mm0_c_binary_sha256".into(), mm0_c_sha256);
+        versions.insert("mm0_provenance_sha256".into(), sha256(&provenance_bytes));
+        for name in [
+            "cargo_lock_sha256",
+            "rustc_version",
+            "cargo_version",
+            "c_compiler_version",
+        ] {
+            versions.insert(
+                format!("mm0_{name}"),
+                provenance[name].as_str().unwrap_or_default().to_owned(),
+            );
+        }
+    }
     Ok(versions)
 }
 
-pub fn verify_package(
+fn sandboxed_mm0_command(
+    executable: &Path,
+    arguments: impl IntoIterator<Item = PathBuf>,
+    writable: Option<&Path>,
+    read_only: Option<&Path>,
+) -> Result<Command, VerifyError> {
+    let bwrap = executable_path("bwrap")?;
+    let path = std::env::var_os("PATH").unwrap_or_default();
+    let mut command = Command::new(bwrap);
+    command.args([
+        "--ro-bind",
+        "/",
+        "/",
+        "--tmpfs",
+        "/tmp",
+        "--dev",
+        "/dev",
+        "--proc",
+        "/proc",
+        "--unshare-all",
+        "--die-with-parent",
+        "--new-session",
+        "--clearenv",
+        "--setenv",
+        "PATH",
+    ]);
+    command.arg(path);
+    command.args([
+        "--setenv",
+        "HOME",
+        "/nonexistent",
+        "--setenv",
+        "TMPDIR",
+        "/tmp",
+    ]);
+    if let Some(directory) = writable {
+        command.arg("--bind").arg(directory).arg(directory);
+    }
+    if let Some(directory) = read_only {
+        command.arg("--ro-bind").arg(directory).arg(directory);
+    }
+    command.arg("--").arg(executable).args(arguments);
+    Ok(command)
+}
+
+fn run_mm0_checks(
     root: &Path,
-    source_archive: Option<&Path>,
+    attachments: &[mm0::ProofAttachment],
+) -> Result<Vec<CheckResult>, VerifyError> {
+    let mm0_rs = executable_path("mm0-rs")?;
+    let mm0_c = executable_path("mm0-c")?;
+    let mut results = Vec::new();
+    for attachment in attachments {
+        let mm0_path = root.join(validate_relative_path(&attachment.mm0_path)?);
+        let mm1_path = root.join(validate_relative_path(&attachment.mm1_path)?);
+        let staging = create_staging_dir()?;
+        let mmb_path = staging.path().join("proof.mmb");
+        let compile = sandboxed_mm0_command(
+            &mm0_rs,
+            [
+                PathBuf::from("compile"),
+                PathBuf::from("-W"),
+                mm1_path.clone(),
+                mmb_path.clone(),
+            ],
+            Some(staging.path()),
+            None,
+        )?;
+        let compile_output = run_process_bounded(
+            compile,
+            "pinned MM1-to-MMB compiler",
+            Duration::from_secs(5 * 60),
+        )?;
+        if !compile_output.status.success() || !mmb_path.is_file() {
+            return Err(VerifyError::Tool(format!(
+                "MM1 compilation failed for claim {}, link {}: stdout: {}; stderr: {}",
+                attachment.claim_id,
+                attachment.link_id,
+                String::from_utf8_lossy(&compile_output.stdout),
+                String::from_utf8_lossy(&compile_output.stderr)
+            )));
+        }
+        let spec = File::open(&mm0_path).map_err(|error| io_error(&mm0_path, error))?;
+        let mut check =
+            sandboxed_mm0_command(&mm0_c, [mmb_path.clone()], None, Some(staging.path()))?;
+        check.stdin(Stdio::from(spec));
+        let check_output =
+            run_process_bounded(check, "MM0 reference kernel", Duration::from_secs(5 * 60))?;
+        if !check_output.status.success() {
+            return Err(VerifyError::Tool(format!(
+                "MM0 kernel rejected claim {}, link {}: stdout: {}; stderr: {}",
+                attachment.claim_id,
+                attachment.link_id,
+                String::from_utf8_lossy(&check_output.stdout),
+                String::from_utf8_lossy(&check_output.stderr)
+            )));
+        }
+        let mut inputs = BTreeMap::from([
+            (
+                attachment.claim_path.clone(),
+                attachment.claim_sha256.clone(),
+            ),
+            (attachment.mm0_path.clone(), sha256(&attachment.mm0)),
+            (attachment.mm1_path.clone(), sha256(&attachment.mm1)),
+            (
+                "ordered_link_binding_sha256".into(),
+                attachment.binding_sha256.clone(),
+            ),
+            ("mm0_upstream_commit".into(), mm0::UPSTREAM_COMMIT.into()),
+        ]);
+        inputs.insert("generated/mmb_sha256".into(), sha256_file(&mmb_path)?);
+        results.push(CheckResult {
+            claim_id: attachment.claim_id.clone(),
+            step_id: attachment.link_id.clone(),
+            checker: "mm0-c-pinned-kernel-sandboxed".into(),
+            inputs,
+            result: "accepted".into(),
+            context_result: None,
+            context_output_sha256: None,
+            model: None,
+            output_sha256: sha256(&check_output.stdout),
+            sandboxed: true,
+        });
+    }
+    Ok(results)
+}
+
+fn verify_package(
+    root: &Path,
+    source_archive_sha256: Option<&str>,
 ) -> Result<VerificationReport, VerifyError> {
     let (audit, claims, file_count, audit_hash) = validate_package(root)?;
+    let expected_mm0 = expected_mm0_attachments(root, &claims)?;
+    let mm0_attached = validate_mm0_attachments(root, &expected_mm0, true)?;
+    let mm0_attachments = if mm0_attached {
+        expected_mm0
+    } else {
+        Vec::new()
+    };
     // Reject a missing or unexpected checker before executing any package-supplied Lean file.
     // Hash large checker binaries incrementally so verification does not copy them into memory.
-    let tool_versions = checked_toolchain_versions()?;
+    let tool_versions = checked_toolchain_versions(!mm0_attachments.is_empty())?;
     let mut lean_checks = 0usize;
     let mut solver_checks = 0usize;
     let mut sandboxed = true;
@@ -2242,16 +2673,16 @@ pub fn verify_package(
             });
         }
     }
-    let archive_hash = if let Some(archive) = source_archive {
-        let bytes = fs::read(archive).map_err(|error| io_error(archive, error))?;
-        sha256(&bytes)
-    } else {
-        audit_hash
-    };
+    let mm0_results = run_mm0_checks(root, &mm0_attachments)?;
+    let mm0_checks = mm0_results.len();
+    check_results.extend(mm0_results);
+    let archive_hash = source_archive_sha256.unwrap_or(&audit_hash).to_owned();
     Ok(VerificationReport {
         schema_version: AUDIT_SCHEMA_VERSION,
         audit_id: audit.id,
+        material_claim_inventory_complete: audit.material_claim_inventory_complete,
         claims_checked: claims.len(),
+        proposition_formalizations_checked: claims.len(),
         source_mappings_checked: claims
             .iter()
             .flat_map(|claim| &claim.premises)
@@ -2260,6 +2691,7 @@ pub fn verify_package(
         files_checked: file_count,
         lean_checks,
         solver_checks,
+        mm0_checks,
         audit_sha256: archive_hash,
         findings: audit.findings,
         check_results,
@@ -2314,6 +2746,32 @@ pub fn package_directory(source: &Path, destination: &Path) -> Result<String, Ve
             "package output cannot be inside the source directory".into(),
         ));
     }
+    let audit = parse_audit(&source)?;
+    let mut claims = Vec::new();
+    for finding in &audit.findings {
+        let claim_path = source.join(format!("claims/{}.json", finding.id));
+        claims.push(parse_claim(&claim_path)?);
+    }
+    let mm0_attachments = expected_mm0_attachments(&source, &claims)?;
+    let mut generated_mm0 = BTreeMap::new();
+    for attachment in mm0_attachments {
+        for (relative, bytes) in [
+            (attachment.mm0_path, attachment.mm0),
+            (attachment.mm1_path, attachment.mm1),
+        ] {
+            if source.join(&relative).exists() {
+                return Err(VerifyError::Invalid(format!(
+                    "MM0 attachments are generated by package; remove source file {relative}"
+                )));
+            }
+            if generated_mm0.insert(relative.clone(), bytes).is_some() {
+                return Err(VerifyError::Invalid(format!(
+                    "MM0 exporter generated duplicate path {relative}"
+                )));
+            }
+        }
+    }
+
     let mut files = BTreeMap::new();
     for item in WalkDir::new(&source).follow_links(false) {
         let item = item.map_err(|error| VerifyError::Invalid(error.to_string()))?;
@@ -2345,6 +2803,9 @@ pub fn package_directory(source: &Path, destination: &Path) -> Result<String, Ve
         let bytes = fs::read(item.path()).map_err(|error| io_error(item.path(), error))?;
         files.insert(relative, sha256(&bytes));
     }
+    for (relative, bytes) in &generated_mm0 {
+        files.insert(relative.clone(), sha256(bytes));
+    }
     if !files.contains_key("audit.json") {
         return Err(VerifyError::Invalid(
             "package source must contain audit.json at its root".into(),
@@ -2363,8 +2824,12 @@ pub fn package_directory(source: &Path, destination: &Path) -> Result<String, Ve
         .last_modified_time(DateTime::default())
         .unix_permissions(0o644);
     for (name, digest) in &integrity.files {
-        let path = source.join(validate_relative_path(name)?);
-        let bytes = fs::read(&path).map_err(|error| io_error(path, error))?;
+        let bytes = if let Some(generated) = generated_mm0.get(name) {
+            generated.clone()
+        } else {
+            let path = source.join(validate_relative_path(name)?);
+            fs::read(&path).map_err(|error| io_error(path, error))?
+        };
         if sha256(&bytes) != *digest {
             return Err(VerifyError::Invalid(format!(
                 "package source changed while reading {name}"
@@ -2385,8 +2850,8 @@ pub fn package_directory(source: &Path, destination: &Path) -> Result<String, Ve
 }
 
 pub fn verify_path(path: &Path) -> Result<VerificationReport, VerifyError> {
-    let (root, staging) = read_package_root(path)?;
-    let result = verify_package(&root, if path.is_dir() { None } else { Some(path) });
+    let (root, staging, archive_sha256) = read_package_root(path)?;
+    let result = verify_package(&root, archive_sha256.as_deref());
     drop(staging);
     result
 }
@@ -2394,6 +2859,46 @@ pub fn verify_path(path: &Path) -> Result<VerificationReport, VerifyError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn archive_report_digest_is_bound_to_the_extracted_snapshot() {
+        let directory = tempfile::tempdir().expect("temporary package directory");
+        let archive_path = directory.path().join("input.zip");
+        let mut archive = ZipWriter::new(File::create(&archive_path).expect("archive file"));
+        for name in ["audit.json", "integrity.json"] {
+            archive
+                .start_file(name, SimpleFileOptions::default())
+                .expect("start archive entry");
+            archive.write_all(b"{}").expect("write archive entry");
+        }
+        archive.finish().expect("finish archive");
+        let expected_digest = sha256_file(&archive_path).expect("hash archive bytes");
+
+        let (root, _staging, observed_digest) =
+            read_package_root(&archive_path).expect("read package snapshot");
+
+        assert!(root.join("audit.json").is_file());
+        assert_eq!(observed_digest.as_deref(), Some(expected_digest.as_str()));
+    }
+
+    #[test]
+    fn source_analysis_digest_binds_the_claim_proposition_to_its_formula() {
+        let example = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/library-gap");
+        let audit: AuditRecord =
+            serde_json::from_slice(&fs::read(example.join("audit.json")).unwrap()).unwrap();
+        let claim: ClaimRecord = serde_json::from_slice(
+            &fs::read(example.join("claims/monday-does-not-entail-tuesday.json")).unwrap(),
+        )
+        .unwrap();
+        let original = source_analysis_digests(&audit, std::slice::from_ref(&claim)).unwrap();
+
+        let mut changed = claim;
+        changed.proposition.en = "The library must close Sunday.".into();
+        let changed = source_analysis_digests(&audit, &[changed]).unwrap();
+
+        assert_ne!(original.0, changed.0);
+        assert_eq!(original.1, changed.1);
+    }
 
     #[test]
     fn coverage_identifies_one_audited_unit_and_keeps_siblings_queued() {
@@ -2406,6 +2911,10 @@ mod tests {
             inventory_complete: true,
             inventory_source_ids: vec!["contents-page".into()],
             current_unit_id: "siman-1".into(),
+            queue_ref: Some(QueueUnitReference {
+                inventory_id: "test-inventory".into(),
+                unit_id: "siman-1".into(),
+            }),
             units: vec![
                 CoverageUnit {
                     id: "siman-1".into(),
@@ -2430,6 +2939,13 @@ mod tests {
         let source_ids = BTreeSet::from(["contents-page".to_owned()]);
         assert!(validate_work_coverage(&coverage, &source_ids).is_ok());
 
+        let mut mismatched_queue_ref = coverage.clone();
+        mismatched_queue_ref.queue_ref = Some(QueueUnitReference {
+            inventory_id: "test-inventory".into(),
+            unit_id: "siman-2".into(),
+        });
+        assert!(validate_work_coverage(&mismatched_queue_ref, &source_ids).is_err());
+
         let mut not_audited = coverage.clone();
         not_audited.units[0].status = CoverageUnitStatus::Queued;
         assert!(validate_work_coverage(&not_audited, &source_ids).is_err());
@@ -2449,6 +2965,20 @@ mod tests {
         let mut duplicate = coverage;
         duplicate.units.push(duplicate.units[0].clone());
         assert!(validate_work_coverage(&duplicate, &source_ids).is_err());
+    }
+
+    #[test]
+    fn material_claim_inventory_must_be_explicitly_attested_complete() {
+        let bytes = include_bytes!("../examples/library-gap/audit.json");
+        let mut audit: AuditRecord = serde_json::from_slice(bytes).expect("example audit parses");
+        audit.material_claim_inventory_complete = false;
+        let directory = tempfile::tempdir().expect("temporary audit directory");
+        std::fs::write(
+            directory.path().join("audit.json"),
+            serde_json::to_vec(&audit).expect("audit serializes"),
+        )
+        .expect("temporary audit is written");
+        assert!(parse_audit(directory.path()).is_err());
     }
 
     #[test]

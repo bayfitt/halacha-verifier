@@ -2,7 +2,7 @@ use std::fs;
 use std::path::PathBuf;
 
 use clap::{Parser, Subcommand};
-use halacha_source_discovery::{complete_coverage, discover, parse_config};
+use halacha_source_discovery::{configured_responses_complete, discover, parse_config};
 
 #[derive(Debug, Parser)]
 #[command(
@@ -62,7 +62,7 @@ fn run_discovery(
     })?;
     let config = parse_config(&config_text).map_err(|error| (error, 2))?;
     let report = discover(&config).map_err(|error| (error, 2))?;
-    let complete = complete_coverage(&report);
+    let responses_complete = configured_responses_complete(&report);
 
     if json || output_path.is_some() {
         let serialized = serde_json::to_string_pretty(&report)
@@ -78,10 +78,11 @@ fn run_discovery(
             "Discovered {} publication candidates",
             report.candidate_count
         );
+        println!("Coverage scope: {}", report.coverage_scope);
         for source in &report.sources {
             match &source.status {
                 halacha_source_discovery::SourceStatus::Complete => println!(
-                    "{} complete with {} candidates",
+                    "{} response parsed with {} candidates",
                     source.source_id, source.candidates_emitted
                 ),
                 halacha_source_discovery::SourceStatus::Empty => {
@@ -93,7 +94,10 @@ fn run_discovery(
                 ),
                 halacha_source_discovery::SourceStatus::NetworkError { .. }
                 | halacha_source_discovery::SourceStatus::ParseError { .. } => {
-                    println!("{} failed to provide complete coverage", source.source_id)
+                    println!(
+                        "{} response could not be parsed completely",
+                        source.source_id
+                    )
                 }
             }
             if let Some(warning) = &source.warning {
@@ -102,11 +106,11 @@ fn run_discovery(
         }
     }
 
-    if complete {
+    if responses_complete {
         Ok(())
     } else {
         Err((
-            "no candidates were returned, or one or more publication sources could not be checked"
+            "no candidates were returned, or one or more configured endpoint responses were inaccessible, truncated, or had skipped entries"
                 .into(),
             1,
         ))

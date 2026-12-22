@@ -9,7 +9,7 @@ The Linux x86_64 package verifier uses:
 - cvc5 1.5.0 for independent SAT/UNSAT checks;
 - Bubblewrap for the sandbox used to run package-provided Lean text.
 
-`scripts/install-checkers.sh` verifies the pinned Lean and cvc5 release archive digests before installing them. `halacha-verifier doctor --json` checks the expected tool versions. The verification report records checker versions and binary digests. The Site feed builder runs `halacha-verifier verify --json` for every package it is about to include.
+`scripts/install-checkers.sh` verifies the pinned Lean and cvc5 release archive digests before installing them. The verifier also checks the installed cvc5 binary against SHA-256 `f8ddc08a292b0d21ff0ec68371c742c14abe09df3a118ba913ec7e47459b602c`, so a replacement binary cannot pass by printing the expected version alone. `halacha-verifier doctor --json` checks the expected tool versions. The verification report records checker versions and binary digests. The Site feed builder runs `halacha-verifier verify --json` for every package it is about to include.
 
 ## Modal builds
 
@@ -25,6 +25,6 @@ Transfer the source into the container separately from these caches. Reload the 
 
 ## Experimental MM0 second checker
 
-The repository has a small MM0/MM1 fixture under `formal/mm0/`. Its upstream is pinned to `digama0/mm0` commit `d2ba6e7d019bdd6134dd89b477becb7fc6e71e43`. MM1 authors the proof; `mm0-rs compile` emits MMB; the C `mm0-c` kernel rechecks MMB against the MM0 specification. Run `scripts/check_mm0_demo.sh` with those tools on `PATH`.
+The repository has a small MM0/MM1 fixture under `formal/mm0/` and emits claim-bound MM0/MM1 sources for a bounded positive-link fragment. The upstream is pinned to `digama0/mm0` commit `d2ba6e7d019bdd6134dd89b477becb7fc6e71e43`. MM1 authors each proof; `mm0-rs compile` emits MMB; the C `mm0-c` kernel rechecks MMB against the generated MM0 specification. `scripts/install-mm0-experimental.sh` builds this separate toolchain and writes a local provenance record. Replay checks the binary hashes against that record. Run `scripts/check_mm0_demo.sh` with those tools on `PATH` to check the standalone smoke fixture.
 
 This is an experimental second proof path. The current MM0 specification describes itself as unstable, so Lean/cvc5 remain the package's primary checkers. MMC is for verified-program compilation; it is not a halachic argument prover, and the upstream compiler proof currently has an admitted axiom. MMC is not part of the package trust base.

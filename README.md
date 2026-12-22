@@ -10,25 +10,41 @@ The companion `halacha-verifier` project makes each published argument chain dow
 
 The first release uses classical propositional formulas. Lean checks a proof of each encoded link. cvc5 checks the matching formula and, for a logical gap, returns a model that the Rust verifier evaluates again. The toolchain is Lean 4.37.1, Lake 5.0.0 and cvc5 1.5.0, with Bubblewrap sandboxing.
 
-The repository also includes an experimental Metamath Zero fixture. MM1 writes the proof, MM0 states its logic and theorem, and `mm0-c` rechecks the compiled proof. It currently demonstrates one identity theorem and is not yet generated for every audit claim. See [the MM0 stack notes](docs/mm0-stack.md).
+The package builder also emits claim-bound MM0/MM1 attachments for positive links in a bounded fragment: a target already present among the inputs, or a conjunction assembled from them. The verifier regenerates the exact files from the claim JSON, compiles MM1 to MMB with the pinned `mm0-rs`, and rechecks MMB with the pinned `mm0-c` kernel. The report records this coverage separately. Gaps, contradictions and other formulas outside the fragment stay on the Lean/cvc5 path. See [the MM0 stack notes](docs/mm0-stack.md).
 
-This verifies relations among the propositions in the package. Each premise also has an automated source-mapping record with an excerpt, locator, fingerprint and plain-language rationale. The package gate checks that the record is complete, pinned and unchanged; it does not prove that a Hebrew or Aramaic reading is faithful to the cited edition. It also does not implement a complete deontic logic, choose a halachic priority rule or issue a practical ruling. The modality tags keep facts, obligations, permissions and related claims distinct; they do not supply those rules. The current challenge configuration permits only `propext`, `Classical.choice` and `Quot.sound`; the paranoid comparator checks transitive axioms against that list.
+This verifies relations among the propositions in the package. Each premise has an automated source-mapping record with an excerpt, locator, fingerprint and plain-language rationale. Claim schema version 5 also records an automated bilingual assessment that the proposition matches the conclusion formula, with a reason bound into the source-analysis trace. These automated assessments remain reviewable evidence, not theorems about translation or interpretation. Audit schema version 4 requires `material_claim_inventory_complete: true` as an editor's attestation that the submitted findings include every material claim. The checker verifies the field but cannot prove that no claim was omitted. It also does not prove that a Hebrew or Aramaic reading is faithful to the cited edition, implement a complete deontic logic, choose a halachic priority rule or issue a practical ruling. The modality tags keep facts, obligations, permissions and related claims distinct; they do not supply those rules. The current challenge configuration permits only `propext`, `Classical.choice` and `Quot.sound`; the paranoid comparator checks transitive axioms against that list.
 
 Every material claim in a published item must have a checked formal result. Every premise/source pair must also have a pinned automated mapping assessment and bilingual reason. Missing, unsupported, conflicting or ambiguous mappings block publication. The package checker recomputes the analysis input and output hashes, but does not authenticate the analyzer or prove the reading is correct. See the [verification model](docs/verification-model.md) for the exact meanings of the formal results and the [release review](docs/release-review.md) for the publication gates.
 
-Audit package schema version 3 records each covered unit separately and carries the full work-unit map with queued, in-review, audited and excluded states. An editor marks the inventory complete and cites the public contents or original source used to build it; the checker verifies those fields and source references, not the completeness of the list or the unit statuses. A complete siman, teshuvah or self-contained chapter can therefore be identified without implying that the rest of its book was also audited.
+Audit package schema version 4 records each covered unit separately and carries the full work-unit map with queued, in-review, audited and excluded states. An editor attests that the material-claim inventory is complete and separately cites the public contents or original source used to build the work-unit map. The checker requires both declarations and checks their source references; it cannot prove either inventory is complete or that unit statuses are accurate. A complete siman, teshuvah or self-contained chapter can therefore be identified without implying that the rest of its book was also audited.
 
 ## Install and replay
 
-The supported local target is Linux x86_64 with Rust 1.99.1. The checker installer verifies the Lean and cvc5 release archives before installing them under user-owned directories.
+The supported local target is Linux x86_64 with Rust 1.99.1. On Debian or Ubuntu, install the system prerequisites first:
+
+```sh
+sudo apt-get update
+sudo apt-get install --yes build-essential bubblewrap curl git python3 tar unzip zstd
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs -o /tmp/rustup-init.sh
+sh /tmp/rustup-init.sh -y --default-toolchain 1.99.1 --profile minimal
+. "$HOME/.cargo/env"
+```
+
+The checker installer verifies the Lean and cvc5 release archives before installing them under user-owned directories. The MM0 installer builds the pinned compiler and kernel from source and needs `cc`, Git, Rust 1.99.1 and Bubblewrap.
 
 ```sh
 ./scripts/install-checkers.sh
+./scripts/install-mm0-experimental.sh
+export PATH="$HOME/.local/bin:${XDG_DATA_HOME:-$HOME/.local/share}/halacha-verifier/mm0/toolchain-d2ba6e7d019bdd6134dd89b477becb7fc6e71e43/bin:$PATH"
 cargo build --locked --release
+export PATH="$PWD/target/release:$PATH"
 ./target/release/halacha-verifier doctor
-./target/release/halacha-verifier verify AUDIT.zip
+printf '%s  %s\n' 'SITE_DISPLAYED_SHA256' 'AUDIT.zip' | sha256sum --check
+./target/release/halacha-verifier verify AUDIT.zip --json
 ./target/release/halacha-verifier explain AUDIT.zip CLAIM_ID
 ```
+
+Replace `SITE_DISPLAYED_SHA256` with the digest shown beside the attachment and `AUDIT.zip` with the downloaded filename. The exports make the installed checker directories and built CLI visible to commands in the current shell. `doctor` checks Lean, Lake, cvc5 and Bubblewrap; it does not check the experimental MM0 tools.
 
 To make and check an attachment from a reviewed source directory:
 
@@ -36,7 +52,9 @@ To make and check an attachment from a reviewed source directory:
 halacha-verifier package path/to/audit --output audit.zip --json
 ```
 
-The command removes the output archive if a formal check fails. `verify` can also read a package directory. See [audit package format](docs/audit-package.md).
+The command adds deterministic MM0 source attachments for eligible positive links and removes the output archive if any Lean, cvc5 or attached MM0 check fails. A package with eligible MM0 links requires the pinned MM0 tools on `PATH`; `verify` replays every attached MM0 file and refuses an incomplete attachment set. `verify` can also read an extracted package directory, which must contain its generated MM0 attachments. See [audit package format](docs/audit-package.md).
+
+`verify` replays every Lean proof and formula-derived cvc5 check, plus every attached MM0 kernel check that the package declares. MM0 is conditional: it covers only eligible positive links in the bounded fragment above. The report and JSON output identify which checks ran. A passing replay proves the packaged propositions and encoded relations pass these checkers; it does not prove the source reading or that the editor included every material claim.
 
 The Lean/cvc5 replay runs locally on Linux x86_64. Modal is the default place for builds that need clean space or additional compute; use the shared Cargo cache described in `docs/build-toolchain.md`.
 
@@ -50,7 +68,7 @@ Discovery reads metadata from a curated set of publisher and institution feeds. 
 
 GitHub Actions scans the configured sources weekly and attaches the metadata report to that run. Incomplete endpoints stay marked as incomplete; this scan does not create audit findings or update the public Site. A weekly digest is the editorial target. The feed builder invokes the package verifier for each linked archive and refuses to build a feed if any package, formal link, checker version or sandbox check fails.
 
-Checked contents-page inventories and editorial queue decisions are versioned under [`queue/`](queue/) and described in the [review queue guide](docs/review-queue.md). Queue status means only that a unit was selected for review; it is not an audit result.
+Checked contents-page inventories and editorial queue decisions are versioned under [`queue/`](queue/) and described in the [review queue guide](docs/review-queue.md). A public audit links to one exact inventory and unit. The feed builder requires the queue unit to name that audit as `audited`, and rejects either a published audit that still appears queued or an audited queue unit with no matching package-backed record.
 
 ## Personal text library
 
@@ -66,4 +84,4 @@ The library example is fictional and demonstrates only how an added premise can 
 
 The original project code is dual licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE). Third-party texts and translations retain their own licensing and attribution.
 
-GitHub Actions runs the Rust and Site checks, replays the synthetic package through the Site gate, checks the Lean core with its paranoid comparator, and builds the pinned experimental MM0 tools to recheck the MM1 fixture. The synthetic example is only a logic demonstration; no real halachic audit is currently included in the Site feed.
+GitHub Actions runs the Rust and Site checks, replays the synthetic package through the Site gate, checks the Lean core with its paranoid comparator, and replays both the standalone MM0 smoke fixture and the claim-bound package proof. The synthetic example is only a logic demonstration; no real halachic audit is currently included in the Site feed.

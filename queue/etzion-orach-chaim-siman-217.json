@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "id": "etzion-orach-chaim-siman-217",
+  "publication": {
+    "title": {
+      "en": "Orach Chaim BeShana (2) — Siman 217",
+      "he": "אורח חיים בשנה (ב) — סימן רי״ז"
+    },
+    "publisher": {
+      "en": "Torat Har Etzion",
+      "he": "תורת הר עציון"
+    },
+    "issue_date_label": {
+      "en": "December 9, 2026",
+      "he": "9 בדצמבר 2026"
+    },
+    "gregorian_publication_date": "2026-12-09",
+    "contents_url": "https://www.etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/siman-217-which-pleasant-smells-does-one-not-make-bracha",
+    "inventory_basis": {
+      "en": "This inventory is scoped to one complete siman unit, not the whole annual course. The official lesson page identifies Siman 217 and links to a three-page PDF containing se'ifim 1–8. English calls it Lesson 29; the Hebrew page calls it Lesson 59. Both give the same siman, author and date.",
+      "he": "רשימה זו מוגבלת ליחידת סימן שלם אחת ואינה מתיימרת למנות את כל הקורס השנתי. עמוד השיעור הרשמי מזהה את סימן רי״ז ומקשר לקובץ PDF בן שלושה עמודים הכולל סעיפים א–ח. באנגלית הוא נקרא שיעור 29 ובעברית שיעור 59; בשני העמודים מופיעים אותו סימן, מחבר ותאריך."
+    },
+    "inventory_complete": true
+  },
+  "queue_notice": {
+    "en": "This is a publication inventory and editorial queue, not an audit. A queued item has no checked finding or halachic verdict.",
+    "he": "זוהי רשימת פרסום ותור עריכה, לא ביקורת. פריט שבתור עדיין אינו כולל ממצא בדוק או מסקנה הלכתית."
+  },
+  "units": [
+    {
+      "id": "etzion-siman-217",
+      "source_id": "etzion-siman-217",
+      "kind": "complete_siman",
+      "title": {
+        "en": "Siman 217 | On Which Pleasant Smells Does One Not Make a Bracha?",
+        "he": "סימן רי״ז | על אילו ריחות טובים אין מברכים?"
+      },
+      "author": "Amitai Bar-Tikva",
+      "source_url": "https://www.etzion.org.il/sites/default/files/2026-12/Orach%20Chaim%20217%20-%20with%20Shulchan%20Arukh%20KiPshuto.pdf",
+      "status": "queued",
+      "reason": {
+        "en": "The institution labels the linked lesson a short dvar Torah and identifies Amitai Bar-Tikva and the date. The official PDF covers se'ifim 1–8, giving a complete siman boundary. The PDF includes third-party AlHaTorah text, Shulchan Arukh KiPshuto commentary, and a Claude translation; it is linked only and is not copied into this repository.",
+        "he": "המוסד מציין שהשיעור המקושר הוא דבר תורה קצר ומזהה את אמיתי בר־תקוה ואת התאריך. קובץ ה־PDF הרשמי כולל סעיפים א–ח ומגדיר גבול של סימן שלם. הקובץ כולל טקסט מצד שלישי מאתר על התורה, פירוש שולחן ערוך כפשוטו ותרגום של Claude; הוא מקושר בלבד ואינו מועתק למאגר זה."
+      }
+    }
+  ]
+}
