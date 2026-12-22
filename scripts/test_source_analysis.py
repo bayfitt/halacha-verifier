@@ -39,6 +39,61 @@ class SourceAnalysisTests(unittest.TestCase):
             self.assertNotIn(b"tampered", completed.stdout)
             self.assertEqual(adapter_sha256, source_analysis.digest_bytes(snapshot))
 
+    def test_adapter_cannot_mutate_its_sealed_execution_snapshot(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            adapter = Path(temporary) / "adapter.py"
+            adapter.write_text(
+                "#!/usr/bin/env python3\n"
+                "import os, sys\n"
+                "fd = os.open(sys.argv[0], os.O_RDWR)\n"
+                "try:\n"
+                "    os.pwrite(fd, b'changed', 0)\n"
+                "except OSError:\n"
+                "    print('sealed')\n"
+                "else:\n"
+                "    print('mutable')\n"
+                "    raise SystemExit(7)\n"
+                "try:\n"
+                "    os.ftruncate(fd, 0)\n"
+                "except OSError:\n"
+                "    pass\n"
+                "else:\n"
+                "    raise SystemExit(8)\n",
+                encoding="utf-8",
+            )
+            adapter.chmod(0o755)
+            snapshot, _ = source_analysis.snapshot_adapter(adapter, None)
+            completed = source_analysis.execute_adapter_snapshot(
+                snapshot,
+                adapter.stat().st_mode,
+                [],
+                b"",
+                10,
+            )
+            self.assertEqual(completed.returncode, 0)
+            self.assertEqual(completed.stdout.strip(), b"sealed")
+
+    def test_adapter_output_limit_is_enforced_while_streaming(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            adapter = Path(temporary) / "adapter.py"
+            adapter.write_text(
+                "#!/usr/bin/env python3\n"
+                "import sys\n"
+                "sys.stdout.write('x' * 4096)\n",
+                encoding="utf-8",
+            )
+            adapter.chmod(0o755)
+            snapshot, _ = source_analysis.snapshot_adapter(adapter, None)
+            with self.assertRaisesRegex(ValueError, "exceeds the 1024-byte limit"):
+                source_analysis.execute_adapter_snapshot(
+                    snapshot,
+                    adapter.stat().st_mode,
+                    [],
+                    b"",
+                    10,
+                    max_output=1024,
+                )
+
     def test_runner_binds_atom_meaning_occurrences_and_adapter_result(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

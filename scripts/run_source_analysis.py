@@ -9,13 +9,17 @@ It does not prove that an adapter interpreted Hebrew or Aramaic correctly.
 from __future__ import annotations
 
 import argparse
+import fcntl
 import hashlib
 import json
 import os
 from pathlib import Path
+import select
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 from typing import Any
 
 
@@ -45,24 +49,85 @@ def execute_adapter_snapshot(
     adapter_args: list[str],
     request_bytes: bytes,
     timeout: int,
+    max_output: int = MAX_ADAPTER_OUTPUT,
 ) -> subprocess.CompletedProcess[bytes]:
-    if not hasattr(os, "memfd_create"):
-        raise ValueError("exact adapter execution requires Linux memfd support")
-    adapter_fd = os.memfd_create("halacha-source-analyzer", flags=0)
+    if not hasattr(os, "memfd_create") or not hasattr(os, "MFD_ALLOW_SEALING"):
+        raise ValueError("exact adapter execution requires sealable Linux memfd support")
+    seal_names = ("F_ADD_SEALS", "F_SEAL_SEAL", "F_SEAL_SHRINK", "F_SEAL_GROW", "F_SEAL_WRITE")
+    if any(not hasattr(fcntl, name) for name in seal_names):
+        raise ValueError("exact adapter execution requires Linux memfd seals")
+    if max_output < 1:
+        raise ValueError("adapter output limit must be positive")
+
+    adapter_fd = os.memfd_create("halacha-source-analyzer", flags=os.MFD_ALLOW_SEALING)
     try:
         with os.fdopen(os.dup(adapter_fd), "wb") as snapshot_file:
             snapshot_file.write(adapter_bytes)
             snapshot_file.flush()
         os.fchmod(adapter_fd, adapter_mode & 0o777)
-        return subprocess.run(
-            [f"/proc/self/fd/{adapter_fd}", *adapter_args],
-            input=request_bytes,
+        seals = (
+            fcntl.F_SEAL_SEAL
+            | fcntl.F_SEAL_SHRINK
+            | fcntl.F_SEAL_GROW
+            | fcntl.F_SEAL_WRITE
+        )
+        fcntl.fcntl(adapter_fd, fcntl.F_ADD_SEALS, seals)
+        command = [f"/proc/self/fd/{adapter_fd}", *adapter_args]
+        process = subprocess.Popen(
+            command,
+            stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
-            timeout=timeout,
-            check=False,
             pass_fds=(adapter_fd,),
         )
+        assert process.stdin is not None
+        assert process.stdout is not None
+
+        def send_request() -> None:
+            try:
+                process.stdin.write(request_bytes)
+                process.stdin.flush()
+            except (BrokenPipeError, OSError):
+                pass
+            finally:
+                try:
+                    process.stdin.close()
+                except OSError:
+                    pass
+
+        writer = threading.Thread(target=send_request, name="adapter-stdin", daemon=True)
+        writer.start()
+        deadline = time.monotonic() + timeout
+        output = bytearray()
+        stdout_fd = process.stdout.fileno()
+        try:
+            while True:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise ValueError(f"source analyzer timed out after {timeout} seconds")
+                readable, _, _ = select.select([stdout_fd], [], [], min(remaining, 0.25))
+                if not readable:
+                    continue
+                read_limit = min(64 * 1024, max_output + 1 - len(output))
+                chunk = os.read(stdout_fd, read_limit)
+                if not chunk:
+                    break
+                output.extend(chunk)
+                if len(output) > max_output:
+                    raise ValueError(f"source analyzer output exceeds the {max_output}-byte limit")
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise ValueError(f"source analyzer timed out after {timeout} seconds")
+            returncode = process.wait(timeout=remaining)
+        except (OSError, subprocess.TimeoutExpired) as error:
+            raise ValueError("could not complete source analyzer execution") from error
+        finally:
+            if process.poll() is None:
+                process.kill()
+            process.wait()
+            process.stdout.close()
+            writer.join(timeout=1)
+        return subprocess.CompletedProcess(command, returncode, stdout=bytes(output))
     finally:
         os.close(adapter_fd)
 
@@ -443,8 +508,6 @@ def run(directory: Path, adapter: Path, adapter_digest_file: Path | None, adapte
     )
     if completed.returncode != 0:
         raise ValueError(f"source analyzer exited with status {completed.returncode}")
-    if len(completed.stdout) > MAX_ADAPTER_OUTPUT:
-        raise ValueError("source analyzer output exceeds the 20 MiB limit")
     try:
         result = json.loads(completed.stdout)
     except (json.JSONDecodeError, UnicodeDecodeError) as error:
