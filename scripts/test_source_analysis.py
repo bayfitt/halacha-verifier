@@ -26,6 +26,7 @@ class SourceAnalysisTests(unittest.TestCase):
                 source_analysis.snapshot_adapter(adapter, descriptor)
 
             snapshot, adapter_sha256 = source_analysis.snapshot_adapter(adapter, adapter)
+            adapter.write_bytes(b"#!/usr/bin/env python3\nprint('tampered')\n")
             completed = source_analysis.execute_adapter_snapshot(
                 snapshot,
                 0o755,
@@ -35,6 +36,7 @@ class SourceAnalysisTests(unittest.TestCase):
             )
             self.assertEqual(completed.returncode, 0)
             self.assertIn(b"adapter", completed.stdout)
+            self.assertNotIn(b"tampered", completed.stdout)
             self.assertEqual(adapter_sha256, source_analysis.digest_bytes(snapshot))
 
     def test_runner_binds_atom_meaning_occurrences_and_adapter_result(self):
