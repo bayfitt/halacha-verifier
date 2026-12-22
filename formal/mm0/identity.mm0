@@ -1,0 +1,10 @@
+delimiter $ ( ) ! = , $;
+provable sort wff;
+term imp: wff > wff > wff;
+infixr imp: $->$ prec 2;
+
+axiom K (a b: wff): $ a -> b -> a $;
+axiom S (a b c: wff): $ (a -> b -> c) -> (a -> b) -> (a -> c) $;
+axiom mp (a b: wff): $ a -> b $ > $ a $ > $ b $;
+
+theorem identity (a: wff): $ a -> a $;

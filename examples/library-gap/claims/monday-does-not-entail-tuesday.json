@@ -1,5 +1,5 @@
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "id": "library-opens-both-days",
   "finding_id": "monday-does-not-entail-tuesday",
   "proposition": {
@@ -8,8 +8,16 @@
   },
   "conclusion": {
     "op": "and",
-    "left": {"op": "atom", "id": 0, "modality": "factual"},
-    "right": {"op": "atom", "id": 1, "modality": "factual"}
+    "left": {
+      "op": "atom",
+      "id": 0,
+      "modality": "factual"
+    },
+    "right": {
+      "op": "atom",
+      "id": 1,
+      "modality": "factual"
+    }
   },
   "premises": [
     {
@@ -18,10 +26,31 @@
         "en": "In this fictional example, an earlier rule says the library opens Monday.",
         "he": "בדוגמה המדומה הזאת, כלל מוקדם אומר שהספרייה פתוחה ביום שני."
       },
-      "formula": {"op": "atom", "id": 0, "modality": "factual"},
-      "source_ids": ["fictional-library-rule"],
+      "formula": {
+        "op": "atom",
+        "id": 0,
+        "modality": "factual"
+      },
+      "source_ids": [
+        "fictional-library-rule"
+      ],
       "role": "explicit_source_statement",
-      "layer": "auditor_assumption"
+      "layer": "auditor_assumption",
+      "source_mappings": [
+        {
+          "source_id": "fictional-library-rule",
+          "locator": "fictional example, paragraph 1",
+          "language": "english",
+          "quoted_text": "The library opens on Monday.",
+          "quoted_text_sha256": "cfee73c1bb36efc648d48582f75accbb4a96650b0d526db906d20e79b7acff23",
+          "assessment": "supported",
+          "rationale": {
+            "en": "The excerpt directly states the earlier Monday-opening premise.",
+            "he": "הקטע אומר במפורש שהספרייה פתוחה ביום שני."
+          },
+          "uncertainty": []
+        }
+      ]
     },
     {
       "id": "later-premise-tuesday",
@@ -29,16 +58,39 @@
         "en": "In this fictional example, a later writer adds that the library opens Tuesday.",
         "he": "בדוגמה המדומה הזאת, כותב מאוחר מוסיף שהספרייה פתוחה ביום שלישי."
       },
-      "formula": {"op": "atom", "id": 1, "modality": "factual"},
-      "source_ids": ["fictional-library-rule"],
+      "formula": {
+        "op": "atom",
+        "id": 1,
+        "modality": "factual"
+      },
+      "source_ids": [
+        "fictional-library-rule"
+      ],
       "role": "added_premise",
-      "layer": "auditor_assumption"
+      "layer": "auditor_assumption",
+      "source_mappings": [
+        {
+          "source_id": "fictional-library-rule",
+          "locator": "fictional example, paragraph 2",
+          "language": "english",
+          "quoted_text": "The later writer says the library opens on Tuesday.",
+          "quoted_text_sha256": "44b42ca5f662f25e24347299fcc5aa2f041b8590b9fdf684266ca02c252e73e4",
+          "assessment": "supported",
+          "rationale": {
+            "en": "The excerpt explicitly attributes a Tuesday-opening statement to the later writer.",
+            "he": "הקטע מייחס במפורש לכותב המאוחר אמירה שהספרייה פתוחה ביום שלישי."
+          },
+          "uncertainty": []
+        }
+      ]
     }
   ],
   "argument_chain": [
     {
       "id": "later-writer-adds-tuesday",
-      "from": ["earlier-rule-monday"],
+      "from": [
+        "earlier-rule-monday"
+      ],
       "to": "later-premise-tuesday",
       "kind": "adds_premise",
       "status": "logical_gap",
@@ -49,7 +101,10 @@
     },
     {
       "id": "final-conclusion-under-added-premise",
-      "from": ["earlier-rule-monday", "later-premise-tuesday"],
+      "from": [
+        "earlier-rule-monday",
+        "later-premise-tuesday"
+      ],
       "to": "library-opens-both-days",
       "kind": "supports",
       "status": "conditional",
@@ -59,5 +114,7 @@
       }
     }
   ],
-  "lean_check": {"solution_source": "claims/monday-does-not-entail-tuesday.lean"}
+  "lean_check": {
+    "solution_source": "claims/monday-does-not-entail-tuesday.lean"
+  }
 }

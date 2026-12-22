@@ -17,18 +17,19 @@ Use this workflow when preparing, reviewing or reproducing a formal audit of a h
 
 ## Encode the argument
 
-1. Give the proposition a stable ID and English and Hebrew wording. Give each premise source IDs, a claim role and a historical layer.
-2. Encode each step as a formula and a link from its input node IDs to its target node ID. Keep factual, obligation, prohibition, permission, exemption, exception, uncertainty and other atoms distinct by modality. The current propositional core does not supply deontic or authority-priority rules; state those as explicit premises and do not assume a universal policy.
-3. Assign each link a result and bilingual reason. `conditional` is an editorial label for a proof that depends on an added premise; state that premise in the chain. A relation label such as `interprets`, `applies_exception` or `outranks` is descriptive metadata, not proof that a source supports it.
-4. For a gap or conflict, mark the earliest such link in the submitted chain and use the same bilingual reason in the finding. Explain that this is the first formally checked issue in the encoded chain, not necessarily the first historical divergence.
+1. Give the proposition a stable ID and English and Hebrew wording. Give each premise source IDs, a claim role and a historical layer. Add a quoted passage, edition-specific locator, language and exact excerpt SHA-256 for every premise/source pair.
+2. Run a pinned local or Modal source-analysis adapter with `python3 scripts/run_source_analysis.py AUDIT_DIR --adapter ADAPTER --adapter-digest-file ADAPTER_SOURCE`. It must return one bilingual reason and one assessment for each passage. Check the model, adapter and prompt digests; unresolved, unsupported, conflicting or ambiguous mappings block publication.
+3. Encode each step as a formula and a link from its input node IDs to its target node ID. Keep factual, obligation, prohibition, permission, exemption, exception, uncertainty and other atoms distinct by modality. The current propositional core does not supply deontic or authority-priority rules; state those as explicit premises and do not assume a universal policy.
+4. Assign each link a result and bilingual reason. `conditional` is an editorial label for a proof that depends on an added premise; state that premise in the chain. A relation label such as `interprets`, `applies_exception` or `outranks` is descriptive metadata, not proof that a source supports it.
+5. For a gap or conflict, mark the earliest such link in the submitted chain and use the same bilingual reason in the finding. Explain that this is the first formally checked issue in the encoded chain, not necessarily the first historical divergence.
 
 ## Check and package
 
 1. Install the pinned Linux checker versions with `./scripts/install-checkers.sh`. Check them with `halacha-verifier doctor --json`.
-2. Create and verify the attachment with `halacha-verifier package <audit-directory> --output <audit.zip> --json`. The command fails closed and removes the output if any Lean or cvc5 check fails.
-3. Replay a download with `halacha-verifier verify <audit.zip> --json`. Read a link chain with `halacha-verifier explain <audit.zip> <claim-id>`.
+2. Create and verify the attachment with `halacha-verifier package <audit-directory> --output <audit.zip> --json`. The command fails closed and removes the output if any Lean or cvc5 check fails or any source mapping is unresolved.
+3. Replay a download with `halacha-verifier verify <audit.zip> --json`. Read a link chain and source-mapping explanations with `halacha-verifier explain <audit.zip> <claim-id>`.
 4. Read the full report. `supported` and `conditional` require a Lean entailment proof and an unsatisfiable cvc5 counterexample query. `logical_gap` requires a Lean counterexample, a satisfiable cvc5 query and a returned model independently evaluated by Rust. `contradiction` requires a proof that the encoded inputs refute the target. `internal_inconsistency` requires a proof and solver check that the inputs have no model.
-5. Publish only if every material claim has a checked result, the ordered chain and first issue are accurate, and the text/source mapping has enough evidence for the plain-language statement. Machine acceptance proves none of the source-text correspondence by itself.
+5. Publish only if every material claim has a checked result, the ordered chain and first issue are accurate, and every automated source mapping is pinned, supported and accompanied by a bilingual reason. Machine acceptance does not prove that a Hebrew or Aramaic interpretation is correct.
 
 ## Verify the proof boundary
 

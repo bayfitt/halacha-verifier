@@ -1,0 +1,45 @@
+# Automated source-analysis adapter
+
+`scripts/run_source_analysis.py` connects audit drafts to a local or Modal source analyzer. The adapter receives one JSON request on stdin and returns one JSON object on stdout. The runner binds each result to the exact premise, formula, citation, locator and quoted passage, then writes the analyzer's bilingual reason and run provenance into the audit files.
+
+Run it after adding one passage input to every premise/source pair:
+
+```sh
+python3 scripts/run_source_analysis.py path/to/audit \
+  --adapter /path/to/source-analyzer \
+  --adapter-digest-file /path/to/source-analyzer.py
+```
+
+The adapter may be a local program or a CLI that invokes a Modal function. It must not read credentials from the audit directory or write logs there. If it sends quoted material to a remote service, configure that transfer deliberately; the runner itself does not contact a network service.
+
+## Request
+
+The request is a UTF-8 JSON object with `schema_version: 1` and a `mappings` array. Each array entry contains:
+
+- claim and premise IDs, bilingual premise statement, formula, role and historical layer;
+- the citation ID, public URL, title, optional author and reference;
+- a stable edition-specific locator, source language, quoted text and SHA-256 of that exact excerpt.
+
+Entries are sorted by claim ID, premise ID, source ID and locator. The adapter must return exactly one result for every entry. Unknown or duplicate result keys fail the run.
+
+## Response
+
+Return an object with `engine_id`, `engine_version`, `model_id`, `model_sha256`, `prompt_sha256`, `deterministic_decode`, `temperature_milli`, `seed`, `completed_at` and `mappings`. Each mapping result repeats its `claim_id`, `premise_id`, `source_id` and `locator`, then adds:
+
+```json
+{
+  "assessment": "supported",
+  "rationale": {"en": "Plain-language reason", "he": "הסבר פשוט"},
+  "uncertainty": []
+}
+```
+
+Allowed assessments are `supported`, `unsupported`, `ambiguous` and `conflicting`. The adapter can report any result. The final package command accepts only `supported` mappings with an empty uncertainty list. A reason must explain what in the passage supports the premise and preserve whether the premise is an explicit statement, report, interpretation, classification or later inference.
+
+The runner records a SHA-256 of the adapter file or image descriptor supplied by `--adapter-digest-file`. It computes the input and output digests itself, updates schema version 3 records, and does not publish an archive. Run `halacha-verifier package` afterward; it fails closed if a mapping is unresolved or a digest no longer matches.
+
+## Trust boundary
+
+The runner makes the source-analysis step automatic and auditable. It checks coverage, identifiers, quoted-text fingerprints, pinned adapter/model/prompt metadata, deterministic decoding settings, and input/output digests. A model can still make a fluent but false reading. The digests do not authenticate the adapter, the source edition or semantic correctness. The Lean/cvc5 proof checks apply only after this analysis has supplied the propositions and formulas.
+
+For the current synthetic library example, `synthetic-fixture` metadata is deliberately not a language model. That fixture verifies the package format and is not evidence that a Hebrew/Aramaic analyzer has been selected or validated. Do not publish a real audit until a pinned local or Modal adapter produces the complete trace and its language capability has been independently assessed.

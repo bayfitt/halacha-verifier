@@ -6,6 +6,8 @@ The current core is classical propositional logic. A claim is represented by a f
 
 The generated comparator configuration permits the Lean axioms `propext`, `Classical.choice` and `Quot.sound`. The pinned Lean build also runs `lake check --paranoid --json`; the proof core's `AxiomAudit.lean` prints dependencies for its examples. These assumptions are part of the proof boundary and must remain in the released checker report or CI evidence.
 
+The separate MM0 fixture is experimental. Its `.mm0` file declares K/S, modus ponens and the identity theorem, its `.mm1` file supplies a proof, and the pinned upstream `mm0-c` kernel checks MMB. CI runs that fixture as a second proof-kernel example. No audit claim is yet exported to MM0, so the fixture adds no second-checker coverage to a published claim.
+
 Atom IDs are local to one formalization. Their modality labels (factual, obligation, prohibition, permission, exempted, exception, uncertain or other) keep categories distinct in the encoding. The core does not derive a permission from an obligation, determine which authority outranks another, or select a halachic exception policy. Relations such as `interprets`, `adds_premise`, `applies_exception` and `outranks` are explicit audit labels; the labels do not assert that a historical source supports the relationship.
 
 ## What each result means
@@ -32,7 +34,9 @@ That result is not by itself proof that a particular Rishon, author or instituti
 
 ## Source reading and private material
 
-Each formal premise points to one or more citations and records a role and historical layer. Those fields make the research trail inspectable, but the current system does not automatically prove that a Hebrew or Aramaic sentence was transcribed or translated correctly. Independent text review and unresolved readings must be recorded in the audit before publication. No source-text mismatch is converted into a logical verdict.
+Each formal premise points to one or more citations and records a role and historical layer. It also carries one automated source mapping per cited passage: an edition-specific locator, a short excerpt, its exact UTF-8 fingerprint, a supported/unsupported/ambiguous/conflicting assessment, and a bilingual reason. Publication blocks on unsupported, ambiguous or conflicting mappings and on unresolved uncertainty. The audit pins the analyzer, adapter, model, prompt and analysis input/output digests. The package validator checks that every premise/source mapping exists, the exact excerpt matches its digest, all citations resolve, and the recorded analysis hashes match the packaged data.
+
+This is an automated assessment with a replayable record, not a theorem about translation. A model can confidently misread Hebrew or Aramaic; a matching hash only shows that the packaged excerpt did not change. It does not prove that the excerpt matches the cited edition or that the analyzer's mapping is semantically correct. Lean and cvc5 still prove only consequences of the formulas supplied. For publishing, an automated mapping is necessary evidence but is not a guarantee of linguistic truth. Keep uncertain readings out of the released item and show the analyzer's reasons in the downloadable proof package.
 
 The private Reader database may be used during research. Its files, paths and private notes are excluded from the repository and package. Public citations use Sefaria links where appropriate. The required notice says: “Quotations come from my personal database. Sefaria links are provided for reference. I cannot guarantee that every letter matches.”
 

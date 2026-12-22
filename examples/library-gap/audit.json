@@ -1,5 +1,5 @@
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "id": "synthetic-library-tuesday",
   "published_at": "2026-12-21T00:00:00Z",
   "title": {
@@ -15,7 +15,9 @@
       "he": "כלל מדומה על יום שני ויום שלישי"
     },
     "inventory_complete": true,
-    "inventory_source_ids": ["fictional-library-rule"],
+    "inventory_source_ids": [
+      "fictional-library-rule"
+    ],
     "current_unit_id": "whole-rule",
     "units": [
       {
@@ -29,13 +31,10 @@
       }
     ]
   },
-  "source_review": {
-    "reviewer": "Fixture editor",
-    "reviewed_at": "2026-12-21T00:00:00Z",
-    "reviewed_source_ids": ["fictional-library-rule"],
-    "open_questions": []
-  },
-  "topics": ["synthetic example", "logical entailment"],
+  "topics": [
+    "synthetic example",
+    "logical entailment"
+  ],
   "summary": {
     "en": "A fictional earlier rule says Monday. A fictional later writer adds Tuesday without a demonstrated reason.",
     "he": "כלל מדומה קודם אומר יום שני. כותב מדומה מאוחר יותר מוסיף את יום שלישי בלי נימוק מוצג."
@@ -67,6 +66,20 @@
   ],
   "source_notice": {
     "en": "Quotations come from my personal database. Sefaria links are provided for reference. I cannot guarantee that every letter matches.",
-    "he": "ציטוטים מובאים ממאגר המידע האישי שלי. קישורי Sefaria ניתנים לעיון. איני יכול להבטיח שכל אות תואמת."
+    "he": "הציטוטים לקוחים ממסד הנתונים האישי שלי. קישורים לספריא מובאים לעיון. איני יכול להבטיח התאמה של כל אות ואות."
+  },
+  "source_analysis": {
+    "engine_id": "synthetic-fixture",
+    "engine_version": "1",
+    "adapter_sha256": "c89f31ac20efe4b4194de944fc808955cedcd29c4f7cd5a85e0988c54ae31b91",
+    "model_id": "synthetic-fixture-no-model",
+    "model_sha256": "ca4118dad8181b53f39346792d4c466a6f54be89a8057765d45f68a43c20fbf3",
+    "prompt_sha256": "e05eed8cabab74d6ee3df57af7cf81bfe5f0f60113565c2a0b3cdb06099dc015",
+    "input_sha256": "b3e6b5cae116627d3f48265a10ecce20eb7820db8fd32ddd35ce374f08656dfa",
+    "output_sha256": "b2986e85f9438cd86c332372c8fc8fb68ac68c1de098330507e993e1d239aca8",
+    "deterministic_decode": true,
+    "temperature_milli": 0,
+    "seed": 0,
+    "completed_at": "2026-12-21T00:00:00Z"
   }
 }

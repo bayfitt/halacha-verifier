@@ -5,8 +5,10 @@ import argparse
 import email.utils
 import hashlib
 import json
+import os
 import re
 import stat
+import subprocess
 import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
@@ -135,22 +137,31 @@ def validate_coverage(coverage: object, audit_id: str, source_ids: set[str]) -> 
         raise ValueError(f"{audit_id}: current_unit_id must identify exactly one listed coverage unit")
 
 
-def validate_source_review(review: object, audit_id: str, source_ids: set[str], published_at: datetime) -> None:
-    if not isinstance(review, dict) or not isinstance(review.get("reviewer"), str) or not review["reviewer"].strip():
-        raise ValueError(f"{audit_id}: source review must name its human reviewer")
+def canonical_digest(value: object) -> str:
+    encoded = json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()
+
+
+def validate_source_analysis(run: object, audit_id: str, published_at: datetime) -> None:
+    if not isinstance(run, dict):
+        raise ValueError(f"{audit_id}: missing automated source-analysis run")
+    for field in ("engine_id", "engine_version", "model_id"):
+        if not isinstance(run.get(field), str) or not run[field].strip():
+            raise ValueError(f"{audit_id}: source analysis is missing {field}")
+    for field in ("adapter_sha256", "model_sha256", "prompt_sha256", "input_sha256", "output_sha256"):
+        if not isinstance(run.get(field), str) or not SHA256.fullmatch(run[field]):
+            raise ValueError(f"{audit_id}: invalid source-analysis {field}")
+    if run.get("deterministic_decode") is not True or run.get("temperature_milli") != 0:
+        raise ValueError(f"{audit_id}: source analysis must record deterministic decoding at zero temperature")
+    seed = run.get("seed")
+    if not isinstance(seed, int) or isinstance(seed, bool) or seed < 0:
+        raise ValueError(f"{audit_id}: source analysis needs a nonnegative seed")
     try:
-        reviewed_at = parse_time(review.get("reviewed_at"))
+        completed_at = parse_time(run.get("completed_at"))
     except (TypeError, ValueError) as error:
-        raise ValueError(f"{audit_id}: source review needs a valid review date") from error
-    if reviewed_at > published_at:
-        raise ValueError(f"{audit_id}: source review date cannot be after publication date")
-    reviewed_ids = review.get("reviewed_source_ids")
-    if (not isinstance(reviewed_ids, list) or not reviewed_ids
-            or not all(isinstance(source_id, str) and AUDIT_ID.fullmatch(source_id) and source_id in source_ids for source_id in reviewed_ids)
-            or len(set(reviewed_ids)) != len(reviewed_ids) or set(reviewed_ids) != source_ids):
-        raise ValueError(f"{audit_id}: source review must uniquely include every listed source")
-    if review.get("open_questions") != []:
-        raise ValueError(f"{audit_id}: open source or research questions block publication")
+        raise ValueError(f"{audit_id}: source analysis needs a valid completion date") from error
+    if completed_at > published_at:
+        raise ValueError(f"{audit_id}: source analysis cannot complete after publication")
 
 
 def validate_claim_document(raw: bytes, finding: dict, known_source_ids: set[str]) -> dict:
@@ -158,7 +169,7 @@ def validate_claim_document(raw: bytes, finding: dict, known_source_ids: set[str
         claim = json.loads(raw)
     except (json.JSONDecodeError, UnicodeDecodeError) as error:
         raise ValueError(f"claim {finding['id']} JSON is invalid") from error
-    if not isinstance(claim, dict) or claim.get("schema_version") != 2 or not isinstance(claim.get("id"), str) or not LINK_ID.fullmatch(claim["id"]) or claim.get("finding_id") != finding["id"]:
+    if not isinstance(claim, dict) or claim.get("schema_version") != 3 or not isinstance(claim.get("id"), str) or not LINK_ID.fullmatch(claim["id"]) or claim.get("finding_id") != finding["id"]:
         raise ValueError(f"claim {finding['id']} JSON has an incompatible identity or schema")
     if not isinstance(claim.get("proposition"), dict) or any(not isinstance(claim["proposition"].get(lang), str) or not claim["proposition"][lang].strip() for lang in ("en", "he")):
         raise ValueError(f"claim {finding['id']} needs a bilingual proposition")
@@ -174,6 +185,37 @@ def validate_claim_document(raw: bytes, finding: dict, known_source_ids: set[str
                 or not all(isinstance(source_id, str) and LINK_ID.fullmatch(source_id) and source_id in known_source_ids for source_id in source_ids)
                 or len(set(source_ids)) != len(source_ids)):
             raise ValueError(f"claim {finding['id']} has a premise without valid listed source references")
+        mappings = premise.get("source_mappings")
+        if not isinstance(mappings, list) or not mappings:
+            raise ValueError(f"claim {finding['id']} premise {premise['id']} has no automated source mappings")
+        mapped_ids: set[str] = set()
+        mapping_keys: set[tuple[str, str]] = set()
+        for mapping in mappings:
+            if not isinstance(mapping, dict):
+                raise ValueError(f"claim {finding['id']} contains an invalid source mapping")
+            source_id = mapping.get("source_id")
+            locator = mapping.get("locator")
+            language = mapping.get("language")
+            quoted_text = mapping.get("quoted_text")
+            excerpt_hash = mapping.get("quoted_text_sha256")
+            if (not isinstance(source_id, str) or source_id not in known_source_ids or not isinstance(locator, str) or not locator.strip()
+                    or language not in {"hebrew", "aramaic", "english", "other"}
+                    or not isinstance(quoted_text, str) or not quoted_text.strip() or len(quoted_text.encode("utf-8")) > 16 * 1024
+                    or not isinstance(excerpt_hash, str) or hashlib.sha256(quoted_text.encode("utf-8")).hexdigest() != excerpt_hash):
+                raise ValueError(f"claim {finding['id']} contains an invalid or changed source passage mapping")
+            if (source_id, locator) in mapping_keys:
+                raise ValueError(f"claim {finding['id']} repeats a source passage mapping")
+            mapping_keys.add((source_id, locator))
+            mapped_ids.add(source_id)
+            if mapping.get("assessment") != "supported":
+                raise ValueError(f"claim {finding['id']} has an unsupported, ambiguous or conflicting source mapping")
+            if mapping.get("uncertainty") != []:
+                raise ValueError(f"claim {finding['id']} has unresolved source-mapping uncertainty")
+            rationale = mapping.get("rationale")
+            if not isinstance(rationale, dict) or any(not isinstance(rationale.get(lang), str) or not rationale[lang].strip() for lang in ("en", "he")):
+                raise ValueError(f"claim {finding['id']} has a source mapping without a bilingual reason")
+        if mapped_ids != set(source_ids):
+            raise ValueError(f"claim {finding['id']} premise {premise['id']} source IDs differ from mapped passages")
         if premise.get("role") not in PREMISE_ROLES or premise.get("layer") not in SOURCE_LAYERS:
             raise ValueError(f"claim {finding['id']} has an unsupported premise role or source layer")
         statement = premise.get("statement")
@@ -214,14 +256,14 @@ def validate_claim_document(raw: bytes, finding: dict, known_source_ids: set[str
     return claim
 
 
-def validate_audit_document(raw: bytes, item: dict, lang: str) -> None:
+def validate_audit_document(raw: bytes, item: dict, lang: str) -> dict:
     try:
         audit = json.loads(raw)
     except (json.JSONDecodeError, UnicodeDecodeError) as error:
         raise ValueError("audit.json is invalid") from error
-    if not isinstance(audit, dict) or audit.get("schema_version") != 2 or audit.get("id") != item["id"]:
+    if not isinstance(audit, dict) or audit.get("schema_version") != 3 or audit.get("id") != item["id"]:
         raise ValueError("audit.json has an incompatible identity or schema")
-    for field in ("published_at", "author", "work", "topics", "coverage", "source_review", "source_notice"):
+    for field in ("published_at", "author", "work", "topics", "coverage", "source_analysis", "source_notice"):
         if audit.get(field) != item.get(field):
             raise ValueError(f"audit.json {field} differs from the published record")
     for field in ("title", "summary"):
@@ -249,9 +291,136 @@ def validate_audit_document(raw: bytes, item: dict, lang: str) -> None:
         for field in ("id", "title", "url", "author", "reference"):
             if package_source.get(field) != published_source.get(field):
                 raise ValueError(f"audit.json source {package_source.get('id', 'unknown')} {field} differs")
+    return audit
 
 
-def verify_package(package: dict, item: dict, lang: str, base: str, dist: Path) -> str:
+def source_analysis_digests(audit: dict, claims: list[dict]) -> tuple[str, str]:
+    sources = {source["id"]: source for source in audit["sources"]}
+    input_rows = []
+    output_rows = []
+    for claim in sorted(claims, key=lambda row: row["id"]):
+        for premise in sorted(claim["premises"], key=lambda row: row["id"]):
+            for mapping in sorted(premise["source_mappings"], key=lambda row: (row["source_id"], row["locator"])):
+                input_rows.append({
+                    "claim_id": claim["id"], "premise_id": premise["id"],
+                    "statement": premise["statement"], "formula": premise["formula"],
+                    "role": premise["role"], "layer": premise["layer"],
+                    "source": sources[mapping["source_id"]], "source_id": mapping["source_id"],
+                    "locator": mapping["locator"], "language": mapping["language"],
+                    "quoted_text": mapping["quoted_text"],
+                    "quoted_text_sha256": mapping["quoted_text_sha256"],
+                })
+                output_rows.append({
+                    "claim_id": claim["id"], "premise_id": premise["id"],
+                    "source_id": mapping["source_id"], "locator": mapping["locator"],
+                    "assessment": mapping["assessment"], "rationale": mapping["rationale"],
+                    "uncertainty": mapping["uncertainty"],
+                })
+    return (
+        canonical_digest({"schema_version": 1, "mappings": input_rows}),
+        canonical_digest({"schema_version": 1, "mappings": output_rows}),
+    )
+
+
+def run_formal_verifier(
+    archive_path: Path,
+    expected_archive_sha256: str,
+    item: dict,
+    claims: list[dict],
+    report_cache: dict[tuple[str, str], dict] | None = None,
+) -> dict:
+    verifier = os.environ.get("HALACHA_VERIFIER", "halacha-verifier")
+    cache_key = (verifier, expected_archive_sha256)
+    report = report_cache.get(cache_key) if report_cache is not None else None
+    if report is None:
+        try:
+            completed = subprocess.run(
+                [verifier, "verify", str(archive_path), "--json"],
+                check=False,
+                capture_output=True,
+                text=True,
+                timeout=1800,
+            )
+        except (OSError, subprocess.TimeoutExpired) as error:
+            raise ValueError(f"could not run the formal proof checker: {error}") from error
+        if completed.returncode != 0:
+            detail = (completed.stderr or completed.stdout).strip().replace("\n", " ")[:500]
+            raise ValueError(f"formal proof checker rejected the package: {detail or 'no diagnostic'}")
+        try:
+            report = json.loads(completed.stdout)
+        except json.JSONDecodeError as error:
+            raise ValueError("formal proof checker returned invalid JSON") from error
+        if not isinstance(report, dict):
+            raise ValueError("formal proof checker returned a non-object report")
+        if report_cache is not None:
+            report_cache[cache_key] = report
+
+    expected_links = sum(len(claim.get("argument_chain", [])) for claim in claims)
+    expected_mappings = sum(
+        len(premise.get("source_mappings", []))
+        for claim in claims
+        for premise in claim.get("premises", [])
+    )
+    if (
+        type(report.get("schema_version")) is not int
+        or report["schema_version"] != 3
+        or report.get("audit_sha256") != expected_archive_sha256
+    ):
+        raise ValueError("formal proof report does not identify this exact schema-3 archive")
+    if (
+        type(report.get("claims_checked")) is not int
+        or report["claims_checked"] != len(item["findings"])
+    ):
+        raise ValueError("formal proof report does not cover every published claim")
+    if (
+        type(report.get("source_mappings_checked")) is not int
+        or report["source_mappings_checked"] != expected_mappings
+    ):
+        raise ValueError("formal proof report does not cover every packaged source mapping")
+    if (
+        type(report.get("lean_checks")) is not int
+        or report["lean_checks"] != expected_links
+        or type(report.get("solver_checks")) is not int
+        or report["solver_checks"] < expected_links
+    ):
+        raise ValueError("formal proof report does not cover every argument-chain link")
+    if report.get("sandboxed") is not True:
+        raise ValueError("formal proof checks did not all run in the required sandbox")
+    versions = report.get("tool_versions")
+    if not isinstance(versions, dict) or any(
+        not isinstance(versions.get(name), str) or not versions[name].strip()
+        for name in ("lean", "lake", "cvc5", "bubblewrap")
+    ):
+        raise ValueError("formal proof report is missing pinned checker versions")
+    expected_findings = {
+        finding["id"]: finding["status"] for finding in item["findings"]
+    }
+    results = report.get("findings")
+    actual_findings: dict[str, str] = {}
+    if not isinstance(results, list):
+        raise ValueError("formal proof report findings do not match the public audit record")
+    for finding in results:
+        if (
+            not isinstance(finding, dict)
+            or not isinstance(finding.get("id"), str)
+            or not isinstance(finding.get("status"), str)
+            or finding["id"] in actual_findings
+        ):
+            raise ValueError("formal proof report findings do not match the public audit record")
+        actual_findings[finding["id"]] = finding["status"]
+    if actual_findings != expected_findings:
+        raise ValueError("formal proof report findings do not match the public audit record")
+    return report
+
+
+def verify_package(
+    package: dict,
+    item: dict,
+    lang: str,
+    base: str,
+    dist: Path,
+    report_cache: dict[tuple[str, str], dict] | None = None,
+) -> tuple[str, dict]:
     if not isinstance(package.get("size_bytes"), int) or isinstance(package["size_bytes"], bool) or package["size_bytes"] <= 0:
         raise ValueError("invalid archive size")
     href = check_url(package.get("url"), base)
@@ -321,7 +490,7 @@ def verify_package(package: dict, item: dict, lang: str, base: str, dist: Path) 
                 integrity = json.loads(archive.read("integrity.json"))
             except (json.JSONDecodeError, UnicodeDecodeError) as error:
                 raise ValueError("proof package integrity.json is invalid") from error
-            if not isinstance(integrity, dict) or integrity.get("schema_version") != 2 or integrity.get("algorithm") != "sha256" or not isinstance(integrity.get("files"), dict):
+            if not isinstance(integrity, dict) or integrity.get("schema_version") != 3 or integrity.get("algorithm") != "sha256" or not isinstance(integrity.get("files"), dict):
                 raise ValueError("proof package integrity manifest has an incompatible schema")
             integrity_files = integrity["files"]
             if set(integrity_files) != regular_names - {"integrity.json"}:
@@ -331,7 +500,8 @@ def verify_package(package: dict, item: dict, lang: str, base: str, dist: Path) 
                     raise ValueError(f"proof package has an invalid integrity digest for {name}")
                 if hashlib.sha256(archive.read(name)).hexdigest() != expected_digest:
                     raise ValueError(f"proof package integrity digest does not match {name}")
-            validate_audit_document(archive.read("audit.json"), item, lang)
+            package_audit = validate_audit_document(archive.read("audit.json"), item, lang)
+            package_claims = []
             for finding in item["findings"]:
                 claim_json_path = f"claims/{finding['id']}.json"
                 claim_lean_path = f"claims/{finding['id']}.lean"
@@ -342,10 +512,23 @@ def verify_package(package: dict, item: dict, lang: str, base: str, dist: Path) 
                         raise ValueError(f"proof package contains an empty {claim_path}")
                 if archive.getinfo(claim_json_path).file_size > 10 * 1024 * 1024:
                     raise ValueError(f"claim {finding['id']} JSON is too large to validate")
-                validate_claim_document(archive.read(claim_json_path), finding, {source["id"] for source in item["sources"]})
+                package_claims.append(validate_claim_document(archive.read(claim_json_path), finding, {source["id"] for source in item["sources"]}))
+            input_digest, output_digest = source_analysis_digests(package_audit, package_claims)
+            analysis = package_audit.get("source_analysis", {})
+            if input_digest != analysis.get("input_sha256"):
+                raise ValueError("source-analysis input digest does not match packaged passages and premises")
+            if output_digest != analysis.get("output_sha256"):
+                raise ValueError("source-analysis output digest does not match packaged assessments and reasons")
+            report = run_formal_verifier(
+                archive_path,
+                package["sha256"],
+                item,
+                package_claims,
+                report_cache,
+            )
     except zipfile.BadZipFile as error:
         raise ValueError("proof package is not a valid ZIP archive") from error
-    return href
+    return href, report
 
 
 def validate_work_coverage_consistency(items: list[dict], dataset_name: str) -> None:
@@ -363,7 +546,11 @@ def validate_work_coverage_consistency(items: list[dict], dataset_name: str) -> 
             raise ValueError(f"{dataset_name}: coverage map differs between audit entries for work {coverage['work_id']}")
 
 
-def read_dataset(path: Path, base: str) -> dict:
+def read_dataset(
+    path: Path,
+    base: str,
+    report_cache: dict[tuple[str, str], dict] | None = None,
+) -> dict:
     data = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(data, dict) or data.get("schema_version") != 2 or not isinstance(data.get("items"), list):
         raise ValueError(f"{path.name}: unsupported schema")
@@ -414,13 +601,20 @@ def read_dataset(path: Path, base: str) -> dict:
                 if source.get(field) is not None and not isinstance(source[field], str):
                     raise ValueError(f"{item['id']}: invalid source {field}")
         validate_coverage(item.get("coverage"), item["id"], source_ids)
-        validate_source_review(item.get("source_review"), item["id"], source_ids, published_at)
+        validate_source_analysis(item.get("source_analysis"), item["id"], published_at)
         package = item.get("package")
         if not isinstance(package, dict) or not SHA256.fullmatch(str(package.get("sha256", ""))):
             raise ValueError(f"{item['id']}: invalid archive checksum")
         try:
             lang = "he" if path.name == "audits-he.json" else "en"
-            package["_href"] = verify_package(package, item, lang, base, path.parent)
+            package["_href"], item["_formal_verification"] = verify_package(
+                package,
+                item,
+                lang,
+                base,
+                path.parent,
+                report_cache,
+            )
         except (OSError, ValueError) as error:
             raise ValueError(f"{item['id']}: {error}") from error
     validate_work_coverage_consistency(data["items"], path.name)
@@ -434,7 +628,7 @@ def parity(english: dict, hebrew: dict) -> None:
         raise ValueError("English and Hebrew feeds contain different audits")
     for audit_id, item in en.items():
         other = he[audit_id]
-        for field in ("published_at", "package", "source_notice", "coverage", "source_review"):
+        for field in ("published_at", "package", "source_notice", "coverage", "source_analysis"):
             if item.get(field) != other.get(field):
                 raise ValueError(f"{audit_id}: {field} differs across languages")
         en_findings = [(f["id"], f["status"], f["claim_type"], f.get("first_issue_link_id"), f.get("first_issue_summary")) for f in item["findings"]]
@@ -457,8 +651,8 @@ def render(data: dict, lang: str, base: str) -> bytes:
     ET.SubElement(channel, "title").text = "Human Slop Audit" if lang == "en" else "בדיקת הטיעון · Human Slop Audit"
     ET.SubElement(channel, "link").text = base
     ET.SubElement(channel, "description").text = (
-        "The editorial target is a weekly digest. Published entries include a recorded human source review, checked formal results, cited links and downloadable proof packages. A metadata scan alone never creates an entry."
-        if lang == "en" else "יעד העריכה הוא מהדורה שבועית. רשומות שפורסמו כוללות תיעוד של בדיקת מקורות בידי אדם, תוצאות פורמליות שנבדקו, קישורים מצוטטים וחבילות הוכחה להורדה. סריקת מטא־נתונים לבדה אינה יוצרת רשומה."
+        "The editorial target is a weekly digest. Published entries include a pinned automated source-analysis trace, checked formal results, cited links and downloadable proof packages. A metadata scan alone never creates an entry."
+        if lang == "en" else "יעד העריכה הוא מהדורה שבועית. רשומות שפורסמו כוללות תיעוד של ניתוח מקורות אוטומטי ומוצמד, תוצאות פורמליות שנבדקו, קישורים מצוטטים וחבילות הוכחה להורדה. סריקת מטא־נתונים לבדה אינה יוצרת רשומה."
     )
     ET.SubElement(channel, "language").text = "en" if lang == "en" else "he"
     ET.SubElement(channel, "lastBuildDate").text = email.utils.format_datetime(data["_generated"], usegmt=True)
@@ -487,13 +681,20 @@ def render(data: dict, lang: str, base: str) -> bytes:
             if lang == "en" else
             f"מפת החיבור ומצבי היחידות נמסרו בידי העורך ואינם מאומתים בידי בודק ההיגיון: {audited_count}/{len(coverage['units'])} יחידות סומנו כנבדקות; {queued_count} בתור; {review_count} בבדיקה; {excluded_count} הוחרגו."
         )
-        source_review = item["source_review"]
-        review_note = (
-            f"Human source review recorded by {source_review['reviewer']} on {source_review['reviewed_at']}; open questions: 0. The logic checker does not authenticate the source text or mapping."
+        source_analysis = item["source_analysis"]
+        analysis_note = (
+            f"Automated source analysis: {source_analysis['engine_id']} {source_analysis['engine_version']} · model {source_analysis['model_id']}. The package binds its inputs and reasons by SHA-256; this does not prove that a Hebrew or Aramaic reading is correct."
             if lang == "en" else
-            f"תועדה בדיקת מקורות אנושית בידי {source_review['reviewer']} בתאריך {source_review['reviewed_at']}; שאלות פתוחות: 0. בודק ההיגיון אינו מאמת את נוסח המקור או את מיפויו."
+            f"ניתוח מקורות אוטומטי: {source_analysis['engine_id']} {source_analysis['engine_version']} · מודל {source_analysis['model_id']}. החבילה קושרת את הקלט והנימוקים באמצעות SHA-256; אין בכך הוכחה שהקריאה בעברית או בארמית נכונה."
         )
-        description = [scope, queue, review_note, item["summary"]]
+        verification = item["_formal_verification"]
+        versions = verification["tool_versions"]
+        formal_note = (
+            f"Formal replay passed for {verification['claims_checked']} claim(s): {verification['lean_checks']} Lean link checks and {verification['solver_checks']} cvc5 solver runs. Toolchain: {versions['lean']}; {versions['lake']}; {versions['cvc5']}."
+            if lang == "en" else
+            f"הבדיקה הפורמלית החוזרת הצליחה עבור {verification['claims_checked']} טענות: {verification['lean_checks']} בדיקות חוליה ב-Lean ו-{verification['solver_checks']} הרצות cvc5. כלי הבדיקה: {versions['lean']}; {versions['lake']}; {versions['cvc5']}."
+        )
+        description = [scope, queue, analysis_note, formal_note, item["summary"]]
         for finding in item["findings"]:
             description.append(f"[{CLAIM_TYPE_LABELS[finding['claim_type']][lang]} · {finding['id']}] {finding['summary'][lang]}")
             if finding["status"] in ISSUE_STATUSES:
@@ -522,8 +723,9 @@ def build(dist: Path, base_url: str) -> tuple[bytes, bytes]:
     if parsed.scheme != "https" or not parsed.netloc or parsed.username is not None or parsed.password is not None or parsed.path not in ("", "/") or parsed.query or parsed.fragment:
         raise ValueError("base URL must be a site-root HTTPS origin without credentials, query, or fragment")
     base = f"https://{parsed.netloc}"
-    english = read_dataset(dist / "audits-en.json", base)
-    hebrew = read_dataset(dist / "audits-he.json", base)
+    report_cache: dict[tuple[str, str], dict] = {}
+    english = read_dataset(dist / "audits-en.json", base, report_cache)
+    hebrew = read_dataset(dist / "audits-he.json", base, report_cache)
     parity(english, hebrew)
     return render(english, "en", base), render(hebrew, "he", base)
 

@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest import mock
 import xml.etree.ElementTree as ET
 import zipfile
 
@@ -11,6 +12,13 @@ MODULE_PATH = Path(__file__).resolve().parents[1] / "build_feeds.py"
 SPEC = importlib.util.spec_from_file_location("build_feeds", MODULE_PATH)
 build_feeds = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(build_feeds)
+real_run_formal_verifier = build_feeds.run_formal_verifier
+REPO = Path(__file__).resolve().parents[3]
+GATE_SPEC = importlib.util.spec_from_file_location(
+    "check_site_formal_gate", REPO / "scripts" / "check_site_formal_gate.py"
+)
+formal_gate = importlib.util.module_from_spec(GATE_SPEC)
+GATE_SPEC.loader.exec_module(formal_gate)
 
 BASE = "https://human-slop-audit.example.site"
 SOURCE_NOTICE = build_feeds.SOURCE_NOTICE
@@ -52,11 +60,19 @@ def audited_item(lang, package, *, status="supported", first_issue=None):
                 {"id": "chapter-three", "kind": "self_contained_chapter", "title": {"en": "Chapter three", "he": "פרק שלישי"}, "status": "in_review"},
             ],
         },
-        "source_review": {
-            "reviewer": "Fixture reviewer",
-            "reviewed_at": "2026-12-21T11:44:00Z",
-            "reviewed_source_ids": ["fixture-citation"],
-            "open_questions": [],
+        "source_analysis": {
+            "engine_id": "synthetic-fixture",
+            "engine_version": "1",
+            "adapter_sha256": "a" * 64,
+            "model_id": "synthetic-fixture-no-model",
+            "model_sha256": "b" * 64,
+            "prompt_sha256": "c" * 64,
+            "input_sha256": "d" * 64,
+            "output_sha256": "e" * 64,
+            "deterministic_decode": True,
+            "temperature_milli": 0,
+            "seed": 0,
+            "completed_at": "2026-12-21T11:44:00Z",
         },
         "topics": ["test-only"],
         "summary": {"en": "Synthetic input for feed tests only.", "he": "קלט סינתטי לבדיקת עדכונים בלבד."}[lang],
@@ -82,16 +98,17 @@ def claim_document(finding, *, issue_link_id=None):
         ]
     else:
         chain = [{"id": "final-link", "from": ["source-node"], "to": claim_node_id, "kind": "supports", "status": status, "reason": step_reason}]
+    premises = [
+        {"id": "source-node", "statement": {"en": "A listed fixture premise.", "he": "הנחת בדיקה רשומה."}, "formula": {"op": "truth"}, "source_ids": ["fixture-citation"], "source_mappings": [{"source_id": "fixture-citation", "locator": "fixture paragraph 1", "language": "english", "quoted_text": "A listed fixture premise.", "quoted_text_sha256": hashlib.sha256(b"A listed fixture premise.").hexdigest(), "assessment": "supported", "rationale": {"en": "The excerpt states the fixture premise.", "he": "הקטע מציין את הנחת הבדיקה."}, "uncertainty": []}], "role": "explicit_source_statement", "layer": "auditor_assumption"},
+        {"id": "step-node", "statement": {"en": "A derived fixture step.", "he": "שלב בדיקה נגזר."}, "formula": {"op": "truth"}, "source_ids": ["fixture-citation"], "source_mappings": [{"source_id": "fixture-citation", "locator": "fixture paragraph 2", "language": "english", "quoted_text": "A derived fixture step.", "quoted_text_sha256": hashlib.sha256(b"A derived fixture step.").hexdigest(), "assessment": "supported", "rationale": {"en": "The excerpt states the derived fixture step.", "he": "הקטע מציין את שלב הבדיקה הנגזר."}, "uncertainty": []}], "role": "inference", "layer": "auditor_assumption"},
+    ]
     return {
-        "schema_version": 2,
+        "schema_version": 3,
         "id": claim_node_id,
         "finding_id": finding["id"],
         "proposition": {"en": "A synthetic test proposition.", "he": "טענה סינתטית לצורכי בדיקה."},
         "conclusion": {"op": "truth"},
-        "premises": [
-            {"id": "source-node", "statement": {"en": "A listed fixture premise.", "he": "הנחת בדיקה רשומה."}, "formula": {"op": "truth"}, "source_ids": ["fixture-citation"], "role": "explicit_source_statement", "layer": "auditor_assumption"},
-            {"id": "step-node", "statement": {"en": "A derived fixture step.", "he": "שלב בדיקה נגזר."}, "formula": {"op": "truth"}, "source_ids": ["fixture-citation"], "role": "inference", "layer": "auditor_assumption"},
-        ],
+        "premises": premises,
         "argument_chain": chain,
         "lean_check": {"solution_source": f"claims/{finding['id']}.lean"},
     }
@@ -109,6 +126,8 @@ def prepare_dist(root, en, he, *, claim_files=None, archive_extra=None, omit_int
     claims.mkdir()
     archive = packages / "fixture-only-logic.zip"
     files = {"README.md": b"Synthetic package for contract tests only.\n"}
+    package_audit = None
+    package_claims = []
     if en["items"] and he["items"]:
             en_item = en["items"][0]
             he_item = he["items"][0]
@@ -120,21 +139,20 @@ def prepare_dist(root, en, he, *, claim_files=None, archive_extra=None, omit_int
                     finding["first_issue_summary"] = {"en": en_finding["first_issue_summary"]["en"], "he": he_finding["first_issue_summary"]["he"]}
                 findings.append(finding)
             package_audit = {
-                "schema_version": 2,
+                "schema_version": 3,
                 "id": en_item["id"],
                 "published_at": en_item["published_at"],
                 "title": {"en": en_item["title"], "he": he_item["title"]},
                 "author": en_item["author"],
                 "work": en_item["work"],
                 "coverage": en_item["coverage"],
-                "source_review": en_item["source_review"],
+                "source_analysis": dict(en_item["source_analysis"]),
                 "topics": en_item["topics"],
                 "summary": {"en": en_item["summary"], "he": he_item["summary"]},
                 "findings": findings,
                 "sources": en_item["sources"],
                 "source_notice": en_item["source_notice"],
             }
-            files["audit.json"] = json.dumps(package_audit, ensure_ascii=False).encode("utf-8")
     if claim_files is None:
         written_claims = set()
         for records in (en, he):
@@ -143,13 +161,32 @@ def prepare_dist(root, en, he, *, claim_files=None, archive_extra=None, omit_int
                     if finding["id"] in written_claims:
                         continue
                     written_claims.add(finding["id"])
-                    files[f"claims/{finding['id']}.json"] = json.dumps(claim_document(finding), ensure_ascii=False).encode("utf-8")
+                    claim = claim_document(finding)
+                    package_claims.append(claim)
+                    files[f"claims/{finding['id']}.json"] = json.dumps(claim, ensure_ascii=False).encode("utf-8")
                     files[f"claims/{finding['id']}.lean"] = b"theorem fixture : True := by trivial\n"
     else:
         files.update({name: content.encode("utf-8") if isinstance(content, str) else content for name, content in claim_files.items()})
+        for name, content in claim_files.items():
+            if name.startswith("claims/") and name.endswith(".json"):
+                try:
+                    package_claims.append(json.loads(content if isinstance(content, str) else content.decode("utf-8")))
+                except (json.JSONDecodeError, UnicodeDecodeError):
+                    pass
+    if package_audit is not None:
+        if len(package_claims) == len(package_audit["findings"]):
+            try:
+                input_hash, output_hash = build_feeds.source_analysis_digests(package_audit, package_claims)
+                package_audit["source_analysis"]["input_sha256"] = input_hash
+                package_audit["source_analysis"]["output_sha256"] = output_hash
+            except (KeyError, TypeError):
+                pass
+        for item in en["items"] + he["items"]:
+            item["source_analysis"] = dict(package_audit["source_analysis"])
+        files["audit.json"] = json.dumps(package_audit, ensure_ascii=False).encode("utf-8")
     files.update({name: content.encode("utf-8") if isinstance(content, str) else content for name, content in (archive_extra or {}).items()})
     integrity = {
-        "schema_version": 2,
+        "schema_version": 3,
         "algorithm": "sha256",
         "files": {name: hashlib.sha256(content).hexdigest() for name, content in files.items()},
     }
@@ -173,6 +210,40 @@ def prepare_dist(root, en, he, *, claim_files=None, archive_extra=None, omit_int
 
 
 class FeedContractTests(unittest.TestCase):
+    def setUp(self):
+        self.formal_checker = mock.patch.object(
+            build_feeds,
+            "run_formal_verifier",
+            side_effect=self.accept_synthetic_report,
+        )
+        self.formal_checker.start()
+        self.addCleanup(self.formal_checker.stop)
+
+    @staticmethod
+    def accept_synthetic_report(archive_path, archive_sha256, item, claims, report_cache=None):
+        links = sum(len(claim.get("argument_chain", [])) for claim in claims)
+        mappings = sum(
+            len(premise.get("source_mappings", []))
+            for claim in claims
+            for premise in claim.get("premises", [])
+        )
+        return {
+            "schema_version": 3,
+            "audit_sha256": archive_sha256,
+            "claims_checked": len(item["findings"]),
+            "source_mappings_checked": mappings,
+            "lean_checks": links,
+            "solver_checks": links,
+            "sandboxed": True,
+            "tool_versions": {
+                "lean": "test fixture",
+                "lake": "test fixture",
+                "cvc5": "test fixture",
+                "bubblewrap": "test fixture",
+            },
+            "findings": item["findings"],
+        }
+
     def test_complete_unit_and_sibling_queue_are_visible_in_bilingual_feeds(self):
         en_item = audited_item("en", {})
         he_item = audited_item("he", {})
@@ -216,22 +287,22 @@ class FeedContractTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "premise without valid listed source references"):
             build_feeds.validate_claim_document(json.dumps(claim).encode(), finding, {"fixture-citation"})
 
-    def test_publication_requires_complete_source_review_with_no_open_questions(self):
+    def test_publication_requires_pinned_deterministic_source_analysis(self):
         item = audited_item("en", {})
-        review = item["source_review"]
-        review["reviewed_source_ids"] = []
-        with self.assertRaisesRegex(ValueError, "must uniquely include every listed source"):
-            build_feeds.validate_source_review(review, item["id"], {"fixture-citation"}, build_feeds.parse_time(item["published_at"]))
-        review["reviewed_source_ids"] = ["fixture-citation"]
-        review["open_questions"] = [{"en": "Check the edition.", "he": "בדוק את המהדורה."}]
-        with self.assertRaisesRegex(ValueError, "open source or research questions"):
-            build_feeds.validate_source_review(review, item["id"], {"fixture-citation"}, build_feeds.parse_time(item["published_at"]))
-        review["open_questions"] = []
-        review["reviewed_at"] = "2026-12-21T12:00:01Z"
-        with self.assertRaisesRegex(ValueError, "cannot be after publication date"):
-            build_feeds.validate_source_review(review, item["id"], {"fixture-citation"}, build_feeds.parse_time(item["published_at"]))
+        analysis = item["source_analysis"]
+        analysis["deterministic_decode"] = False
+        with self.assertRaisesRegex(ValueError, "deterministic decoding"):
+            build_feeds.validate_source_analysis(analysis, item["id"], build_feeds.parse_time(item["published_at"]))
+        analysis["deterministic_decode"] = True
+        analysis["temperature_milli"] = 1
+        with self.assertRaisesRegex(ValueError, "zero temperature"):
+            build_feeds.validate_source_analysis(analysis, item["id"], build_feeds.parse_time(item["published_at"]))
+        analysis["temperature_milli"] = 0
+        analysis["completed_at"] = "2026-12-21T12:00:01Z"
+        with self.assertRaisesRegex(ValueError, "cannot complete after publication"):
+            build_feeds.validate_source_analysis(analysis, item["id"], build_feeds.parse_time(item["published_at"]))
 
-    def test_source_review_must_match_downloadable_audit_record(self):
+    def test_source_analysis_must_match_downloadable_audit_record(self):
         en_item = audited_item("en", {})
         he_item = audited_item("he", {})
         with tempfile.TemporaryDirectory() as directory:
@@ -239,9 +310,9 @@ class FeedContractTests(unittest.TestCase):
             for lang in ("en", "he"):
                 path = dist / f"audits-{lang}.json"
                 record = json.loads(path.read_text(encoding="utf-8"))
-                record["items"][0]["source_review"]["reviewer"] = "Someone else"
+                record["items"][0]["source_analysis"]["model_id"] = "someone-else"
                 path.write_text(json.dumps(record), encoding="utf-8")
-            with self.assertRaisesRegex(ValueError, "audit.json source_review differs from the published record"):
+            with self.assertRaisesRegex(ValueError, "audit.json source_analysis differs from the published record"):
                 build_feeds.build(dist, BASE)
 
     def test_package_requires_integrity_manifest_and_rejects_unapproved_files(self):
@@ -295,12 +366,130 @@ class FeedContractTests(unittest.TestCase):
         self.assertIn('href="https://github.com/bayfitt/halacha" data-en>Meqorist research guide</a>', index)
         self.assertIn('href="https://github.com/bayfitt/halacha" data-he lang="he" hidden>הנחיות המחקר של Meqorist</a>', index)
 
+    def test_formal_gate_fixture_preserves_bilingual_findings_and_notice(self):
+        audit = json.loads((REPO / "examples" / "library-gap" / "audit.json").read_text(encoding="utf-8"))
+        with tempfile.TemporaryDirectory() as directory:
+            package = Path(directory) / "fixture.zip"
+            package.write_bytes(b"synthetic package digest input")
+            item = formal_gate.make_item(audit, "en", package)
+        self.assertEqual(item["findings"][0]["summary"], audit["findings"][0]["summary"])
+        self.assertEqual(item["source_notice"], build_feeds.SOURCE_NOTICE)
+
     def test_empty_seed_renders_valid_empty_feeds(self):
         with tempfile.TemporaryDirectory() as directory:
             dist = prepare_dist(Path(directory), dataset(), dataset())
             left, right = build_feeds.build(dist, BASE)
             self.assertEqual(len(ET.fromstring(left).findall("./channel/item")), 0)
             self.assertEqual(len(ET.fromstring(right).findall("./channel/item")), 0)
+
+    def test_formal_checker_failure_blocks_feed_publication(self):
+        en = dataset([audited_item("en", {})])
+        he = dataset([audited_item("he", {})])
+        with tempfile.TemporaryDirectory() as directory:
+            dist = prepare_dist(Path(directory), en, he)
+            with mock.patch.object(
+                build_feeds,
+                "run_formal_verifier",
+                side_effect=ValueError("formal proof checker rejected the package: Lean error"),
+            ):
+                with self.assertRaisesRegex(ValueError, "formal proof checker rejected the package"):
+                    build_feeds.build(dist, BASE)
+
+    def test_formal_report_rejects_duplicate_malformed_or_extra_findings(self):
+        item = audited_item("en", {})
+        claim = claim_document(item["findings"][0])
+        expected_finding = {"id": CLAIM_ID, "status": "supported"}
+        base_report = {
+            "schema_version": 3,
+            "audit_sha256": "a" * 64,
+            "claims_checked": 1,
+            "source_mappings_checked": 2,
+            "lean_checks": 1,
+            "solver_checks": 1,
+            "sandboxed": True,
+            "tool_versions": {
+                "lean": "Lean version 4.37.1",
+                "lake": "Lake version 5.0.0",
+                "cvc5": "cvc5 1.5.0",
+                "bubblewrap": "bubblewrap 0.12.0",
+            },
+            "findings": [expected_finding],
+        }
+        invalid_rows = (
+            [expected_finding, expected_finding],
+            [expected_finding, None],
+            [expected_finding, {"id": "unpublished-claim", "status": "supported"}],
+        )
+        for rows in invalid_rows:
+            report = dict(base_report, findings=rows)
+            completed = mock.Mock(returncode=0, stdout=json.dumps(report), stderr="")
+            with self.subTest(findings=rows), mock.patch.object(
+                build_feeds.subprocess, "run", return_value=completed
+            ):
+                with self.assertRaisesRegex(
+                    ValueError, "formal proof report findings do not match"
+                ):
+                    real_run_formal_verifier(
+                        Path("package.zip"), "a" * 64, item, [claim]
+                    )
+
+    def test_formal_report_rejects_boolean_claim_count(self):
+        item = audited_item("en", {})
+        claim = claim_document(item["findings"][0])
+        report = {
+            "schema_version": 3,
+            "audit_sha256": "a" * 64,
+            "claims_checked": True,
+            "source_mappings_checked": 2,
+            "lean_checks": 1,
+            "solver_checks": 1,
+            "sandboxed": True,
+            "tool_versions": {
+                "lean": "Lean version 4.37.1",
+                "lake": "Lake version 5.0.0",
+                "cvc5": "cvc5 1.5.0",
+                "bubblewrap": "bubblewrap 0.12.0",
+            },
+            "findings": [{"id": CLAIM_ID, "status": "supported"}],
+        }
+        completed = mock.Mock(returncode=0, stdout=json.dumps(report), stderr="")
+        with mock.patch.object(build_feeds.subprocess, "run", return_value=completed):
+            with self.assertRaisesRegex(ValueError, "does not cover every published claim"):
+                real_run_formal_verifier(Path("package.zip"), "a" * 64, item, [claim])
+
+    def test_identical_package_digest_reuses_one_checker_run_across_languages(self):
+        item = audited_item("en", {})
+        claim = claim_document(item["findings"][0])
+        report = {
+            "schema_version": 3,
+            "audit_sha256": "a" * 64,
+            "claims_checked": 1,
+            "source_mappings_checked": 2,
+            "lean_checks": 1,
+            "solver_checks": 1,
+            "sandboxed": True,
+            "tool_versions": {
+                "lean": "Lean version 4.37.1",
+                "lake": "Lake version 5.0.0",
+                "cvc5": "cvc5 1.5.0",
+                "bubblewrap": "bubblewrap 0.12.0",
+            },
+            "findings": [{"id": CLAIM_ID, "status": "supported"}],
+        }
+        completed = mock.Mock(returncode=0, stdout=json.dumps(report), stderr="")
+        cache = {}
+        with mock.patch.object(
+            build_feeds.subprocess, "run", return_value=completed
+        ) as checker:
+            first = real_run_formal_verifier(
+                Path("package.zip"), "a" * 64, item, [claim], cache
+            )
+            second = real_run_formal_verifier(
+                Path("package.zip"), "a" * 64, item, [claim], cache
+            )
+        self.assertEqual(first, report)
+        self.assertEqual(second, report)
+        checker.assert_called_once()
 
     def test_checked_record_has_same_claim_and_attachment_in_both_feeds(self):
         en = dataset([audited_item("en", {})])
@@ -320,6 +509,7 @@ class FeedContractTests(unittest.TestCase):
                 self.assertIn(f"[{type_label} · {CLAIM_ID}]", item.findtext("description"))
                 self.assertIn(SOURCE_NOTICE[lang], item.findtext("description"))
                 self.assertEqual(item.findtext("{http://purl.org/dc/elements/1.1/}creator"), "Fixture data")
+                self.assertIn("cvc5", item.findtext("description"))
 
     def test_issue_label_id_and_summary_are_in_bilingual_feeds(self):
         en = dataset([audited_item("en", {}, status="logical_gap", first_issue=FIRST_ISSUE)])
@@ -388,7 +578,24 @@ class FeedContractTests(unittest.TestCase):
         finding = en["items"][0]["findings"][0]
         claim = claim_document(finding)
         claim["argument_chain"][1]["to"] = "later-step"
-        claim["premises"].append({"id": "later-step", "statement": {"en": "A later test step.", "he": "שלב בדיקה מאוחר יותר."}, "formula": {"op": "truth"}, "source_ids": ["fixture-citation"], "role": "inference", "layer": "auditor_assumption"})
+        claim["premises"].append({
+            "id": "later-step",
+            "statement": {"en": "A later test step.", "he": "שלב בדיקה מאוחר יותר."},
+            "formula": {"op": "truth"},
+            "source_ids": ["fixture-citation"],
+            "source_mappings": [{
+                "source_id": "fixture-citation",
+                "locator": "fixture paragraph 3",
+                "language": "english",
+                "quoted_text": "A later test step.",
+                "quoted_text_sha256": hashlib.sha256(b"A later test step.").hexdigest(),
+                "assessment": "supported",
+                "rationale": {"en": "The test excerpt states this step.", "he": "קטע הבדיקה מציין שלב זה."},
+                "uncertainty": [],
+            }],
+            "role": "inference",
+            "layer": "auditor_assumption",
+        })
         claim["argument_chain"].append({"id": "later-conflict", "from": ["later-step"], "to": claim["id"], "kind": "challenges", "status": "contradiction", "reason": {"en": "A later contradiction.", "he": "סתירה מאוחרת יותר."}})
         claim_files = {
             f"claims/{CLAIM_ID}.json": json.dumps(claim, ensure_ascii=False),

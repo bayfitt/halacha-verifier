@@ -50,6 +50,7 @@ jobs:
           cargo +1.99.1 run --locked -- doctor --json
           cargo +1.99.1 run --locked -- package examples/library-gap --output target/library-gap-verified.zip --json
           cargo +1.99.1 run --locked -- verify target/library-gap-verified.zip --json
+          python3 scripts/check_site_formal_gate.py target/library-gap-verified.zip
 
       - name: Replay every proof package linked from the Site
         run: |
@@ -66,13 +67,19 @@ jobs:
           lake check --paranoid --json
           lake comparator --config comparator.json --paranoid --json
 
+      - name: Build pinned experimental MM0 tools and recheck fixture
+        run: |
+          ./scripts/install-mm0-experimental.sh
+          mm0_bin="$HOME/.local/share/halacha-verifier/mm0/toolchain-d2ba6e7d019bdd6134dd89b477becb7fc6e71e43/bin"
+          PATH="$mm0_bin:$PATH" ./scripts/check_mm0_demo.sh
+
       - name: Check bilingual Site and RSS contract
         run: |
           python3 -m json.tool schema/audit.schema.json > /dev/null
           python3 -m json.tool schema/claim.schema.json > /dev/null
           python3 -m unittest discover -s sites/human-slop-audit/tests -v
           node --check sites/human-slop-audit/dist/app.js
-          python3 sites/human-slop-audit/build_feeds.py --base-url https://human-slop-audit.benfitty12.chatgpt.site --check
+          HALACHA_VERIFIER=target/debug/halacha-verifier python3 sites/human-slop-audit/build_feeds.py --base-url https://human-slop-audit.benfitty12.chatgpt.site --check
 
       - name: Check publication review queue manifests
         run: |

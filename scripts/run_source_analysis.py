@@ -1,0 +1,272 @@
+#!/usr/bin/env python3
+"""Run a local or Modal source-analysis adapter over an audit draft.
+
+The adapter reads one JSON request on stdin and writes one JSON result to stdout.
+This script binds its mapping results to the exact packaged excerpts and claims.
+It does not prove that an adapter interpreted Hebrew or Aramaic correctly.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+from typing import Any
+
+
+ASSESSMENTS = {"supported", "unsupported", "ambiguous", "conflicting"}
+LANGUAGES = {"hebrew", "aramaic", "english", "other"}
+MAX_ADAPTER_OUTPUT = 20 * 1024 * 1024
+
+
+def digest_bytes(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def canonical_digest(value: Any) -> str:
+    encoded = json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return digest_bytes(encoded)
+
+
+def read_json(path: Path) -> dict[str, Any]:
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
+        raise ValueError(f"could not read valid JSON from {path.name}") from error
+    if not isinstance(value, dict):
+        raise ValueError(f"{path.name} must contain a JSON object")
+    return value
+
+
+def citation_for(source: dict[str, Any]) -> dict[str, Any]:
+    result = {key: source[key] for key in ("id", "title", "url")}
+    for key in ("author", "reference"):
+        if source.get(key) is not None:
+            result[key] = source[key]
+    return result
+
+
+def localized(value: Any, label: str) -> dict[str, str]:
+    if not isinstance(value, dict) or any(not isinstance(value.get(lang), str) or not value[lang].strip() for lang in ("en", "he")):
+        raise ValueError(f"adapter returned an incomplete bilingual {label}")
+    return {"en": value["en"], "he": value["he"]}
+
+
+def build_request(audit: dict[str, Any], claims: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    sources = {source.get("id"): source for source in audit.get("sources", []) if isinstance(source, dict)}
+    rows: list[dict[str, Any]] = []
+    identities: set[tuple[str, str, str, str]] = set()
+    for claim in sorted(claims, key=lambda row: row["id"]):
+        for premise in sorted(claim.get("premises", []), key=lambda row: row["id"]):
+            source_ids = premise.get("source_ids")
+            mappings = premise.get("source_mappings")
+            if not isinstance(source_ids, list) or not source_ids or not isinstance(mappings, list) or not mappings:
+                raise ValueError(f"claim {claim['id']} premise {premise.get('id')} needs source IDs and passage inputs")
+            mapped_ids: set[str] = set()
+            ordered = sorted(mappings, key=lambda row: (str(row.get("source_id", "")), str(row.get("locator", ""))))
+            for mapping in ordered:
+                source_id = mapping.get("source_id")
+                locator = mapping.get("locator")
+                language = mapping.get("language")
+                quote = mapping.get("quoted_text")
+                quote_digest = mapping.get("quoted_text_sha256")
+                if source_id not in sources or not isinstance(locator, str) or not locator.strip():
+                    raise ValueError(f"claim {claim['id']} has a mapping without a known source and locator")
+                if language not in LANGUAGES or not isinstance(quote, str) or not quote.strip() or len(quote.encode("utf-8")) > 16 * 1024:
+                    raise ValueError(f"claim {claim['id']} has an invalid source-language excerpt")
+                if quote_digest != digest_bytes(quote.encode("utf-8")):
+                    raise ValueError(f"claim {claim['id']} has a changed source excerpt fingerprint")
+                identity = (claim["id"], premise["id"], source_id, locator)
+                if identity in identities:
+                    raise ValueError(f"claim {claim['id']} repeats a source passage mapping")
+                identities.add(identity)
+                mapped_ids.add(source_id)
+                rows.append({
+                    "claim_id": claim["id"],
+                    "premise_id": premise["id"],
+                    "statement": premise["statement"],
+                    "formula": premise["formula"],
+                    "role": premise["role"],
+                    "layer": premise["layer"],
+                    "source": citation_for(sources[source_id]),
+                    "source_id": source_id,
+                    "locator": locator,
+                    "language": language,
+                    "quoted_text": quote,
+                    "quoted_text_sha256": quote_digest,
+                })
+            if mapped_ids != set(source_ids):
+                raise ValueError(f"claim {claim['id']} premise {premise['id']} source IDs differ from passage inputs")
+    return rows
+
+
+def validate_adapter_result(result: Any, request_rows: list[dict[str, Any]]) -> tuple[dict[str, Any], dict[tuple[str, str, str, str], dict[str, Any]]]:
+    if not isinstance(result, dict):
+        raise ValueError("source analyzer output must be a JSON object")
+    for field in ("engine_id", "engine_version", "model_id"):
+        if not isinstance(result.get(field), str) or not result[field].strip():
+            raise ValueError(f"source analyzer output is missing {field}")
+    for field in ("model_sha256", "prompt_sha256"):
+        digest = result.get(field)
+        if not isinstance(digest, str) or len(digest) != 64 or any(c not in "0123456789abcdef" for c in digest):
+            raise ValueError(f"source analyzer output has an invalid {field}")
+    if result.get("deterministic_decode") is not True or result.get("temperature_milli") != 0:
+        raise ValueError("source analyzer must declare deterministic decoding with zero temperature")
+    seed = result.get("seed")
+    if not isinstance(seed, int) or isinstance(seed, bool) or seed < 0:
+        raise ValueError("source analyzer output needs a nonnegative integer seed")
+    completed_at = result.get("completed_at")
+    if not isinstance(completed_at, str):
+        raise ValueError("source analyzer output needs completed_at")
+    try:
+        from datetime import datetime
+        datetime.fromisoformat(completed_at.replace("Z", "+00:00"))
+    except ValueError as error:
+        raise ValueError("source analyzer completed_at is not an ISO timestamp") from error
+    raw_mappings = result.get("mappings")
+    if not isinstance(raw_mappings, list):
+        raise ValueError("source analyzer output needs a mappings array")
+    expected = {
+        (row["claim_id"], row["premise_id"], row["source_id"], row["locator"])
+        for row in request_rows
+    }
+    observed: dict[tuple[str, str, str, str], dict[str, Any]] = {}
+    for mapping in raw_mappings:
+        if not isinstance(mapping, dict):
+            raise ValueError("source analyzer returned a non-object mapping")
+        identity = tuple(mapping.get(field) for field in ("claim_id", "premise_id", "source_id", "locator"))
+        if identity not in expected or identity in observed:
+            raise ValueError("source analyzer returned an unknown or duplicate mapping")
+        assessment = mapping.get("assessment")
+        if assessment not in ASSESSMENTS:
+            raise ValueError("source analyzer returned an unknown mapping assessment")
+        rationale = localized(mapping.get("rationale"), "mapping rationale")
+        uncertainty = mapping.get("uncertainty")
+        if not isinstance(uncertainty, list):
+            raise ValueError("source analyzer mapping uncertainty must be an array")
+        observed[identity] = {
+            "assessment": assessment,
+            "rationale": rationale,
+            "uncertainty": [localized(row, "uncertainty") for row in uncertainty],
+        }
+    if observed.keys() != expected:
+        raise ValueError("source analyzer did not return exactly one result for every source passage")
+    metadata = {
+        "engine_id": result["engine_id"],
+        "engine_version": result["engine_version"],
+        "model_id": result["model_id"],
+        "model_sha256": result["model_sha256"],
+        "prompt_sha256": result["prompt_sha256"],
+        "deterministic_decode": True,
+        "temperature_milli": 0,
+        "seed": seed,
+        "completed_at": completed_at,
+    }
+    return metadata, observed
+
+
+def analysis_output_rows(claims: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    for claim in sorted(claims, key=lambda row: row["id"]):
+        for premise in sorted(claim["premises"], key=lambda row: row["id"]):
+            for mapping in sorted(premise["source_mappings"], key=lambda row: (row["source_id"], row["locator"])):
+                rows.append({
+                    "claim_id": claim["id"],
+                    "premise_id": premise["id"],
+                    "source_id": mapping["source_id"],
+                    "locator": mapping["locator"],
+                    "assessment": mapping["assessment"],
+                    "rationale": mapping["rationale"],
+                    "uncertainty": mapping["uncertainty"],
+                })
+    return rows
+
+
+def atomic_write(path: Path, value: dict[str, Any]) -> None:
+    encoded = (json.dumps(value, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+    with tempfile.NamedTemporaryFile(prefix=f".{path.name}.", dir=path.parent, delete=False) as handle:
+        temp = Path(handle.name)
+        handle.write(encoded)
+        handle.flush()
+        os.fsync(handle.fileno())
+    os.replace(temp, path)
+
+
+def run(directory: Path, adapter: Path, adapter_digest_file: Path, adapter_args: list[str], timeout: int) -> None:
+    audit_path = directory / "audit.json"
+    audit = read_json(audit_path)
+    claims: list[dict[str, Any]] = []
+    for finding in audit.get("findings", []):
+        claim_path = directory / "claims" / f"{finding['id']}.json"
+        claims.append(read_json(claim_path))
+    rows = build_request(audit, claims)
+    if not rows:
+        raise ValueError("audit has no premise/source pairs to analyze")
+    request = {"schema_version": 1, "mappings": rows}
+    request_bytes = (json.dumps(request, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n").encode("utf-8")
+    completed = subprocess.run(
+        [str(adapter), *adapter_args],
+        input=request_bytes,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+        timeout=timeout,
+        check=False,
+    )
+    if completed.returncode != 0:
+        raise ValueError(f"source analyzer exited with status {completed.returncode}")
+    if len(completed.stdout) > MAX_ADAPTER_OUTPUT:
+        raise ValueError("source analyzer output exceeds the 20 MiB limit")
+    try:
+        result = json.loads(completed.stdout)
+    except (json.JSONDecodeError, UnicodeDecodeError) as error:
+        raise ValueError("source analyzer did not return valid JSON") from error
+    metadata, outputs = validate_adapter_result(result, rows)
+
+    by_identity: dict[tuple[str, str], dict[str, Any]] = {}
+    for claim in claims:
+        for premise in claim["premises"]:
+            by_identity[(claim["id"], premise["id"])] = premise
+    for row in rows:
+        identity = (row["claim_id"], row["premise_id"], row["source_id"], row["locator"])
+        premise = by_identity[(row["claim_id"], row["premise_id"])]
+        mapping = next(m for m in premise["source_mappings"] if m["source_id"] == row["source_id"] and m["locator"] == row["locator"])
+        mapping.update(outputs[identity])
+    metadata.update({
+        "adapter_sha256": digest_bytes(adapter_digest_file.read_bytes()),
+        "input_sha256": canonical_digest(request),
+        "output_sha256": canonical_digest({"schema_version": 1, "mappings": analysis_output_rows(claims)}),
+    })
+    audit["schema_version"] = 3
+    audit["source_analysis"] = metadata
+    for finding, claim in zip(audit["findings"], claims, strict=True):
+        claim["schema_version"] = 3
+        atomic_write(directory / "claims" / f"{finding['id']}.json", claim)
+    atomic_write(audit_path, audit)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("directory", type=Path, help="audit draft directory")
+    parser.add_argument("--adapter", required=True, type=Path, help="local executable or Modal CLI adapter")
+    parser.add_argument("--adapter-digest-file", required=True, type=Path, help="source or image descriptor whose digest identifies the adapter")
+    parser.add_argument("--adapter-arg", action="append", default=[], help="argument passed to the adapter; repeat as needed")
+    parser.add_argument("--timeout", type=int, default=1800, help="adapter timeout in seconds (default: 1800)")
+    args = parser.parse_args()
+    if args.timeout < 1 or args.timeout > 86_400:
+        parser.error("--timeout must be between 1 and 86400 seconds")
+    try:
+        run(args.directory.resolve(), args.adapter.resolve(), args.adapter_digest_file.resolve(), args.adapter_arg, args.timeout)
+    except (OSError, ValueError, subprocess.TimeoutExpired) as error:
+        print(f"source analysis failed: {error}", file=sys.stderr)
+        return 1
+    print(f"source analysis recorded in {args.directory / 'audit.json'}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

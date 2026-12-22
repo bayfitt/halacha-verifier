@@ -12,7 +12,7 @@ use thiserror::Error;
 use walkdir::WalkDir;
 use zip::{DateTime, ZipArchive, ZipWriter, write::SimpleFileOptions};
 
-pub const AUDIT_SCHEMA_VERSION: u16 = 2;
+pub const AUDIT_SCHEMA_VERSION: u16 = 3;
 const MAX_ARCHIVE_BYTES: u64 = 512 * 1024 * 1024;
 const MAX_ARCHIVE_ENTRIES: usize = 4096;
 const MAX_ENTRY_BYTES: u64 = 64 * 1024 * 1024;
@@ -122,14 +122,24 @@ pub struct WorkCoverage {
 
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]
-pub struct SourceReview {
-    /// Public name of the human reviewer who checked the cited-source trail.
-    pub reviewer: String,
-    pub reviewed_at: String,
-    /// Must include every source linked by this audit record.
-    pub reviewed_source_ids: Vec<String>,
-    /// Published records are blocked while any question remains open.
-    pub open_questions: Vec<LocalizedText>,
+pub struct SourceAnalysisRun {
+    /// Exact analysis adapter build. Its binary or container digest is recorded below.
+    pub engine_id: String,
+    pub engine_version: String,
+    pub adapter_sha256: String,
+    /// Exact model identifier and weights or served-image digest.
+    pub model_id: String,
+    pub model_sha256: String,
+    /// The prompt/rule bundle is pinned independently of the adapter.
+    pub prompt_sha256: String,
+    /// Digests are recomputed from the premise/source inputs and mapping results.
+    pub input_sha256: String,
+    pub output_sha256: String,
+    /// These settings are a recorded claim by the runner, not a proof of runtime determinism.
+    pub deterministic_decode: bool,
+    pub temperature_milli: u16,
+    pub seed: u64,
+    pub completed_at: String,
 }
 
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
@@ -170,7 +180,7 @@ pub struct AuditRecord {
     pub author: String,
     pub work: String,
     pub coverage: WorkCoverage,
-    pub source_review: SourceReview,
+    pub source_analysis: SourceAnalysisRun,
     pub topics: Vec<String>,
     pub summary: LocalizedText,
     pub findings: Vec<Finding>,
@@ -185,8 +195,57 @@ pub struct Premise {
     pub statement: LocalizedText,
     pub formula: Formula,
     pub source_ids: Vec<String>,
+    /// One evidence mapping for every cited source passage used for this premise.
+    pub source_mappings: Vec<SourceMapping>,
     pub role: ClaimRole,
     pub layer: HistoricalLayer,
+}
+
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct SourceMapping {
+    pub source_id: String,
+    /// Edition-specific page, folio, siman/se'if, section, or stable source locator.
+    pub locator: String,
+    pub language: SourceLanguage,
+    /// Short excerpt from the research copy. The digest binds this exact UTF-8 string.
+    pub quoted_text: String,
+    pub quoted_text_sha256: String,
+    /// The automated analyzer's source-to-premise assessment.
+    pub assessment: SourceMappingAssessment,
+    /// Plain-language explanation of why this passage was mapped to the premise.
+    pub rationale: LocalizedText,
+    /// Nonempty uncertainty blocks publication.
+    pub uncertainty: Vec<LocalizedText>,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SourceLanguage {
+    Hebrew,
+    Aramaic,
+    English,
+    Other,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SourceMappingAssessment {
+    Supported,
+    Unsupported,
+    Ambiguous,
+    Conflicting,
+}
+
+impl SourceMappingAssessment {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Supported => "supported",
+            Self::Unsupported => "unsupported",
+            Self::Ambiguous => "ambiguous",
+            Self::Conflicting => "conflicting",
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
@@ -420,6 +479,7 @@ pub struct VerificationReport {
     pub schema_version: u16,
     pub audit_id: String,
     pub claims_checked: usize,
+    pub source_mappings_checked: usize,
     pub files_checked: usize,
     pub lean_checks: usize,
     pub solver_checks: usize,
@@ -649,10 +709,10 @@ fn rfc3339_order_key(value: &str) -> Option<(i64, bool, u32)> {
     Some((local_seconds - offset_seconds, second == 60, nanoseconds))
 }
 
-fn source_review_not_after(reviewed_at: &str, published_at: &str) -> bool {
-    rfc3339_order_key(reviewed_at)
+fn timestamp_not_after(observed_at: &str, published_at: &str) -> bool {
+    rfc3339_order_key(observed_at)
         .zip(rfc3339_order_key(published_at))
-        .is_some_and(|(reviewed, published)| reviewed <= published)
+        .is_some_and(|(observed, published)| observed <= published)
 }
 
 pub fn parse_audit(root: &Path) -> Result<AuditRecord, VerifyError> {
@@ -736,42 +796,89 @@ pub fn parse_audit(root: &Path) -> Result<AuditRecord, VerifyError> {
         }
         validate_url(&source.url)?;
     }
-    validate_source_review(&audit.source_review, &source_ids, &audit.published_at)?;
+    validate_source_analysis_run(&audit.source_analysis, &audit.published_at)?;
     validate_work_coverage(&audit.coverage, &source_ids)?;
     Ok(audit)
 }
 
-fn validate_source_review(
-    review: &SourceReview,
-    source_ids: &BTreeSet<String>,
+fn valid_sha256(value: &str) -> bool {
+    value.len() == 64
+        && value
+            .bytes()
+            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+}
+
+fn validate_source_analysis_run(
+    run: &SourceAnalysisRun,
     published_at: &str,
 ) -> Result<(), VerifyError> {
-    if review.reviewer.trim().is_empty() || !parse_rfc3339_shape(&review.reviewed_at) {
-        return Err(VerifyError::Invalid(
-            "source review must name a reviewer and an RFC 3339 review date".into(),
-        ));
-    }
-    if !source_review_not_after(&review.reviewed_at, published_at) {
-        return Err(VerifyError::Invalid(
-            "source review date cannot be after the publication date".into(),
-        ));
-    }
-    let reviewed = review
-        .reviewed_source_ids
-        .iter()
-        .cloned()
-        .collect::<BTreeSet<_>>();
-    if review.reviewed_source_ids.is_empty()
-        || reviewed.len() != review.reviewed_source_ids.len()
-        || &reviewed != source_ids
+    if run.engine_id.trim().is_empty()
+        || run.engine_version.trim().is_empty()
+        || run.model_id.trim().is_empty()
     {
         return Err(VerifyError::Invalid(
-            "source review must uniquely include every listed source id".into(),
+            "source analysis must identify its engine, engine version and model".into(),
         ));
     }
-    if !review.open_questions.is_empty() {
+    for (field, digest) in [
+        ("adapter_sha256", &run.adapter_sha256),
+        ("model_sha256", &run.model_sha256),
+        ("prompt_sha256", &run.prompt_sha256),
+        ("input_sha256", &run.input_sha256),
+        ("output_sha256", &run.output_sha256),
+    ] {
+        if !valid_sha256(digest) {
+            return Err(VerifyError::Invalid(format!(
+                "source analysis {field} must be a lowercase SHA-256 digest"
+            )));
+        }
+    }
+    if !run.deterministic_decode || run.temperature_milli != 0 {
         return Err(VerifyError::Invalid(
-            "open source or research questions block publication".into(),
+            "published source analysis must record deterministic decoding at zero temperature"
+                .into(),
+        ));
+    }
+    if !parse_rfc3339_shape(&run.completed_at)
+        || !timestamp_not_after(&run.completed_at, published_at)
+    {
+        return Err(VerifyError::Invalid(
+            "source analysis completion must be a valid date no later than publication".into(),
+        ));
+    }
+    Ok(())
+}
+
+fn validate_source_mapping(mapping: &SourceMapping) -> Result<(), VerifyError> {
+    if !valid_id(&mapping.source_id) || mapping.locator.trim().is_empty() {
+        return Err(VerifyError::Invalid(
+            "source mapping must identify a source and a nonempty passage locator".into(),
+        ));
+    }
+    if mapping.quoted_text.trim().is_empty() || mapping.quoted_text.len() > 16 * 1024 {
+        return Err(VerifyError::Invalid(
+            "source mapping excerpt must contain 1 to 16384 UTF-8 bytes".into(),
+        ));
+    }
+    if !valid_sha256(&mapping.quoted_text_sha256)
+        || sha256(mapping.quoted_text.as_bytes()) != mapping.quoted_text_sha256
+    {
+        return Err(VerifyError::Invalid(
+            "source mapping excerpt SHA-256 does not match its exact UTF-8 text".into(),
+        ));
+    }
+    require_bilingual("source mapping rationale", &mapping.rationale)?;
+    for uncertainty in &mapping.uncertainty {
+        require_bilingual("source mapping uncertainty", uncertainty)?;
+    }
+    if mapping.assessment != SourceMappingAssessment::Supported {
+        return Err(VerifyError::Invalid(
+            "unsupported, conflicting or ambiguous source mappings block publication".into(),
+        ));
+    }
+    if !mapping.uncertainty.is_empty() {
+        return Err(VerifyError::Invalid(
+            "unresolved source mapping uncertainty blocks publication".into(),
         ));
     }
     Ok(())
@@ -882,12 +989,33 @@ pub fn parse_claim(path: &Path) -> Result<ClaimRecord, VerifyError> {
                 claim.id
             )));
         }
+        let cited_ids = premise.source_ids.iter().collect::<BTreeSet<_>>();
         if premise.source_ids.is_empty()
+            || cited_ids.len() != premise.source_ids.len()
             || premise.source_ids.iter().any(|source| !valid_id(source))
+            || premise.source_mappings.is_empty()
         {
             return Err(VerifyError::Invalid(format!(
-                "claim {} has a premise without a valid source reference",
+                "claim {} has a premise without unique source ids and source mappings",
                 claim.id
+            )));
+        }
+        let mut mapping_keys = BTreeSet::new();
+        let mut mapped_ids = BTreeSet::new();
+        for mapping in &premise.source_mappings {
+            validate_source_mapping(mapping)?;
+            if !mapping_keys.insert((&mapping.source_id, &mapping.locator)) {
+                return Err(VerifyError::Invalid(format!(
+                    "claim {} premise {} repeats a source passage mapping",
+                    claim.id, premise.id
+                )));
+            }
+            mapped_ids.insert(&mapping.source_id);
+        }
+        if mapped_ids != cited_ids {
+            return Err(VerifyError::Invalid(format!(
+                "claim {} premise {} source ids do not match its passage mappings",
+                claim.id, premise.id
             )));
         }
         require_bilingual("premise", &premise.statement)?;
@@ -1155,7 +1283,14 @@ pub fn validate_package(
         if claim
             .premises
             .iter()
-            .flat_map(|premise| &premise.source_ids)
+            .flat_map(|premise| {
+                premise.source_ids.iter().chain(
+                    premise
+                        .source_mappings
+                        .iter()
+                        .map(|mapping| &mapping.source_id),
+                )
+            })
             .any(|source| !known_sources.contains(source.as_str()))
         {
             return Err(VerifyError::Invalid(format!(
@@ -1178,6 +1313,19 @@ pub fn validate_package(
             )));
         }
         claims.push(claim);
+    }
+    let (input_sha256, output_sha256) = source_analysis_digests(&audit, &claims)?;
+    if input_sha256 != audit.source_analysis.input_sha256 {
+        return Err(VerifyError::Invalid(
+            "source analysis input SHA-256 does not match the packaged source passages and premises"
+                .into(),
+        ));
+    }
+    if output_sha256 != audit.source_analysis.output_sha256 {
+        return Err(VerifyError::Invalid(
+            "source analysis output SHA-256 does not match the packaged mapping assessments and reasons"
+                .into(),
+        ));
     }
     if referenced_findings.len() != audit.findings.len() {
         return Err(VerifyError::Invalid(
@@ -1223,6 +1371,68 @@ pub fn validate_package(
         }
     }
     Ok((audit, claims, count, audit_hash))
+}
+
+fn source_analysis_digests(
+    audit: &AuditRecord,
+    claims: &[ClaimRecord],
+) -> Result<(String, String), VerifyError> {
+    let sources = audit
+        .sources
+        .iter()
+        .map(|source| (source.id.as_str(), source))
+        .collect::<BTreeMap<_, _>>();
+    let mut ordered_claims = claims.iter().collect::<Vec<_>>();
+    ordered_claims.sort_by(|left, right| left.id.cmp(&right.id));
+
+    let mut input_rows = Vec::new();
+    let mut output_rows = Vec::new();
+    for claim in ordered_claims {
+        let mut premises = claim.premises.iter().collect::<Vec<_>>();
+        premises.sort_by(|left, right| left.id.cmp(&right.id));
+        for premise in premises {
+            let mut mappings = premise.source_mappings.iter().collect::<Vec<_>>();
+            mappings.sort_by(|left, right| {
+                (&left.source_id, &left.locator).cmp(&(&right.source_id, &right.locator))
+            });
+            for mapping in mappings {
+                let source = sources.get(mapping.source_id.as_str()).ok_or_else(|| {
+                    VerifyError::Invalid(format!(
+                        "source mapping names unknown citation {}",
+                        mapping.source_id
+                    ))
+                })?;
+                input_rows.push(serde_json::json!({
+                    "claim_id": claim.id,
+                    "premise_id": premise.id,
+                    "statement": premise.statement,
+                    "formula": premise.formula,
+                    "role": premise.role,
+                    "layer": premise.layer,
+                    "source": source,
+                    "source_id": mapping.source_id,
+                    "locator": mapping.locator,
+                    "language": mapping.language,
+                    "quoted_text": mapping.quoted_text,
+                    "quoted_text_sha256": mapping.quoted_text_sha256,
+                }));
+                output_rows.push(serde_json::json!({
+                    "claim_id": claim.id,
+                    "premise_id": premise.id,
+                    "source_id": mapping.source_id,
+                    "locator": mapping.locator,
+                    "assessment": mapping.assessment,
+                    "rationale": mapping.rationale,
+                    "uncertainty": mapping.uncertainty,
+                }));
+            }
+        }
+    }
+    let input = serde_json::json!({"schema_version": 1, "mappings": input_rows});
+    let output = serde_json::json!({"schema_version": 1, "mappings": output_rows});
+    let input_bytes = serde_json::to_vec(&input)?;
+    let output_bytes = serde_json::to_vec(&output)?;
+    Ok((sha256(&input_bytes), sha256(&output_bytes)))
 }
 
 fn root_regular_file_count(root: &Path) -> Result<usize, VerifyError> {
@@ -2042,6 +2252,11 @@ pub fn verify_package(
         schema_version: AUDIT_SCHEMA_VERSION,
         audit_id: audit.id,
         claims_checked: claims.len(),
+        source_mappings_checked: claims
+            .iter()
+            .flat_map(|claim| &claim.premises)
+            .map(|premise| premise.source_mappings.len())
+            .sum(),
         files_checked: file_count,
         lean_checks,
         solver_checks,
@@ -2237,39 +2452,74 @@ mod tests {
     }
 
     #[test]
-    fn source_review_requires_every_source_and_no_open_questions() {
-        let source_ids = BTreeSet::from(["chazal-source".to_owned(), "rishon-source".to_owned()]);
-        let review = SourceReview {
-            reviewer: "Named reviewer".into(),
-            reviewed_at: "2026-12-21T00:00:00Z".into(),
-            reviewed_source_ids: vec!["chazal-source".into(), "rishon-source".into()],
-            open_questions: Vec::new(),
+    fn source_mapping_requires_a_bound_excerpt_and_clear_supported_reason() {
+        let quote = "The library opens Monday.";
+        let mapping = SourceMapping {
+            source_id: "fictional-library-rule".into(),
+            locator: "paragraph 1".into(),
+            language: SourceLanguage::English,
+            quoted_text: quote.into(),
+            quoted_text_sha256: sha256(quote.as_bytes()),
+            assessment: SourceMappingAssessment::Supported,
+            rationale: LocalizedText {
+                en: "The excerpt directly states the Monday opening premise.".into(),
+                he: "הקטע אומר במפורש שהספרייה פתוחה ביום שני.".into(),
+            },
+            uncertainty: Vec::new(),
+        };
+        assert!(validate_source_mapping(&mapping).is_ok());
+
+        let mut changed_quote = mapping.clone();
+        changed_quote.quoted_text.push('!');
+        assert!(validate_source_mapping(&changed_quote).is_err());
+
+        let mut ambiguous = mapping.clone();
+        ambiguous.assessment = SourceMappingAssessment::Ambiguous;
+        assert!(validate_source_mapping(&ambiguous).is_err());
+
+        let mut unresolved = mapping;
+        unresolved.uncertainty.push(LocalizedText {
+            en: "The edition's wording needs comparison.".into(),
+            he: "יש להשוות את נוסח המהדורה.".into(),
+        });
+        assert!(validate_source_mapping(&unresolved).is_err());
+    }
+
+    #[test]
+    fn source_analysis_requires_pinned_digests_and_deterministic_settings() {
+        let digest = "a".repeat(64);
+        let run = SourceAnalysisRun {
+            engine_id: "synthetic-example".into(),
+            engine_version: "1".into(),
+            adapter_sha256: digest.clone(),
+            model_id: "fixture".into(),
+            model_sha256: digest.clone(),
+            prompt_sha256: digest.clone(),
+            input_sha256: digest.clone(),
+            output_sha256: digest,
+            deterministic_decode: true,
+            temperature_milli: 0,
+            seed: 0,
+            completed_at: "2026-12-21T00:00:00Z".into(),
         };
         let published_at = "2026-12-21T12:00:00Z";
-        assert!(validate_source_review(&review, &source_ids, published_at).is_ok());
+        assert!(validate_source_analysis_run(&run, published_at).is_ok());
 
-        let mut missing_source = review.clone();
-        missing_source.reviewed_source_ids.pop();
-        assert!(validate_source_review(&missing_source, &source_ids, published_at).is_err());
+        let mut nondeterministic = run.clone();
+        nondeterministic.deterministic_decode = false;
+        assert!(validate_source_analysis_run(&nondeterministic, published_at).is_err());
 
-        let mut duplicate_source = review.clone();
-        duplicate_source.reviewed_source_ids[1] = "chazal-source".into();
-        assert!(validate_source_review(&duplicate_source, &source_ids, published_at).is_err());
+        let mut nonzero_temperature = run.clone();
+        nonzero_temperature.temperature_milli = 1;
+        assert!(validate_source_analysis_run(&nonzero_temperature, published_at).is_err());
 
-        let mut open_question = review.clone();
-        open_question.open_questions.push(LocalizedText {
-            en: "Was this phrase copied accurately?".into(),
-            he: "האם הביטוי הועתק במדויק?".into(),
-        });
-        assert!(validate_source_review(&open_question, &source_ids, published_at).is_err());
+        let mut invalid_digest = run.clone();
+        invalid_digest.model_sha256 = "not-a-digest".into();
+        assert!(validate_source_analysis_run(&invalid_digest, published_at).is_err());
 
-        let mut invalid_date = review.clone();
-        invalid_date.reviewed_at = "not-a-date".into();
-        assert!(validate_source_review(&invalid_date, &source_ids, published_at).is_err());
-
-        let mut future_review = review;
-        future_review.reviewed_at = "2026-12-21T12:00:00.000000001Z".into();
-        assert!(validate_source_review(&future_review, &source_ids, published_at).is_err());
+        let mut future_run = run;
+        future_run.completed_at = "2026-12-21T12:00:00.000000001Z".into();
+        assert!(validate_source_analysis_run(&future_run, published_at).is_err());
     }
 
     #[test]
@@ -2350,11 +2600,11 @@ mod tests {
         assert!(!parse_rfc3339_shape("2025-02-29T12:00:00Z"));
         assert!(!parse_rfc3339_shape("2026-13-21T12:00:00Z"));
         assert!(!parse_rfc3339_shape("2026-12-21T27:00:00Z"));
-        assert!(source_review_not_after(
+        assert!(timestamp_not_after(
             "2026-12-21T07:00:00-05:00",
             "2026-12-21T12:00:00Z"
         ));
-        assert!(!source_review_not_after(
+        assert!(!timestamp_not_after(
             "2026-12-21T12:00:00.000000001Z",
             "2026-12-21T12:00:00Z"
         ));

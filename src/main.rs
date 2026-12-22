@@ -90,6 +90,10 @@ fn print_report(report: &VerificationReport, json: bool) -> Result<(), Box<dyn s
     println!("Audit: {}", report.audit_id);
     println!("SHA-256: {}", report.audit_sha256);
     println!("Claims: {}", report.claims_checked);
+    println!(
+        "Source mappings checked: {}",
+        report.source_mappings_checked
+    );
     println!("Argument links checked by Lean: {}", report.lean_checks);
     println!("cvc5 runs: {}", report.solver_checks);
     println!("Files hashed: {}", report.files_checked);
@@ -198,11 +202,17 @@ fn explain(package: &Path, claim_id: &str) -> Result<(), Box<dyn std::error::Err
         claim,
         finding.status,
         finding.first_issue_link_id.as_deref(),
+        &audit.sources,
     );
     Ok(())
 }
 
-fn explain_claim(claim: &ClaimRecord, status: FindingStatus, first_issue: Option<&str>) {
+fn explain_claim(
+    claim: &ClaimRecord,
+    status: FindingStatus,
+    first_issue: Option<&str>,
+    sources: &[halacha_verifier::Citation],
+) {
     println!("{}", claim.proposition.en);
     println!("Result: {}", status.label());
     println!();
@@ -215,6 +225,22 @@ fn explain_claim(claim: &ClaimRecord, status: FindingStatus, first_issue: Option
             premise.layer,
             premise.source_ids.join(", ")
         );
+        for mapping in &premise.source_mappings {
+            let title = sources
+                .iter()
+                .find(|source| source.id == mapping.source_id)
+                .map(|source| source.title.as_str())
+                .unwrap_or("unknown source");
+            println!(
+                "  - Source mapping [{}]: {} · {} · {}",
+                mapping.assessment.label(),
+                title,
+                mapping.locator,
+                mapping.quoted_text
+            );
+            println!("    EN: {}", mapping.rationale.en);
+            println!("    HE: {}", mapping.rationale.he);
+        }
     }
     println!();
     println!("Argument chain:");

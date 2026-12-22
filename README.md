@@ -2,7 +2,7 @@
 
 Human Slop Audit publishes blunt, plain-language English and Hebrew reviews of serious new halachic writing. Eligible work includes a newly published book, a complete siman or teshuvah, a self-contained chapter, a substantial standalone responsum, or a researched essay by a named author or institution. A large book is queued one complete unit at a time; one chapter does not stand for the whole book.
 
-Read the [live bilingual digest](https://human-slop-audit.benfitty12.chatgpt.site). It has no real audit entries yet; published findings must first clear source review and replayable formal checks.
+Read the [live bilingual digest](https://human-slop-audit.benfitty12.chatgpt.site). It has no real audit entries yet; published findings must first carry a checked automated source-analysis trace and replayable formal results.
 
 The companion `halacha-verifier` project makes each published argument chain downloadable and replayable. It identifies the earliest formally unsupported or conflicting step in the chain that the audit actually encoded. It does not establish a historical break from Chazal unless the source references, reading and translation supporting that chain have also been checked.
 
@@ -10,11 +10,13 @@ The companion `halacha-verifier` project makes each published argument chain dow
 
 The first release uses classical propositional formulas. Lean checks a proof of each encoded link. cvc5 checks the matching formula and, for a logical gap, returns a model that the Rust verifier evaluates again. The toolchain is Lean 4.37.1, Lake 5.0.0 and cvc5 1.5.0, with Bubblewrap sandboxing.
 
-This verifies relations among the propositions in the package. It does not verify that a Hebrew or Aramaic quotation, translation, attribution, historical layer or interpretation is faithful to the cited text. It also does not implement a complete deontic logic, choose a halachic priority rule or issue a practical ruling. The modality tags keep facts, obligations, permissions and related claims distinct; they do not supply those rules. The current challenge configuration permits only `propext`, `Classical.choice` and `Quot.sound`; the paranoid comparator checks transitive axioms against that list.
+The repository also includes an experimental Metamath Zero fixture. MM1 writes the proof, MM0 states its logic and theorem, and `mm0-c` rechecks the compiled proof. It currently demonstrates one identity theorem and is not yet generated for every audit claim. See [the MM0 stack notes](docs/mm0-stack.md).
 
-Every material claim in a published item must have a checked formal result. The package records a named human reviewer, review date and every cited source checked. Any unresolved source or research question blocks publication and stays in the unpublished editorial notes. This source-review record is a human attestation, not a machine authentication of the cited text or its mapping to a premise. See the [verification model](docs/verification-model.md) for the exact meanings of the formal results and the [release review](docs/release-review.md) for the publication gates.
+This verifies relations among the propositions in the package. Each premise also has an automated source-mapping record with an excerpt, locator, fingerprint and plain-language rationale. The package gate checks that the record is complete, pinned and unchanged; it does not prove that a Hebrew or Aramaic reading is faithful to the cited edition. It also does not implement a complete deontic logic, choose a halachic priority rule or issue a practical ruling. The modality tags keep facts, obligations, permissions and related claims distinct; they do not supply those rules. The current challenge configuration permits only `propext`, `Classical.choice` and `Quot.sound`; the paranoid comparator checks transitive axioms against that list.
 
-Audit package schema version 2 records each covered unit separately and carries the full work-unit map with queued, in-review, audited and excluded states. It requires the human reviewer to mark the inventory complete and cite the public contents or original source used to build it; the checker verifies those fields and source references, not the completeness of the human-authored list or the unit statuses. A complete siman, teshuvah or self-contained chapter can therefore be identified without implying that the rest of its book was also audited.
+Every material claim in a published item must have a checked formal result. Every premise/source pair must also have a pinned automated mapping assessment and bilingual reason. Missing, unsupported, conflicting or ambiguous mappings block publication. The package checker recomputes the analysis input and output hashes, but does not authenticate the analyzer or prove the reading is correct. See the [verification model](docs/verification-model.md) for the exact meanings of the formal results and the [release review](docs/release-review.md) for the publication gates.
+
+Audit package schema version 3 records each covered unit separately and carries the full work-unit map with queued, in-review, audited and excluded states. An editor marks the inventory complete and cites the public contents or original source used to build it; the checker verifies those fields and source references, not the completeness of the list or the unit statuses. A complete siman, teshuvah or self-contained chapter can therefore be identified without implying that the rest of its book was also audited.
 
 ## Install and replay
 
@@ -36,7 +38,7 @@ halacha-verifier package path/to/audit --output audit.zip --json
 
 The command removes the output archive if a formal check fails. `verify` can also read a package directory. See [audit package format](docs/audit-package.md).
 
-The local toolchain is enough for the current propositional proof workload. Modal is not required for published-package replay; it can be added for larger batch runs after measuring a real workload.
+The Lean/cvc5 replay runs locally on Linux x86_64. Modal is the default place for builds that need clean space or additional compute; use the shared Cargo cache described in `docs/build-toolchain.md`.
 
 ## Find review candidates
 
@@ -46,7 +48,7 @@ halacha-verifier discover --config config/sources.toml --output candidates.json
 
 Discovery reads metadata from a curated set of publisher and institution feeds. It is not a complete census of new halachic writing. Candidates require confirmation against the original publication and are never automatically treated as findings or endorsements. See [source discovery](docs/source-discovery.md).
 
-GitHub Actions scans the configured sources weekly and attaches the metadata report to that run. Incomplete endpoints stay marked as incomplete; this scan does not create audit findings or update the public Site. A weekly digest is the editorial target; Site updates require a checked package and a reviewed release.
+GitHub Actions scans the configured sources weekly and attaches the metadata report to that run. Incomplete endpoints stay marked as incomplete; this scan does not create audit findings or update the public Site. A weekly digest is the editorial target. The feed builder invokes the package verifier for each linked archive and refuses to build a feed if any package, formal link, checker version or sandbox check fails.
 
 Checked contents-page inventories and editorial queue decisions are versioned under [`queue/`](queue/) and described in the [review queue guide](docs/review-queue.md). Queue status means only that a unit was selected for review; it is not an audit result.
 
@@ -64,4 +66,4 @@ The library example is fictional and demonstrates only how an added premise can 
 
 The original project code is dual licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE). Third-party texts and translations retain their own licensing and attribution.
 
-GitHub Actions runs the Rust and Site checks, replays the synthetic package, and checks the Lean core with its paranoid comparator. The synthetic example is only a logic demonstration; no real halachic audit is currently included in the Site feed.
+GitHub Actions runs the Rust and Site checks, replays the synthetic package through the Site gate, checks the Lean core with its paranoid comparator, and builds the pinned experimental MM0 tools to recheck the MM1 fixture. The synthetic example is only a logic demonstration; no real halachic audit is currently included in the Site feed.

@@ -14,16 +14,19 @@ There must be one claim JSON and one Lean solution file for every finding. The c
 
 ## `audit.json`
 
-The schema version 2 audit record contains a stable ID, publication date, English and Hebrew title and summary, named author, work, topics, findings, citations, a work coverage map, a source-review record and the required personal-database notice. The coverage map identifies one stable publication, names the public source used to inventory it, lists every unit in reading order, and marks each as queued, in review, audited or excluded. `inventory_complete` and each unit status are human assertions; the machine checks that the completeness flag is true, that its source IDs resolve, and that the current unit appears exactly once with audited status. It cannot prove that a human-authored unit list includes every part of the original work or that a sibling marked audited has a linked proof package. Use one unit for each complete siman, teshuvah, self-contained chapter or standalone essay; include the rest of a book in the same map instead of implying that one unit covers the whole book. Every finding has a type, a result and a bilingual summary. Gap or conflict findings also identify the earliest affected link in the encoded argument chain and repeat its bilingual reason.
+The schema version 3 audit record contains a stable ID, publication date, English and Hebrew title and summary, named author, work, topics, findings, citations, a work coverage map, a pinned automated source-analysis run and the required personal-database notice. The coverage map identifies one stable publication, names the public source used to inventory it, lists every unit in reading order, and marks each as queued, in review, audited or excluded. `inventory_complete` and each unit status are editorial data; the machine checks that the completeness flag is true, that its source IDs resolve, and that the current unit appears exactly once with audited status. It cannot prove that the unit list includes every part of the original work or that a sibling marked audited has a linked proof package. Use one unit for each complete siman, teshuvah, self-contained chapter or standalone essay; include the rest of a book in the same map instead of implying that one unit covers the whole book. Every finding has a type, a result and a bilingual summary. Gap or conflict findings also identify the earliest affected link in the encoded argument chain and repeat its bilingual reason.
 
-`source_review` records a named human reviewer, a review date no later than publication, every source ID in the audit and an empty `open_questions` list. The package is rejected if a listed source was omitted from the review record, the review date is later than publication, or any question remains open. This gate checks that the declaration is complete; it does not authenticate the reviewer, confirm that the review happened, or prove that a source statement was mapped faithfully to a premise. Keep unresolved questions in unpublished editorial notes until they can be resolved.
+Every claim premise carries one or more source mappings. Each mapping contains a public citation ID, an edition-specific passage locator, source language, a short quoted excerpt, the SHA-256 of that exact UTF-8 excerpt, an automated assessment, a bilingual explanation and an uncertainty list. The package is rejected if a premise has no mapping, a mapping points to an unknown source, the excerpt fingerprint differs, the mapping is unsupported, ambiguous or conflicting, or any uncertainty remains. The audit record pins the analyzer ID and version, adapter and model digests, prompt digest, deterministic decoding settings, and hashes of the complete analysis input and output. The verifier recomputes the input and output hashes from the packaged claims and citations.
+
+These checks make the analyzer's work inspectable and bind its stated result to the packaged evidence. They do not authenticate the run, prove that the excerpt matches the cited edition, or prove that an automated reading of Hebrew or Aramaic is faithful. The digest is a change detector, not a signature. The synthetic library example uses a fixture analyzer and demonstrates the record format only; it is not evidence of linguistic accuracy. Keep unresolved questions in unpublished editorial notes until they can be resolved.
 
 ## Claim JSON
 
-Each claim uses schema version 2 and contains:
+Each claim uses schema version 3 and contains:
 
 - a bilingual proposition;
 - explicit premises with a bilingual statement, formula, citation IDs, role and historical layer;
+- for every premise and cited source, a passage locator, excerpt, exact text fingerprint, automated assessment and bilingual mapping reason;
 - a conclusion formula;
 - an ordered chain of links, each with input node IDs, target node ID, relation label, expected result and bilingual reason;
 - the matching Lean solution file path.
@@ -32,7 +35,7 @@ Formula nodes are atoms, truth, falsity, negation, conjunction, disjunction or i
 
 ## Integrity and replay report
 
-`integrity.json` hashes every other file in the attachment. SHA-256 detects changes relative to that list; it is not a signature and does not prove who authored the material. The verifier replays each Lean link in paranoid comparator mode, checks each corresponding formula with cvc5, independently evaluates any gap model, and reports checker versions, binary digests, inputs and output digests. `verify` prints the report as JSON with `--json`.
+`integrity.json` hashes every other file in the attachment. SHA-256 detects changes relative to that list; it is not a signature and does not prove who authored the material. The verifier replays each Lean link in paranoid comparator mode, checks each corresponding formula with cvc5, independently evaluates any gap model, and reports checker versions, binary digests, inputs and output digests. `verify` prints the report as JSON with `--json`. The Site feed builder runs this command for every linked archive and checks that its report is bound to the exact archive SHA-256 and covers every declared claim, source mapping and chain link. This release-time run is what lets RSS call a result formally checked; a nonempty `.lean` file alone is not evidence of a successful proof.
 
 Use the package command to create a checked attachment:
 
@@ -40,4 +43,4 @@ Use the package command to create a checked attachment:
 halacha-verifier package path/to/audit --output audit.zip --json
 ```
 
-If any check fails, the command removes the output archive and returns an error. Do not place a personal database, local path, private notes or unlicensed source text in the input directory. The allowlist excludes arbitrary extra files, but editors must still review the contents of each allowed file before publication.
+If any check fails, the command removes the output archive and returns an error. Do not place a personal database, local path, private notes or unlicensed source text in the input directory. The allowlist excludes arbitrary extra files, but editors must still review the contents of each allowed file before publication. The verifier checks the declared source-analysis trace and its digests; it does not rerun or certify the model's semantic judgment.
