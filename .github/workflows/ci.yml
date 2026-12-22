@@ -73,3 +73,8 @@ jobs:
           python3 -m unittest discover -s sites/human-slop-audit/tests -v
           node --check sites/human-slop-audit/dist/app.js
           python3 sites/human-slop-audit/build_feeds.py --base-url https://human-slop-audit.benfitty12.chatgpt.site --check
+
+      - name: Check publication review queue manifests
+        run: |
+          python3 scripts/validate_review_queue.py
+          python3 scripts/build_review_queue.py --check

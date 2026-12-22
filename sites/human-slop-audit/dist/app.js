@@ -4,8 +4,16 @@
   const allowedStatuses = new Set(["supported", "conditional", "logical_gap", "contradiction", "internal_inconsistency"]);
   const issueStatuses = new Set(["logical_gap", "contradiction", "internal_inconsistency"]);
   const labels = {
-    en: { all: "All findings", supported: "Supported", conditional: "Conditional", logical_gap: "Logical gap", contradiction: "Contradiction", internal_inconsistency: "Internal inconsistency", finding: "Finding", claim: "CLAIM", download: "Download the proof package", claimDownload: "Download the proof package for claim", source: "Sources", coverage: "Coverage of the full work", coverageNotice: "The unit list, completion assertion, and unit statuses are supplied by the editor; the logic checker does not confirm that every unit is present or audited.", sourceReview: "Human source review recorded by", sourceReviewLimit: "This declaration is not authenticated by the logic checker.", unitCount: "units", noMatches: "No checked audits match that search.", loadFailure: "The audits could not be verified and are not being shown.", queued: "Queued", in_review: "In review", audited: "Marked audited", excluded: "Excluded" },
-    he: { all: "כל הממצאים", supported: "נתמך", conditional: "מותנה", logical_gap: "פער לוגי", contradiction: "סתירה", internal_inconsistency: "חוסר עקביות פנימי", finding: "ממצא", claim: "טענה", download: "להורדת חבילת ההוכחות", claimDownload: "להורדת חבילת ההוכחות לטענה", source: "מקורות", coverage: "יחידות החיבור", coverageNotice: "רשימת היחידות, הצהרת השלמות ומצבי היחידות נמסרו בידי העורך; בודק ההיגיון אינו מאשר שכל היחידות כלולות או שנבדקו.", sourceReview: "תועדה בדיקת מקורות אנושית בידי", sourceReviewLimit: "בודק ההיגיון אינו מאמת הצהרה זו.", unitCount: "יחידות", noMatches: "לא נמצאו בדיקות מתאימות לחיפוש.", loadFailure: "לא ניתן לאמת את הבדיקות ולכן הן אינן מוצגות.", queued: "בתור", in_review: "בבדיקה", audited: "סומנה כנבדקת", excluded: "הוחרגה" }
+    en: { all: "All findings", supported: "Supported", conditional: "Conditional", logical_gap: "Logical gap", contradiction: "Contradiction", internal_inconsistency: "Internal inconsistency", finding: "Finding", claim: "CLAIM", download: "Download the proof package", claimDownload: "Download the proof package for claim", source: "Sources", coverage: "Coverage of the full work", coverageNotice: "The unit list, completion assertion, and unit statuses are supplied by the editor; the logic checker does not confirm that every unit is present or audited.", sourceReview: "Human source review recorded by", sourceReviewLimit: "This declaration is not authenticated by the logic checker.", unitCount: "units", noMatches: "No checked audits match that search.", loadFailure: "The audits could not be verified and are not being shown.", errorTitle: "THE FEED COULD NOT BE VERIFIED", errorHeading: "The audits are unavailable right now.", errorBody: "No audit has been shown because its data could not be checked.", queued: "Queued", in_review: "In review", audited: "Marked audited", excluded: "Excluded" },
+    he: { all: "כל הממצאים", supported: "נתמך", conditional: "מותנה", logical_gap: "פער לוגי", contradiction: "סתירה", internal_inconsistency: "חוסר עקביות פנימי", finding: "ממצא", claim: "טענה", download: "להורדת חבילת ההוכחות", claimDownload: "להורדת חבילת ההוכחות לטענה", source: "מקורות", coverage: "יחידות החיבור", coverageNotice: "רשימת היחידות, הצהרת השלמות ומצבי היחידות נמסרו בידי העורך; בודק ההיגיון אינו מאשר שכל היחידות כלולות או שנבדקו.", sourceReview: "תועדה בדיקת מקורות אנושית בידי", sourceReviewLimit: "בודק ההיגיון אינו מאמת הצהרה זו.", unitCount: "יחידות", noMatches: "לא נמצאו בדיקות מתאימות לחיפוש.", loadFailure: "לא ניתן לאמת את הבדיקות ולכן הן אינן מוצגות.", errorTitle: "לא ניתן לאמת את העדכון", errorHeading: "הבדיקות אינן זמינות כעת.", errorBody: "בדיקות לא הוצגו משום שלא ניתן לבדוק את הנתונים שלהן.", queued: "בתור", in_review: "בבדיקה", audited: "סומנה כנבדקת", excluded: "הוחרגה" }
+  };
+  const queueLabels = {
+    en: { all: "All queue statuses", queued: "Queued", in_review: "In review", excluded: "Excluded", units: "publication units", authorPending: "Author not listed on the contents page", publishedItem: "Open published item", noMatches: "No publication units match this search.", loadFailure: "The review queue could not be verified.", emptyTitle: "NO QUEUE ITEMS MATCH", emptyBody: "Try another title, author or queue status.", errorTitle: "THE QUEUE COULD NOT BE VERIFIED", errorBody: "Queue metadata is unavailable because its inventory or source links failed validation." },
+    he: { all: "כל מצבי התור", queued: "בתור", in_review: "בבדיקה", excluded: "הוחרגה", units: "יחידות פרסום", authorPending: "המחבר אינו מצוין בתוכן העניינים", publishedItem: "לפתיחת הפרסום", noMatches: "לא נמצאו יחידות פרסום מתאימות לחיפוש.", loadFailure: "לא ניתן לאמת את תור הבדיקה.", emptyTitle: "אין פריטים מתאימים בתור", emptyBody: "נסו כותרת, מחבר או מצב אחר.", errorTitle: "לא ניתן לאמת את התור", errorBody: "מטא־נתוני התור אינם זמינים משום שרשימת הפריטים או קישורי המקור לא עברו בדיקה." }
+  };
+  const queueKindLabels = {
+    en: { editorial: "Editorial", research_essay: "Research essay", historical_essay: "Historical essay", responses_and_notes: "Responses and notes", responses_and_notes_collection: "Responses and notes collection", eulogy: "Eulogy", biographical_essay: "Biographical essay", textual_study: "Textual study", editorial_notices: "Editorial notices", complete_teshuvah: "Complete teshuvah", standalone_essay: "Standalone essay" },
+    he: { editorial: "דברי מערכת", research_essay: "מאמר מחקרי", historical_essay: "מאמר היסטורי", responses_and_notes: "תגובות והערות", responses_and_notes_collection: "אוסף תגובות והערות", eulogy: "הספד", biographical_essay: "מאמר ביוגרפי", textual_study: "מחקר טקסטואלי", editorial_notices: "הודעות מערכת", complete_teshuvah: "תשובה שלמה", standalone_essay: "מאמר עצמאי" }
   };
   const unitKindLabels = {
     en: { whole_work: "Whole work", complete_siman: "Complete siman", complete_teshuvah: "Complete teshuvah", self_contained_chapter: "Self-contained chapter", standalone_essay: "Standalone essay" },
@@ -32,6 +40,9 @@
   let itemsByLanguage = { en: [], he: [] };
   let items = [];
   let loadError = false;
+  let queueIssues = [];
+  let queueLoadError = false;
+  let queueLoaded = false;
   const filter = document.getElementById("outcome-filter");
   const query = document.getElementById("query");
   const cards = document.getElementById("audit-cards");
@@ -40,6 +51,12 @@
   const resultCount = document.getElementById("result-count");
   const toggle = document.getElementById("language-toggle");
   const weeklyFeed = document.getElementById("weekly-feed-link");
+  const queueFilter = document.getElementById("queue-status");
+  const queueQuery = document.getElementById("queue-query");
+  const queueCards = document.getElementById("queue-cards");
+  const queueEmpty = document.getElementById("queue-empty");
+  const queueError = document.getElementById("queue-error");
+  const queueResultCount = document.getElementById("queue-result-count");
 
   function validHref(value) {
     if (typeof value !== "string" || !value || value.length > 2048 || /[\\\u0000-\u001f]/.test(value)) return false;
@@ -104,6 +121,35 @@
     }
     return dataset.items;
   }
+  function validQueueData(dataset) {
+    if (!dataset || dataset.schema_version !== 1 || !Array.isArray(dataset.issues)) throw new Error("Unsupported review queue");
+    const issueIds = new Set();
+    for (const issue of dataset.issues) {
+      if (!issue || typeof issue.id !== "string" || !claimIdPattern.test(issue.id) || issueIds.has(issue.id)) throw new Error("Invalid queue issue ID");
+      issueIds.add(issue.id);
+      for (const field of ["title", "publisher", "issue_date_label", "inventory_basis", "queue_notice"]) {
+        if (!issue[field] || typeof issue[field].en !== "string" || !issue[field].en.trim() || typeof issue[field].he !== "string" || !issue[field].he.trim()) throw new Error("Invalid bilingual queue issue field");
+      }
+      if (issue.inventory_complete !== true || !validHref(issue.contents_url) || !Array.isArray(issue.units) || issue.units.length === 0) throw new Error("Invalid queue issue inventory");
+      const unitIds = new Set();
+      for (const unit of issue.units) {
+        if (!unit || typeof unit.id !== "string" || !/^[a-z0-9][a-z0-9_-]{0,79}$/.test(unit.id) || unitIds.has(unit.id) || typeof unit.kind !== "string" || !unit.kind.trim() || !unit.title || typeof unit.title.en !== "string" || !unit.title.en.trim() || typeof unit.title.he !== "string" || !unit.title.he.trim() || !unit.reason || typeof unit.reason.en !== "string" || !unit.reason.en.trim() || typeof unit.reason.he !== "string" || !unit.reason.he.trim() || !["queued", "in_review", "excluded"].includes(unit.status) || !validHref(unit.source_url)) throw new Error("Invalid queue unit");
+        const sourceUrl = new URL(unit.source_url, location.origin);
+        const sourceId = unit.source_id === undefined ? unit.id : String(unit.source_id);
+        if (!/^\d+$/.test(sourceId) || sourceUrl.searchParams.get("id") !== sourceId) throw new Error("Queue unit URL does not match its source ID");
+        if (unit.author !== undefined && unit.author !== null && typeof unit.author !== "string") throw new Error("Invalid queue author");
+        if (unit.authors !== undefined && (!Array.isArray(unit.authors) || !unit.authors.every(author=>typeof author === "string" && author.trim()))) throw new Error("Invalid queue authors");
+        if (unit.parent_id !== undefined && (typeof unit.parent_id !== "string" || !/^[a-z0-9][a-z0-9_-]{0,79}$/.test(unit.parent_id))) throw new Error("Invalid queue parent");
+        unitIds.add(unit.id);
+      }
+      for (const unit of issue.units) {
+        if (!unit.parent_id) continue;
+        const parent = issue.units.find(candidate=>candidate.id===unit.parent_id);
+        if (!parent || parent === unit || String(parent.source_id ?? parent.id) !== String(unit.source_id ?? unit.id)) throw new Error("Invalid queue parent source mapping");
+      }
+    }
+    return dataset.issues;
+  }
   function languageShape(list) {
     return JSON.stringify(list.map(item => ({ id:item.id, date:item.published_at, author:item.author, work:item.work, topics:item.topics, coverage:item.coverage, source_review:item.source_review, findings:item.findings.map(f=>[f.id,f.status,f.claim_type,f.first_issue_link_id||"",f.first_issue_summary||null]), sources:item.sources.map(s=>[s.id,s.title,s.url,s.author||"",s.reference||""]), notice:item.source_notice, digest:item.package.sha256, url:item.package.url, size:item.package.size_bytes })));
   }
@@ -118,11 +164,15 @@
     toggle.setAttribute("aria-pressed", String(lang === "he"));
     document.title = lang === "he" ? "בדיקת הטיעון" : "Human Slop Audit";
     query.placeholder = lang === "he" ? "חיפוש בבדיקות" : "Search the checked library";
-    for (const option of filter.options) option.textContent = labels[lang][option.value];
+    Array.from(filter.options).forEach(option => { option.textContent = labels[lang][option.value]; });
+    queueQuery.placeholder = lang === "he" ? "חיפוש בתור הפרסומים" : "Search the publication queue";
+    Array.from(queueFilter.options).forEach(option => { option.textContent = queueLabels[lang][option.value]; });
     filter.value = "all";
+    queueFilter.value = "all";
     weeklyFeed.href = lang === "he" ? "/feed-he.xml" : "/feed.xml";
     items = itemsByLanguage[lang];
     draw();
+    drawQueue();
   }
   function formatDate(iso, lang) {
     return new Intl.DateTimeFormat(lang === "he" ? "he-IL" : "en-US", { year:"numeric", month:"short", day:"numeric", timeZone:"UTC" }).format(new Date(iso));
@@ -215,22 +265,111 @@
   function draw() {
     if (!cards) return;
     cards.replaceChildren();
+    errorState.replaceChildren();
     errorState.hidden = !loadError;
     emptyState.hidden = loadError || items.length !== 0;
     cards.hidden = loadError || items.length === 0;
     resultCount.textContent = "";
-    if (loadError) { resultCount.textContent = labels[language].loadFailure; return; }
+    if (loadError) {
+      errorState.append(el("p", "empty-label", labels[language].errorTitle), el("h3", "", labels[language].errorHeading), el("p", "", labels[language].errorBody));
+      resultCount.textContent = labels[language].loadFailure;
+      return;
+    }
     if (items.length === 0) return;
     const visible = items.filter(item=>matches(item,query.value.trim().toLocaleLowerCase(language),filter.value||"all"));
     for (const item of visible) cards.append(drawCard(item));
     resultCount.textContent = visible.length === 0 ? labels[language].noMatches : visible.length + " " + (language==="he"?"בדיקות":"audits");
     if (location.hash.startsWith("#audit-")) document.getElementById(location.hash.slice(1))?.scrollIntoView({block:"center"});
   }
+  function drawQueue() {
+    if (!queueCards) return;
+    queueCards.replaceChildren();
+    queueCards.setAttribute("aria-busy", String(!queueLoaded && !queueLoadError));
+    queueEmpty.replaceChildren();
+    queueError.replaceChildren();
+    queueError.hidden = !queueLoadError;
+    queueEmpty.hidden = true;
+    queueCards.hidden = true;
+    queueResultCount.textContent = "";
+    if (queueLoadError) {
+      queueError.append(el("p", "empty-label", queueLabels[language].errorTitle), el("p", "", queueLabels[language].errorBody));
+      queueResultCount.textContent = queueLabels[language].loadFailure;
+      return;
+    }
+    if (!queueLoaded) return;
+
+    const needle = queueQuery.value.trim().toLocaleLowerCase(language);
+    const status = queueFilter.value || "all";
+    const visibleIssues = [];
+    for (const issue of queueIssues) {
+      const visibleUnits = issue.units.filter(unit => {
+        if (status !== "all" && unit.status !== status) return false;
+        const authorText = [unit.author, ...(unit.authors || [])].filter(Boolean).join(" ");
+        const searchable = [issue.title.en, issue.title.he, issue.publisher.en, issue.publisher.he,
+          issue.issue_date_label.en, issue.issue_date_label.he, issue.inventory_basis.en, issue.inventory_basis.he,
+          unit.title.en, unit.title.he, unit.reason.en, unit.reason.he, authorText].join(" ").toLocaleLowerCase(language);
+        return !needle || searchable.includes(needle);
+      });
+      if (visibleUnits.length) visibleIssues.push({ issue, units: visibleUnits });
+    }
+    const visibleCount = visibleIssues.reduce((count, group) => count + group.units.length, 0);
+    if (visibleCount === 0) {
+      queueEmpty.append(el("p", "empty-label", queueLabels[language].emptyTitle), el("p", "", queueLabels[language].emptyBody));
+      queueEmpty.hidden = false;
+      queueResultCount.textContent = queueLabels[language].noMatches;
+      return;
+    }
+
+    queueCards.hidden = false;
+    for (const { issue, units } of visibleIssues) {
+      const card = el("article", "queue-issue");
+      const head = el("header", "queue-issue-head");
+      const heading = el("h3", "", issue.title[language]);
+      card.setAttribute("aria-labelledby", "queue-title-" + issue.id);
+      heading.id = "queue-title-" + issue.id;
+      head.append(heading, el("p", "queue-issue-meta", issue.publisher[language] + " · " + issue.issue_date_label[language] + " · " + units.length + " " + queueLabels[language].units));
+      head.append(el("p", "queue-issue-basis", issue.inventory_basis[language]));
+      head.append(el("p", "queue-issue-notice", issue.queue_notice[language]));
+      const contents = el("a", "", language === "he" ? "לתוכן העניינים של הגיליון" : "Open issue contents");
+      contents.href = issue.contents_url;
+      contents.target = "_blank";
+      contents.rel = "noreferrer";
+      head.append(contents);
+      card.append(head);
+
+      const grid = el("div", "queue-unit-grid");
+      for (const unit of units) {
+        const entry = el("section", "queue-unit");
+        entry.setAttribute("aria-label", queueLabels[language][unit.status] + ": " + unit.title[language]);
+        const kind = queueKindLabels[language][unit.kind] || unit.kind.replaceAll("_", " ");
+        entry.append(el("span", "queue-status-tag status-" + unit.status, queueLabels[language][unit.status]));
+        entry.append(el("h4", "", unit.title[language]));
+        entry.append(el("p", "queue-unit-kind", kind));
+        const authors = [unit.author, ...(unit.authors || [])].filter(Boolean);
+        entry.append(el("p", "queue-unit-author", authors.length ? authors.join(" · ") : queueLabels[language].authorPending));
+        if (unit.parent_id) {
+          const parent = issue.units.find(candidate=>candidate.id===unit.parent_id);
+          if (parent) entry.append(el("p", "queue-unit-parent", (language === "he" ? "חלק מתוך: " : "Part of: ") + parent.title[language]));
+        }
+        entry.append(el("p", "queue-unit-reason", unit.reason[language]));
+        const link = el("a", "queue-unit-link", queueLabels[language].publishedItem);
+        link.href = unit.source_url;
+        link.target = "_blank";
+        link.rel = "noreferrer";
+        entry.append(link);
+        grid.append(entry);
+      }
+      card.append(grid);
+      queueCards.append(card);
+    }
+    queueResultCount.textContent = visibleCount + " " + queueLabels[language].units;
+  }
   toggle.addEventListener("click",()=>{
     const url = new URL(location.href);
     url.searchParams.set("lang",language==="en"?"he":"en");
     history.replaceState(null,"",url);
     query.value = "";
+    queueQuery.value = "";
     showLanguage(language==="en"?"he":"en");
   });
   document.getElementById("filters").addEventListener("submit",event=>{
@@ -239,6 +378,12 @@
   });
   query.addEventListener("input",draw);
   filter.addEventListener("change",draw);
+  document.getElementById("queue-filters").addEventListener("submit",event=>{
+    event.preventDefault();
+    drawQueue();
+  });
+  queueQuery.addEventListener("input",drawQueue);
+  queueFilter.addEventListener("change",drawQueue);
   Promise.all([
     fetch("./audits-en.json",{cache:"no-cache"}).then(response=>{if(!response.ok)throw new Error("English feed unavailable");return response.json();}),
     fetch("./audits-he.json",{cache:"no-cache"}).then(response=>{if(!response.ok)throw new Error("Hebrew feed unavailable");return response.json();})
@@ -251,6 +396,19 @@
     itemsByLanguage={en:[],he:[]};
     items=[];
     draw();
+  });
+  fetch("./review-queue.json",{cache:"no-cache"}).then(response=>{
+    if(!response.ok)throw new Error("Review queue unavailable");
+    return response.json();
+  }).then(dataset=>{
+    queueIssues=validQueueData(dataset);
+    queueLoaded=true;
+    drawQueue();
+  }).catch(()=>{
+    queueLoadError=true;
+    queueLoaded=true;
+    queueIssues=[];
+    drawQueue();
   });
   showLanguage(language);
 })();

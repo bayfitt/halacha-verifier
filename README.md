@@ -48,6 +48,8 @@ Discovery reads metadata from a curated set of publisher and institution feeds. 
 
 GitHub Actions scans the configured sources weekly and attaches the metadata report to that run. Incomplete endpoints stay marked as incomplete; this scan does not create audit findings or update the public Site. A weekly digest is the editorial target; Site updates require a checked package and a reviewed release.
 
+Checked contents-page inventories and editorial queue decisions are versioned under [`queue/`](queue/) and described in the [review queue guide](docs/review-queue.md). Queue status means only that a unit was selected for review; it is not an audit result.
+
 ## Personal text library
 
 Research can consult Ben's personal Private Reader database. Its files, paths and private notes stay out of this repository and downloadable packages. Public citations link to Sefaria when a suitable reference exists. The site and packages display this notice:

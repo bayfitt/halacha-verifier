@@ -24,6 +24,7 @@
     </a>
     <nav class="top-nav" aria-label="Site navigation">
       <a href="#audit-list"><span data-en>Audits</span><span data-he lang="he" hidden>בדיקות</span></a>
+      <a href="#review-queue"><span data-en>Review queue</span><span data-he lang="he" hidden>תור בדיקה</span></a>
       <a href="#method"><span data-en>Method</span><span data-he lang="he" hidden>השיטה</span></a>
       <a class="rss-link" href="/feed.xml" type="application/rss+xml"><span class="rss-glyph" aria-hidden="true">◔</span><span data-en>English RSS</span><span data-he lang="he" hidden>עדכון RSS באנגלית</span></a>
       <a class="rss-link" href="/feed-he.xml" type="application/rss+xml"><span class="rss-glyph" aria-hidden="true">◔</span><span data-en>Hebrew RSS</span><span data-he lang="he" hidden>עדכון RSS בעברית</span></a>
@@ -89,12 +90,33 @@
           <p data-he lang="he" hidden>רשומה תופיע כאן רק לאחר שכל טענה מהותית נבדקה פורמלית ושרשרת המקורות תועדה. נוסיף אותה כשהבדיקה תושלם.</p>
         </div>
       </div>
-      <div class="empty-state error-state" id="error-state" role="alert" hidden>
-        <div><p class="empty-label"><span data-en>THE FEED COULD NOT BE VERIFIED</span><span data-he lang="he" hidden>לא ניתן לאמת את העדכון</span></p>
-          <h3><span data-en>The audits are unavailable right now.</span><span data-he lang="he" hidden>הבדיקות אינן זמינות כעת.</span></h3>
-          <p data-en>No audit has been shown because its data could not be checked.</p><p data-he lang="he" hidden>בדיקות לא הוצגו משום שלא ניתן לבדוק את הנתונים שלהן.</p>
-        </div>
+      <div class="empty-state error-state" id="error-state" role="alert" hidden></div>
+    </section>
+
+    <section class="queue-section" id="review-queue" aria-labelledby="queue-heading">
+      <div class="section-head">
+        <div><p class="eyebrow"><span data-en>PUBLICATION INTAKE</span><span data-he lang="he" hidden>קליטת פרסומים</span></p><h2 id="queue-heading"><span data-en>Review queue</span><span data-he lang="he" hidden>תור הבדיקה</span></h2></div>
+        <span class="feed-status"><span class="feed-dot" aria-hidden="true"></span><span data-en>Queue metadata · no verdicts</span><span data-he lang="he" hidden>מטא־נתוני תור · אין פסקי דין</span></span>
       </div>
+      <p class="section-description" data-en>These are publication units selected for review, not audit findings. “Queued” and “in review” make no claim about whether an argument is right or wrong. Only fully checked audits appear in the RSS feeds.</p>
+      <p class="section-description" data-he lang="he" hidden>אלה יחידות פרסום שנבחרו לבדיקה, לא ממצאי ביקורת. המצבים „בתור” ו„בבדיקה” אינם קובעים אם טיעון נכון או שגוי. רק ביקורות שנבדקו במלואן מופיעות בעדכוני ה־RSS.</p>
+      <form class="filters queue-filters" id="queue-filters" role="search">
+        <div class="search-field">
+          <label for="queue-query"><span data-en>Search works, authors and subjects</span><span data-he lang="he" hidden>חיפוש לפי חיבור, מחבר או נושא</span></label>
+          <input id="queue-query" name="q" type="search" autocomplete="off" aria-controls="queue-cards">
+        </div>
+        <div class="outcome-field">
+          <label for="queue-status"><span data-en>Queue status</span><span data-he lang="he" hidden>מצב בתור</span></label>
+          <select id="queue-status" name="status" aria-controls="queue-cards">
+            <option value="all">All queue statuses</option><option value="queued">Queued</option><option value="in_review">In review</option><option value="excluded">Excluded</option>
+          </select>
+        </div>
+      </form>
+      <p class="result-count" id="queue-result-count" role="status" aria-live="polite" aria-atomic="true"></p>
+      <div class="queue-cards" id="queue-cards"></div>
+      <noscript class="queue-noscript"><p>JavaScript is required for the interactive review queue. <a href="./review-queue.json">Open the publication inventory as JSON</a>; it contains queue metadata, not audit findings.</p><p lang="he" dir="rtl">נדרשת הפעלת JavaScript כדי להשתמש בתור האינטראקטיבי. <a href="./review-queue.json">פתיחת רשימת הפרסומים בפורמט JSON</a>; הקובץ כולל מטא־נתוני תור ולא ממצאי ביקורת.</p></noscript>
+      <div class="queue-empty" id="queue-empty" role="status" aria-live="polite" hidden></div>
+      <div class="queue-error" id="queue-error" role="alert" hidden></div>
     </section>
 
     <section class="method-section" id="method" aria-labelledby="method-heading">
