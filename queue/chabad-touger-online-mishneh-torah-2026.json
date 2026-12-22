@@ -1,0 +1,164 @@
+{
+  "schema_version": 2,
+  "id": "chabad-touger-online-mishneh-torah-2026",
+  "publication": {
+    "title": {
+      "en": "Updated Chabad.org online English Mishneh Torah (Touger edition)",
+      "he": "משנה תורה המקוון באנגלית ב־Chabad.org — מהדורת טוגר המעודכנת"
+    },
+    "publisher": {
+      "en": "Chabad.org online edition, with Moznaim and Chayenu",
+      "he": "מהדורה מקוונת של Chabad.org, בשיתוף מוזניים ו־Chayenu"
+    },
+    "issue_date_label": {
+      "en": "The update announcement shows September 13, 2026 in the byline and September 10, 2026 in the sidebar.",
+      "he": "בהודעת העדכון מופיע 13 בספטמבר 2026 בכותרת המחבר ו־10 בספטמבר 2026 בסרגל הצד."
+    },
+    "gregorian_publication_date": null,
+    "contents_url": "https://www.chabad.org/torah-texts/682956/Mishneh-Torah-Rambam",
+    "inventory_basis": {
+      "en": "Chabad.org announced that the remaining Touger notes were digitized and that more than 8,000 changes were made after AI-assisted and staff review. This bounded intake record identifies the complete online edition and the complete Shabbat Chapter 1 page as a first chapter unit. It does not claim to map every chapter in the 14-book work. The existing Hilchot Teshuvah inventory remains a separate, explicitly bounded section record. No copied Chabad text is included.",
+      "he": "Chabad.org הודיע שההערות החסרות למהדורת טוגר הועלו לרשת ושבוצעו יותר מ־8,000 תיקונים לאחר בדיקה בעזרת בינה מלאכותית ובדיקת הצוות. רשומת הקליטה המוגבלת מזהה את המהדורה המקוונת המלאה ואת עמוד פרק א׳ בהלכות שבת כיחידת פרק ראשונה. אין כאן טענה למיפוי כל הפרקים שבחיבור בן ארבעה עשר הספרים. מלאי הלכות תשובה הקיים נשאר רשומה נפרדת ומוגבלת במפורש. לא הועתק לכאן טקסט של Chabad."
+    },
+    "inventory_complete": true
+  },
+  "queue_notice": {
+    "en": "This is a publication inventory and editorial queue, not an audit. Queue status carries no halachic verdict.",
+    "he": "זוהי רשימת פרסום ותור עריכה, ולא ביקורת. מצב התור אינו קובע מסקנה הלכתית."
+  },
+  "units": [
+    {
+      "id": "chabad-touger-mishneh-torah-whole-work",
+      "source_id": "chabad-touger-online-mishneh-torah-2026",
+      "kind": "whole_work",
+      "title": {
+        "en": "Mishneh Torah — complete Chabad.org English online edition with Touger notes",
+        "he": "משנה תורה — המהדורה המקוונת המלאה באנגלית של Chabad.org עם הערות טוגר"
+      },
+      "contributors": [
+        {
+          "name": "Rabbi Moses Maimonides (Rambam)",
+          "role": "source_text_author",
+          "entity_kind": "human",
+          "evidence_url": "https://www.chabad.org/torah-texts/682956/Mishneh-Torah-Rambam",
+          "byline_evidence": "The online work is identified as Maimonides’ Mishneh Torah.",
+          "state": "publisher_page_checked"
+        },
+        {
+          "name": "Rabbi Eliyahu Touger",
+          "role": "translator",
+          "entity_kind": "human",
+          "evidence_url": "https://www.chabad.org/blogs/blog_cdo/aid/7507375/jewish/The-Most-Accurate-Online-English-Rambam-Yet-Is-Here.htm",
+          "byline_evidence": "Chabad.org identifies the English edition as translated by Rabbi Eliyahu Touger.",
+          "state": "publisher_page_checked"
+        },
+        {
+          "name": "Rabbi Eliyahu Touger",
+          "role": "commentator",
+          "entity_kind": "human",
+          "evidence_url": "https://www.chabad.org/blogs/blog_cdo/aid/7507375/jewish/The-Most-Accurate-Online-English-Rambam-Yet-Is-Here.htm",
+          "byline_evidence": "Chabad.org describes Touger’s notes and explanations as part of the online edition.",
+          "state": "publisher_page_checked"
+        },
+        {
+          "name": "Chabad.org",
+          "role": "publisher",
+          "entity_kind": "institution",
+          "evidence_url": "https://www.chabad.org/blogs/blog_cdo/aid/7507375/jewish/The-Most-Accurate-Online-English-Rambam-Yet-Is-Here.htm",
+          "byline_evidence": "Chabad.org announced and hosts the updated online edition.",
+          "state": "publisher_page_checked"
+        },
+        {
+          "name": "Moznaim Publishing Corporation",
+          "role": "publisher",
+          "entity_kind": "institution",
+          "evidence_url": "https://www.chabad.org/blogs/blog_cdo/aid/7507375/jewish/The-Most-Accurate-Online-English-Rambam-Yet-Is-Here.htm",
+          "byline_evidence": "Chabad.org identifies Moznaim as the partner behind the English edition.",
+          "state": "publisher_page_checked"
+        }
+      ],
+      "boundary": {
+        "kind": "whole_document",
+        "description": {
+          "en": "The complete online Mishneh Torah edition identified by Chabad.org, including the digitized Touger notes announced in September 2026. This is the whole-work boundary; chapter-by-chapter mapping remains incomplete.",
+          "he": "המהדורה המקוונת המלאה של משנה תורה כפי שזוהתה ב־Chabad.org, כולל הערות טוגר שהועלו לרשת לפי הודעת ספטמבר 2026. זהו גבול החיבור כולו; מיפוי הפרקים בנפרד עדיין אינו מלא."
+        },
+        "evidence_url": "https://www.chabad.org/blogs/blog_cdo/aid/7507375/jewish/The-Most-Accurate-Online-English-Rambam-Yet-Is-Here.htm",
+        "state": "publisher_page_checked"
+      },
+      "source_url": "https://www.chabad.org/torah-texts/682956/Mishneh-Torah-Rambam",
+      "status": "in_review",
+      "reason": {
+        "en": "This is a newly completed online edition of a major halachic work, not a new authored responsum. The edition is queued as a complete work; the update date conflict and the chapter inventory remain under review. No formal audit result is attached.",
+        "he": "זוהי מהדורה מקוונת שהושלמה לאחרונה של חיבור הלכתי מרכזי, ולא תשובה חדשה מאת מחבר בן זמננו. המהדורה בתור כעבודה שלמה; הסתירה בתאריך העדכון ומיפוי הפרקים עדיין בבדיקה. לא צורפה תוצאת ביקורת פורמלית."
+      }
+    },
+    {
+      "id": "chabad-touger-shabbat-chapter-1",
+      "source_id": "chabad-touger-online-mishneh-torah-2026",
+      "parent_id": "chabad-touger-mishneh-torah-whole-work",
+      "kind": "self_contained_chapter",
+      "title": {
+        "en": "Mishneh Torah, Shabbat — Chapter 1 (Touger online edition)",
+        "he": "משנה תורה, הלכות שבת — פרק א׳ (מהדורת טוגר המקוונת)"
+      },
+      "contributors": [
+        {
+          "name": "Rabbi Moses Maimonides (Rambam)",
+          "role": "source_text_author",
+          "entity_kind": "human",
+          "evidence_url": "https://www.chabad.org/torah-texts/682956/Mishneh-Torah-Rambam",
+          "byline_evidence": "The online work is identified as Maimonides’ Mishneh Torah.",
+          "state": "publisher_page_checked"
+        },
+        {
+          "name": "Rabbi Eliyahu Touger",
+          "role": "translator",
+          "entity_kind": "human",
+          "evidence_url": "https://www.chabad.org/blogs/blog_cdo/aid/7507375/jewish/The-Most-Accurate-Online-English-Rambam-Yet-Is-Here.htm",
+          "byline_evidence": "Chabad.org identifies the English edition as translated by Rabbi Eliyahu Touger.",
+          "state": "publisher_page_checked"
+        },
+        {
+          "name": "Rabbi Eliyahu Touger",
+          "role": "commentator",
+          "entity_kind": "human",
+          "evidence_url": "https://www.chabad.org/blogs/blog_cdo/aid/7507375/jewish/The-Most-Accurate-Online-English-Rambam-Yet-Is-Here.htm",
+          "byline_evidence": "Chabad.org describes Touger’s notes and explanations as part of the online edition.",
+          "state": "publisher_page_checked"
+        },
+        {
+          "name": "Chabad.org",
+          "role": "publisher",
+          "entity_kind": "institution",
+          "evidence_url": "https://www.chabad.org/blogs/blog_cdo/aid/7507375/jewish/The-Most-Accurate-Online-English-Rambam-Yet-Is-Here.htm",
+          "byline_evidence": "Chabad.org announced and hosts the updated online edition.",
+          "state": "publisher_page_checked"
+        },
+        {
+          "name": "Moznaim Publishing Corporation",
+          "role": "publisher",
+          "entity_kind": "institution",
+          "evidence_url": "https://www.chabad.org/blogs/blog_cdo/aid/7507375/jewish/The-Most-Accurate-Online-English-Rambam-Yet-Is-Here.htm",
+          "byline_evidence": "Chabad.org identifies Moznaim as the partner behind the English edition.",
+          "state": "publisher_page_checked"
+        }
+      ],
+      "boundary": {
+        "kind": "publisher_contents_entry",
+        "description": {
+          "en": "The complete publisher-linked Shabbat Chapter 1 page within the updated online edition. The chapter is one selected unit beside its whole-work parent.",
+          "he": "עמוד פרק א׳ המלא בהלכות שבת המקושר מתוך המהדורה המקוונת המעודכנת. הפרק הוא יחידה נבחרת לצד רשומת האב של החיבור כולו."
+        },
+        "evidence_url": "https://www.chabad.org/torah-texts/935197/Mishneh-Torah-Rambam/Sefer-Zemanim/Shabbat/Shabbat-Chapter-1",
+        "state": "publisher_page_checked"
+      },
+      "source_url": "https://www.chabad.org/torah-texts/935197/Mishneh-Torah-Rambam/Sefer-Zemanim/Shabbat/Shabbat-Chapter-1",
+      "status": "in_review",
+      "reason": {
+        "en": "The direct online chapter page gives a complete, named chapter boundary. The complete text and edition notes still require source-by-source review. This entry is not an audit and does not cover the other chapters.",
+        "he": "עמוד הפרק המקוון הישיר מציג גבול מלא ומזוהה של פרק. הטקסט המלא והערות המהדורה עדיין דורשים בדיקת מקורות. אין זו ביקורת והיא אינה מכסה את יתר הפרקים."
+      }
+    }
+  ]
+}

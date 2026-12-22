@@ -1,0 +1,73 @@
+{
+  "schema_version": 2,
+  "id": "chabad-english-letters-review-2026",
+  "publication": {
+    "title": {
+      "en": "Chabad.org review of The English Letters",
+      "he": "ביקורת Chabad.org על הספר המכתבים באנגלית"
+    },
+    "publisher": {
+      "en": "Chabad.org",
+      "he": "Chabad.org"
+    },
+    "issue_date_label": {
+      "en": "Published December 15, 2026; the page displays Motti Wilhelm's byline",
+      "he": "פורסם ב־15 בדצמבר 2026; בעמוד מופיע שמו של מוטי וילהלם"
+    },
+    "gregorian_publication_date": "2026-12-15",
+    "contents_url": "https://www.chabad.org/news/article_cdo/aid/7744757/jewish/BOOK-REVIEW-In-a-New-Volume-the-Rebbes-Letters-Come-Through-in-Their-Original-English.htm",
+    "inventory_basis": {
+      "en": "This inventory contains one complete, named-author Chabad.org book review. The article discusses the new English Letters volume and identifies a letter about carrying letters on Shabbat, but does not supply the complete underlying letter. The review is an essay unit; it is not a substitute for auditing the complete letter or book.",
+      "he": "מלאי זה כולל ביקורת ספר מלאה מאת מחבר מזוהה ב־Chabad.org. המאמר דן בכרך החדש של המכתבים באנגלית ומזהה איגרת בנושא נשיאת איגרות בשבת, אך אינו מציג את האיגרת המקורית בשלמותה. הביקורת היא יחידת מאמר; היא אינה תחליף לביקורת של האיגרת או הספר המלאים."
+    },
+    "inventory_complete": true
+  },
+  "queue_notice": {
+    "en": "This is a publication inventory and editorial queue, not an audit. Queue status carries no halachic verdict.",
+    "he": "זוהי רשימת פרסום ותור עריכה, ולא ביקורת. מצב התור אינו קובע מסקנה הלכתית."
+  },
+  "units": [
+    {
+      "id": "chabad-review-english-letters-2026",
+      "source_id": "chabad-review-english-letters-2026",
+      "kind": "research_essay",
+      "title": {
+        "en": "Book Review: In a New Volume, the Rebbe’s Letters Come Through in Their Original English",
+        "he": "ביקורת ספר: איגרות הרבי בכרך חדש מופיעות באנגלית המקורית"
+      },
+      "contributors": [
+        {
+          "name": "Motti Wilhelm",
+          "role": "author",
+          "entity_kind": "human",
+          "evidence_url": "https://www.chabad.org/news/article_cdo/aid/7744757/jewish/BOOK-REVIEW-In-a-New-Volume-the-Rebbes-Letters-Come-Through-in-Their-Original-English.htm",
+          "byline_evidence": "The publisher page displays Motti Wilhelm's byline and a December 15, 2026 publication date.",
+          "state": "publisher_page_checked"
+        },
+        {
+          "name": "Chabad.org",
+          "role": "publisher",
+          "entity_kind": "institution",
+          "evidence_url": "https://www.chabad.org/news/article_cdo/aid/7744757/jewish/BOOK-REVIEW-In-a-New-Volume-the-Rebbes-Letters-Come-Through-in-Their-Original-English.htm",
+          "byline_evidence": "The complete article is published on Chabad.org.",
+          "state": "publisher_page_checked"
+        }
+      ],
+      "boundary": {
+        "kind": "whole_document",
+        "description": {
+          "en": "The complete titled Chabad.org book review, including its sections and cited excerpts. The underlying book and its individual letters remain separate source units.",
+          "he": "ביקורת הספר המלאה והנושאת כותרת ב־Chabad.org, כולל חלקיה והקטעים המצוטטים. הספר המקורי ואיגרותיו הנפרדות נשארים יחידות מקור נפרדות."
+        },
+        "evidence_url": "https://www.chabad.org/news/article_cdo/aid/7744757/jewish/BOOK-REVIEW-In-a-New-Volume-the-Rebbes-Letters-Come-Through-in-Their-Original-English.htm",
+        "state": "publisher_page_checked"
+      },
+      "source_url": "https://www.chabad.org/news/article_cdo/aid/7744757/jewish/BOOK-REVIEW-In-a-New-Volume-the-Rebbes-Letters-Come-Through-in-Their-Original-English.htm",
+      "status": "queued",
+      "reason": {
+        "en": "This is a substantial, standalone, named-author review that makes historical and source-based claims and discusses a letter applying Shabbat law. Queue the complete review as an essay for claim and source analysis; it is not a ruling, a review of all 214 letters, or proof that the underlying letter was fully checked.",
+        "he": "זוהי ביקורת מקיפה ועצמאית מאת מחבר מזוהה, הכוללת טענות היסטוריות המבוססות על מקורות ודיון באיגרת המיישמת דיני שבת. הביקורת המלאה בתור לניתוח הטענות והמקורות; היא אינה פסיקה, אינה ביקורת של כל 214 האיגרות ואינה ראיה שהאיגרת המקורית נבדקה בשלמותה."
+      }
+    }
+  ]
+}

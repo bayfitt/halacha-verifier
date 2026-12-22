@@ -1,6 +1,6 @@
 {
   "schema_version": "source-candidate-extraction/1",
-  "request_sha256": "6f676692b8973b3c43f5c98f7998171dedd6c6754c681acbb91f74f7ed645e1f",
+  "request_sha256": "0791e00e15c98149dcb6d7f613a67727983736ac88ab7ec0d6ec8054dbc84497",
   "review_state": "unreviewed_candidate_proposals",
   "coverage_status": "not_assessed",
   "publication_eligible": false,
@@ -10,7 +10,8 @@
     "model": "hand-authored example; no model used",
     "model_revision": "not-applicable",
     "prompt_sha256": "6314b1e146798ff9c3a8846daf60f0c1484dad1f24aecdb86bbaf0bbfcb79503",
-    "runtime_sha256": "4d732db6d8bdea4d6f68bfab27c3b4d9617ea2f50c468c553653a904f97e8594"
+    "runtime_sha256": "4d732db6d8bdea4d6f68bfab27c3b4d9617ea2f50c468c553653a904f97e8594",
+      "adapter_sha256": "776803487a7e1338353f3e79b6f5a96e555003bbde1ad1c74d4e54d698958727"
   },
   "passages": [
     {

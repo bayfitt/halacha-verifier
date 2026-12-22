@@ -3,22 +3,22 @@
   "id": "chabad-ask-rabbi-y-ai-agent-shabbat-2026",
   "publication": {
     "title": {
-      "en": "Chabad.org Ask ‘Rabbi Y’ — AI agents on Shabbat",
-      "he": "Ask ‘Rabbi Y’ ב־Chabad.org — סוכני בינה מלאכותית בשבת"
+      "en": "Chabad.org Ask “Rabbi Y” — substantial AI and halachah essays (2025–2026)",
+      "he": "Ask “Rabbi Y” ב־Chabad.org — מאמרים מקיפים על בינה מלאכותית והלכה (2025–2026)"
     },
     "publisher": {
       "en": "Chabad.org",
       "he": "Chabad.org"
     },
     "issue_date_label": {
-      "en": "Date not displayed; listed in the current archive checked 2026-12-22",
-      "he": "התאריך אינו מוצג; המאמר מופיע בארכיון הנוכחי שנבדק ב־22.12.2026"
+      "en": "Selected article dates include March 3, 2025; some Chabad.org pages do not display a publication date",
+      "he": "בין תאריכי המאמרים שנבחרו: 3 במרץ 2025; בחלק מעמודי Chabad.org לא מוצג תאריך פרסום"
     },
     "gregorian_publication_date": null,
     "contents_url": "https://www.chabad.org/library/article_cdo/aid/2925471/sortcolumn/publishdate/page/1/jewish/",
     "inventory_basis": {
-      "en": "The official Ask ‘Rabbi Y’ archive links this titled article to its complete article page. The author is named on the article page. No publication date is displayed there. This inventory covers this one essay, not the entire archive; the article has not yet received a formal audit.",
-      "he": "ארכיון Ask ‘Rabbi Y’ הרשמי מקשר מאמר זה לעמוד המלא שלו, ושם המחבר מופיע בעמוד המאמר. לא מוצג שם תאריך פרסום. מלאי זה מכסה מאמר יחיד ולא את הארכיון כולו; המאמר טרם עבר ביקורת פורמלית."
+      "en": "This is a curated, bounded list of identified standalone AI-related halachic essays by Yehuda Shurpin. It is not a census of Chabad.org, the full Ask “Rabbi Y” archive, or every Chabad AI article. The complete article page is the unit boundary. One same-title Golem/AI page has an older Chabad.org counterpart, so that version relationship remains in review.",
+      "he": "זוהי רשימה ערוכה ומוגבלת של מאמרים עצמאיים שזוהו, מאת יהודה שורפין, בנושא בינה מלאכותית והלכה. אין זו ספירה מלאה של Chabad.org, של כל ארכיון Ask “Rabbi Y” או של כל מאמרי הבינה המלאכותית באתר. גבול היחידה הוא עמוד המאמר המלא. לעמוד אחד על גולם ובינה מלאכותית יש מקבילה ישנה יותר ב־Chabad.org, ולכן היחס בין הגרסאות עדיין בבדיקה."
     },
     "inventory_complete": true
   },
@@ -29,7 +29,7 @@
   "units": [
     {
       "id": "chabad-ai-agent-shabbat",
-    "source_id": "chabad-ai-agent-shabbat",
+      "source_id": "chabad-ai-agent-shabbat",
       "kind": "standalone_essay",
       "title": {
         "en": "Can I Let My AI Agent Run on Shabbat?",
@@ -67,6 +67,216 @@
       "reason": {
         "en": "The publisher page names Yehuda Shurpin and presents a substantial source-based discussion of autonomous AI agents on Shabbat. The current Ask ‘Rabbi Y’ archive lists the article, but the article page does not display a publication date. It is queued for argument review; no audit result is implied.",
         "he": "עמוד המו״ל מציין את יהודה שורפין ומציג דיון מקיף המבוסס על מקורות בנושא סוכני בינה מלאכותית אוטונומיים בשבת. הארכיון הנוכחי של Ask ‘Rabbi Y’ מציג את המאמר, אך בעמוד המאמר לא מופיע תאריך פרסום. המאמר בתור לבדיקת הטיעון; אין בכך תוצאת ביקורת."
+      }
+    },
+    {
+      "id": "chabad-ai-replace-rabbis-2025",
+      "source_id": "chabad-ai-replace-rabbis",
+      "kind": "standalone_essay",
+      "title": {
+        "en": "Can AI Replace Rabbis?",
+        "he": "האם בינה מלאכותית יכולה להחליף רבנים?"
+      },
+      "contributors": [
+        {
+          "name": "Yehuda Shurpin",
+          "role": "author",
+          "entity_kind": "human",
+          "evidence_url": "https://www.chabad.org/library/article_cdo/aid/6797062/jewish/Can-AI-Replace-Rabbis.htm",
+          "byline_evidence": "The Chabad.org article page displays Yehuda Shurpin as author.",
+          "state": "publisher_page_checked"
+        },
+        {
+          "name": "Chabad.org",
+          "role": "publisher",
+          "entity_kind": "institution",
+          "evidence_url": "https://www.chabad.org/library/article_cdo/aid/6797062/jewish/Can-AI-Replace-Rabbis.htm",
+          "byline_evidence": "The article is published on Chabad.org.",
+          "state": "publisher_page_checked"
+        }
+      ],
+      "boundary": {
+        "kind": "whole_document",
+        "description": {
+          "en": "The complete titled Chabad.org article page, including its headings and cited notes. It is a research unit, not a practical ruling.",
+          "he": "עמוד המאמר המלא בעל הכותרת ב־Chabad.org, כולל כותרותיו והערות המקורות. זו יחידת מחקר, ולא פסיקה מעשית."
+        },
+        "evidence_url": "https://www.chabad.org/library/article_cdo/aid/6797062/jewish/Can-AI-Replace-Rabbis.htm",
+        "state": "publisher_page_checked"
+      },
+      "source_url": "https://www.chabad.org/library/article_cdo/aid/6797062/jewish/Can-AI-Replace-Rabbis.htm",
+      "status": "queued",
+      "reason": {
+        "en": "The complete publisher page names Yehuda Shurpin and discusses whether an AI system can provide halachic answers, with cited rabbinic sources. The complete article is queued for argument review; this is not a ruling or audit.",
+        "he": "עמוד המו״ל המלא מציין את יהודה שורפין ודן בשאלה אם מערכת בינה מלאכותית יכולה להשיב בענייני הלכה, תוך הפניה למקורות רבניים. המאמר המלא בתור לבדיקת הטיעון; אין זו פסיקה או ביקורת."
+      }
+    },
+    {
+      "id": "chabad-ai-voice-rights-2025",
+      "source_id": "chabad-ai-voice-rights",
+      "kind": "standalone_essay",
+      "title": {
+        "en": "Can You Stop AI From Stealing Your Voice?",
+        "he": "האם אפשר למנוע מבינה מלאכותית לגנוב את קולך?"
+      },
+      "contributors": [
+        {
+          "name": "Yehuda Shurpin",
+          "role": "author",
+          "entity_kind": "human",
+          "evidence_url": "https://www.chabad.org/library/article_cdo/aid/6797069/jewish/Can-You-Stop-AI-From-Stealing-Your-Voice.htm",
+          "byline_evidence": "The Chabad.org article page displays Yehuda Shurpin as author.",
+          "state": "publisher_page_checked"
+        },
+        {
+          "name": "Chabad.org",
+          "role": "publisher",
+          "entity_kind": "institution",
+          "evidence_url": "https://www.chabad.org/library/article_cdo/aid/6797069/jewish/Can-You-Stop-AI-From-Stealing-Your-Voice.htm",
+          "byline_evidence": "The article is published on Chabad.org.",
+          "state": "publisher_page_checked"
+        }
+      ],
+      "boundary": {
+        "kind": "whole_document",
+        "description": {
+          "en": "The complete titled Chabad.org article page, including its headings and cited notes. It is a research unit, not a practical ruling.",
+          "he": "עמוד המאמר המלא בעל הכותרת ב־Chabad.org, כולל כותרותיו והערות המקורות. זו יחידת מחקר, ולא פסיקה מעשית."
+        },
+        "evidence_url": "https://www.chabad.org/library/article_cdo/aid/6797069/jewish/Can-You-Stop-AI-From-Stealing-Your-Voice.htm",
+        "state": "publisher_page_checked"
+      },
+      "source_url": "https://www.chabad.org/library/article_cdo/aid/6797069/jewish/Can-You-Stop-AI-From-Stealing-Your-Voice.htm",
+      "status": "queued",
+      "reason": {
+        "en": "The complete publisher page names Yehuda Shurpin and presents a sourced discussion of likeness, bodily ownership, damages, and civil law in relation to AI voice and image generation. The full article is queued for argument review; no audit result is implied.",
+        "he": "עמוד המו״ל המלא מציין את יהודה שורפין ומציג דיון המבוסס על מקורות בדבר דמות וקול, בעלות על הגוף, נזקים ודין המדינה בהקשר של יצירת קול ותמונה באמצעות בינה מלאכותית. המאמר בתור לבדיקת הטיעון; אין בכך תוצאת ביקורת."
+      }
+    },
+    {
+      "id": "chabad-alexa-siri-shabbat-2025",
+      "source_id": "chabad-alexa-siri-shabbat",
+      "kind": "standalone_essay",
+      "title": {
+        "en": "Are Alexa and Siri OK for Shabbat?",
+        "he": "האם מותר להשתמש ב־Alexa וב־Siri בשבת?"
+      },
+      "contributors": [
+        {
+          "name": "Yehuda Shurpin",
+          "role": "author",
+          "entity_kind": "human",
+          "evidence_url": "https://www.chabad.org/library/article_cdo/aid/6797066/jewish/Are-Alexa-and-Siri-OK-for-Shabbat.htm",
+          "byline_evidence": "The Chabad.org article page displays Yehuda Shurpin as author.",
+          "state": "publisher_page_checked"
+        },
+        {
+          "name": "Chabad.org",
+          "role": "publisher",
+          "entity_kind": "institution",
+          "evidence_url": "https://www.chabad.org/library/article_cdo/aid/6797066/jewish/Are-Alexa-and-Siri-OK-for-Shabbat.htm",
+          "byline_evidence": "The article is published on Chabad.org.",
+          "state": "publisher_page_checked"
+        }
+      ],
+      "boundary": {
+        "kind": "whole_document",
+        "description": {
+          "en": "The complete titled Chabad.org article page, including its headings and cited notes. It is a research unit, not a practical ruling.",
+          "he": "עמוד המאמר המלא בעל הכותרת ב־Chabad.org, כולל כותרותיו והערות המקורות. זו יחידת מחקר, ולא פסיקה מעשית."
+        },
+        "evidence_url": "https://www.chabad.org/library/article_cdo/aid/6797066/jewish/Are-Alexa-and-Siri-OK-for-Shabbat.htm",
+        "state": "publisher_page_checked"
+      },
+      "source_url": "https://www.chabad.org/library/article_cdo/aid/6797066/jewish/Are-Alexa-and-Siri-OK-for-Shabbat.htm",
+      "status": "queued",
+      "reason": {
+        "en": "The complete publisher page names Yehuda Shurpin and examines voice-activated assistants through Shabbat prohibitions and cited sources. The full article is queued for argument review; no audit result is implied.",
+        "he": "עמוד המו״ל המלא מציין את יהודה שורפין ובוחן עוזרים קוליים ביחס לאיסורי שבת ולמקורות מצוטטים. המאמר המלא בתור לבדיקת הטיעון; אין בכך תוצאת ביקורת."
+      }
+    },
+    {
+      "id": "chabad-ai-system-damage-2026",
+      "source_id": "chabad-ai-system-damage",
+      "kind": "standalone_essay",
+      "title": {
+        "en": "Am I Responsible if My AI System Causes Damage?",
+        "he": "האם אני אחראי אם מערכת הבינה המלאכותית שלי גורמת נזק?"
+      },
+      "contributors": [
+        {
+          "name": "Yehuda Shurpin",
+          "role": "author",
+          "entity_kind": "human",
+          "evidence_url": "https://www.chabad.org/library/article_cdo/aid/7457901/jewish/Am-I-Responsible-if-My-AI-System-Causes-Damage.htm",
+          "byline_evidence": "The Chabad.org article page displays Yehuda Shurpin as author.",
+          "state": "publisher_page_checked"
+        },
+        {
+          "name": "Chabad.org",
+          "role": "publisher",
+          "entity_kind": "institution",
+          "evidence_url": "https://www.chabad.org/library/article_cdo/aid/7457901/jewish/Am-I-Responsible-if-My-AI-System-Causes-Damage.htm",
+          "byline_evidence": "The article is published on Chabad.org.",
+          "state": "publisher_page_checked"
+        }
+      ],
+      "boundary": {
+        "kind": "whole_document",
+        "description": {
+          "en": "The complete titled Chabad.org article page, including its headings and cited notes. It is a research unit, not a practical ruling.",
+          "he": "עמוד המאמר המלא בעל הכותרת ב־Chabad.org, כולל כותרותיו והערות המקורות. זו יחידת מחקר, ולא פסיקה מעשית."
+        },
+        "evidence_url": "https://www.chabad.org/library/article_cdo/aid/7457901/jewish/Am-I-Responsible-if-My-AI-System-Causes-Damage.htm",
+        "state": "publisher_page_checked"
+      },
+      "source_url": "https://www.chabad.org/library/article_cdo/aid/7457901/jewish/Am-I-Responsible-if-My-AI-System-Causes-Damage.htm",
+      "status": "in_review",
+      "reason": {
+        "en": "The complete publisher page names Yehuda Shurpin and analyzes AI-caused damage using Talmudic and later categories of liability. No publication date is displayed, so recency is unconfirmed; keep in review until its date and source scope are checked.",
+        "he": "עמוד המו״ל המלא מציין את יהודה שורפין ומנתח נזק שנגרם בידי בינה מלאכותית באמצעות קטגוריות אחריות מן התלמוד וממקורות מאוחרים. לא מוצג תאריך פרסום, ולכן העדכניות אינה מאומתת; יש להשאיר בבדיקה עד לבירור התאריך והיקף המקורות."
+      }
+    },
+    {
+      "id": "chabad-golem-ai-humanoid-2025",
+      "source_id": "chabad-golem-ai-humanoid",
+      "kind": "standalone_essay",
+      "title": {
+        "en": "From Golems to AI — Can Humanoids Be Jewish?",
+        "he": "מהגולם לבינה מלאכותית — האם יצור דמוי אדם יכול להיות יהודי?"
+      },
+      "contributors": [
+        {
+          "name": "Yehuda Shurpin",
+          "role": "author",
+          "entity_kind": "human",
+          "evidence_url": "https://www.chabad.org/library/article_cdo/aid/6797063/jewish/From-Golems-to-AI.htm",
+          "byline_evidence": "The Chabad.org article page displays Yehuda Shurpin as author.",
+          "state": "publisher_page_checked"
+        },
+        {
+          "name": "Chabad.org",
+          "role": "publisher",
+          "entity_kind": "institution",
+          "evidence_url": "https://www.chabad.org/library/article_cdo/aid/6797063/jewish/From-Golems-to-AI.htm",
+          "byline_evidence": "The article is published on Chabad.org.",
+          "state": "publisher_page_checked"
+        }
+      ],
+      "boundary": {
+        "kind": "whole_document",
+        "description": {
+          "en": "The complete titled Chabad.org article page, including its headings and cited notes. It is a research unit, not a practical ruling.",
+          "he": "עמוד המאמר המלא בעל הכותרת ב־Chabad.org, כולל כותרותיו והערות המקורות. זו יחידת מחקר, ולא פסיקה מעשית."
+        },
+        "evidence_url": "https://www.chabad.org/library/article_cdo/aid/6797063/jewish/From-Golems-to-AI.htm",
+        "state": "publisher_page_checked"
+      },
+      "source_url": "https://www.chabad.org/library/article_cdo/aid/6797063/jewish/From-Golems-to-AI.htm",
+      "status": "in_review",
+      "reason": {
+        "en": "The complete page names Yehuda Shurpin and cites Chazal and later authorities on golems, personhood, and minyan. Chabad.org has an older same-title page (article 4285513); the relationship between the pages and whether the 2025 item is a new edition must be resolved before treating it as a new work.",
+        "he": "העמוד המלא מציין את יהודה שורפין ומפנה לחז״ל ולפוסקים מאוחרים בענייני גולם, מעמד אדם ומניין. ב־Chabad.org קיים עמוד ישן יותר באותו שם (מאמר 4285513); יש לברר את היחס בין העמודים והאם פריט 2025 הוא מהדורה חדשה לפני שייחשב לחיבור חדש."
       }
     }
   ]

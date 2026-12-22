@@ -4,22 +4,22 @@
     {
       "id": "chabad-ask-rabbi-y-ai-agent-shabbat-2026",
       "title": {
-        "en": "Chabad.org Ask ‘Rabbi Y’ — AI agents on Shabbat",
-        "he": "Ask ‘Rabbi Y’ ב־Chabad.org — סוכני בינה מלאכותית בשבת"
+        "en": "Chabad.org Ask “Rabbi Y” — substantial AI and halachah essays (2025–2026)",
+        "he": "Ask “Rabbi Y” ב־Chabad.org — מאמרים מקיפים על בינה מלאכותית והלכה (2025–2026)"
       },
       "publisher": {
         "en": "Chabad.org",
         "he": "Chabad.org"
       },
       "issue_date_label": {
-        "en": "Date not displayed; listed in the current archive checked 2026-12-22",
-        "he": "התאריך אינו מוצג; המאמר מופיע בארכיון הנוכחי שנבדק ב־22.12.2026"
+        "en": "Selected article dates include March 3, 2025; some Chabad.org pages do not display a publication date",
+        "he": "בין תאריכי המאמרים שנבחרו: 3 במרץ 2025; בחלק מעמודי Chabad.org לא מוצג תאריך פרסום"
       },
       "gregorian_publication_date": null,
       "contents_url": "https://www.chabad.org/library/article_cdo/aid/2925471/sortcolumn/publishdate/page/1/jewish/",
       "inventory_basis": {
-        "en": "The official Ask ‘Rabbi Y’ archive links this titled article to its complete article page. The author is named on the article page. No publication date is displayed there. This inventory covers this one essay, not the entire archive; the article has not yet received a formal audit.",
-        "he": "ארכיון Ask ‘Rabbi Y’ הרשמי מקשר מאמר זה לעמוד המלא שלו, ושם המחבר מופיע בעמוד המאמר. לא מוצג שם תאריך פרסום. מלאי זה מכסה מאמר יחיד ולא את הארכיון כולו; המאמר טרם עבר ביקורת פורמלית."
+        "en": "This is a curated, bounded list of identified standalone AI-related halachic essays by Yehuda Shurpin. It is not a census of Chabad.org, the full Ask “Rabbi Y” archive, or every Chabad AI article. The complete article page is the unit boundary. One same-title Golem/AI page has an older Chabad.org counterpart, so that version relationship remains in review.",
+        "he": "זוהי רשימה ערוכה ומוגבלת של מאמרים עצמאיים שזוהו, מאת יהודה שורפין, בנושא בינה מלאכותית והלכה. אין זו ספירה מלאה של Chabad.org, של כל ארכיון Ask “Rabbi Y” או של כל מאמרי הבינה המלאכותית באתר. גבול היחידה הוא עמוד המאמר המלא. לעמוד אחד על גולם ובינה מלאכותית יש מקבילה ישנה יותר ב־Chabad.org, ולכן היחס בין הגרסאות עדיין בבדיקה."
       },
       "inventory_complete": true,
       "queue_notice": {
@@ -67,6 +67,407 @@
           "reason": {
             "en": "The publisher page names Yehuda Shurpin and presents a substantial source-based discussion of autonomous AI agents on Shabbat. The current Ask ‘Rabbi Y’ archive lists the article, but the article page does not display a publication date. It is queued for argument review; no audit result is implied.",
             "he": "עמוד המו״ל מציין את יהודה שורפין ומציג דיון מקיף המבוסס על מקורות בנושא סוכני בינה מלאכותית אוטונומיים בשבת. הארכיון הנוכחי של Ask ‘Rabbi Y’ מציג את המאמר, אך בעמוד המאמר לא מופיע תאריך פרסום. המאמר בתור לבדיקת הטיעון; אין בכך תוצאת ביקורת."
+          }
+        },
+        {
+          "id": "chabad-ai-replace-rabbis-2025",
+          "source_id": "chabad-ai-replace-rabbis",
+          "kind": "standalone_essay",
+          "title": {
+            "en": "Can AI Replace Rabbis?",
+            "he": "האם בינה מלאכותית יכולה להחליף רבנים?"
+          },
+          "contributors": [
+            {
+              "name": "Yehuda Shurpin",
+              "role": "author",
+              "entity_kind": "human",
+              "evidence_url": "https://www.chabad.org/library/article_cdo/aid/6797062/jewish/Can-AI-Replace-Rabbis.htm",
+              "byline_evidence": "The Chabad.org article page displays Yehuda Shurpin as author.",
+              "state": "publisher_page_checked"
+            },
+            {
+              "name": "Chabad.org",
+              "role": "publisher",
+              "entity_kind": "institution",
+              "evidence_url": "https://www.chabad.org/library/article_cdo/aid/6797062/jewish/Can-AI-Replace-Rabbis.htm",
+              "byline_evidence": "The article is published on Chabad.org.",
+              "state": "publisher_page_checked"
+            }
+          ],
+          "boundary": {
+            "kind": "whole_document",
+            "description": {
+              "en": "The complete titled Chabad.org article page, including its headings and cited notes. It is a research unit, not a practical ruling.",
+              "he": "עמוד המאמר המלא בעל הכותרת ב־Chabad.org, כולל כותרותיו והערות המקורות. זו יחידת מחקר, ולא פסיקה מעשית."
+            },
+            "evidence_url": "https://www.chabad.org/library/article_cdo/aid/6797062/jewish/Can-AI-Replace-Rabbis.htm",
+            "state": "publisher_page_checked"
+          },
+          "source_url": "https://www.chabad.org/library/article_cdo/aid/6797062/jewish/Can-AI-Replace-Rabbis.htm",
+          "status": "queued",
+          "reason": {
+            "en": "The complete publisher page names Yehuda Shurpin and discusses whether an AI system can provide halachic answers, with cited rabbinic sources. The complete article is queued for argument review; this is not a ruling or audit.",
+            "he": "עמוד המו״ל המלא מציין את יהודה שורפין ודן בשאלה אם מערכת בינה מלאכותית יכולה להשיב בענייני הלכה, תוך הפניה למקורות רבניים. המאמר המלא בתור לבדיקת הטיעון; אין זו פסיקה או ביקורת."
+          }
+        },
+        {
+          "id": "chabad-ai-voice-rights-2025",
+          "source_id": "chabad-ai-voice-rights",
+          "kind": "standalone_essay",
+          "title": {
+            "en": "Can You Stop AI From Stealing Your Voice?",
+            "he": "האם אפשר למנוע מבינה מלאכותית לגנוב את קולך?"
+          },
+          "contributors": [
+            {
+              "name": "Yehuda Shurpin",
+              "role": "author",
+              "entity_kind": "human",
+              "evidence_url": "https://www.chabad.org/library/article_cdo/aid/6797069/jewish/Can-You-Stop-AI-From-Stealing-Your-Voice.htm",
+              "byline_evidence": "The Chabad.org article page displays Yehuda Shurpin as author.",
+              "state": "publisher_page_checked"
+            },
+            {
+              "name": "Chabad.org",
+              "role": "publisher",
+              "entity_kind": "institution",
+              "evidence_url": "https://www.chabad.org/library/article_cdo/aid/6797069/jewish/Can-You-Stop-AI-From-Stealing-Your-Voice.htm",
+              "byline_evidence": "The article is published on Chabad.org.",
+              "state": "publisher_page_checked"
+            }
+          ],
+          "boundary": {
+            "kind": "whole_document",
+            "description": {
+              "en": "The complete titled Chabad.org article page, including its headings and cited notes. It is a research unit, not a practical ruling.",
+              "he": "עמוד המאמר המלא בעל הכותרת ב־Chabad.org, כולל כותרותיו והערות המקורות. זו יחידת מחקר, ולא פסיקה מעשית."
+            },
+            "evidence_url": "https://www.chabad.org/library/article_cdo/aid/6797069/jewish/Can-You-Stop-AI-From-Stealing-Your-Voice.htm",
+            "state": "publisher_page_checked"
+          },
+          "source_url": "https://www.chabad.org/library/article_cdo/aid/6797069/jewish/Can-You-Stop-AI-From-Stealing-Your-Voice.htm",
+          "status": "queued",
+          "reason": {
+            "en": "The complete publisher page names Yehuda Shurpin and presents a sourced discussion of likeness, bodily ownership, damages, and civil law in relation to AI voice and image generation. The full article is queued for argument review; no audit result is implied.",
+            "he": "עמוד המו״ל המלא מציין את יהודה שורפין ומציג דיון המבוסס על מקורות בדבר דמות וקול, בעלות על הגוף, נזקים ודין המדינה בהקשר של יצירת קול ותמונה באמצעות בינה מלאכותית. המאמר בתור לבדיקת הטיעון; אין בכך תוצאת ביקורת."
+          }
+        },
+        {
+          "id": "chabad-alexa-siri-shabbat-2025",
+          "source_id": "chabad-alexa-siri-shabbat",
+          "kind": "standalone_essay",
+          "title": {
+            "en": "Are Alexa and Siri OK for Shabbat?",
+            "he": "האם מותר להשתמש ב־Alexa וב־Siri בשבת?"
+          },
+          "contributors": [
+            {
+              "name": "Yehuda Shurpin",
+              "role": "author",
+              "entity_kind": "human",
+              "evidence_url": "https://www.chabad.org/library/article_cdo/aid/6797066/jewish/Are-Alexa-and-Siri-OK-for-Shabbat.htm",
+              "byline_evidence": "The Chabad.org article page displays Yehuda Shurpin as author.",
+              "state": "publisher_page_checked"
+            },
+            {
+              "name": "Chabad.org",
+              "role": "publisher",
+              "entity_kind": "institution",
+              "evidence_url": "https://www.chabad.org/library/article_cdo/aid/6797066/jewish/Are-Alexa-and-Siri-OK-for-Shabbat.htm",
+              "byline_evidence": "The article is published on Chabad.org.",
+              "state": "publisher_page_checked"
+            }
+          ],
+          "boundary": {
+            "kind": "whole_document",
+            "description": {
+              "en": "The complete titled Chabad.org article page, including its headings and cited notes. It is a research unit, not a practical ruling.",
+              "he": "עמוד המאמר המלא בעל הכותרת ב־Chabad.org, כולל כותרותיו והערות המקורות. זו יחידת מחקר, ולא פסיקה מעשית."
+            },
+            "evidence_url": "https://www.chabad.org/library/article_cdo/aid/6797066/jewish/Are-Alexa-and-Siri-OK-for-Shabbat.htm",
+            "state": "publisher_page_checked"
+          },
+          "source_url": "https://www.chabad.org/library/article_cdo/aid/6797066/jewish/Are-Alexa-and-Siri-OK-for-Shabbat.htm",
+          "status": "queued",
+          "reason": {
+            "en": "The complete publisher page names Yehuda Shurpin and examines voice-activated assistants through Shabbat prohibitions and cited sources. The full article is queued for argument review; no audit result is implied.",
+            "he": "עמוד המו״ל המלא מציין את יהודה שורפין ובוחן עוזרים קוליים ביחס לאיסורי שבת ולמקורות מצוטטים. המאמר המלא בתור לבדיקת הטיעון; אין בכך תוצאת ביקורת."
+          }
+        },
+        {
+          "id": "chabad-ai-system-damage-2026",
+          "source_id": "chabad-ai-system-damage",
+          "kind": "standalone_essay",
+          "title": {
+            "en": "Am I Responsible if My AI System Causes Damage?",
+            "he": "האם אני אחראי אם מערכת הבינה המלאכותית שלי גורמת נזק?"
+          },
+          "contributors": [
+            {
+              "name": "Yehuda Shurpin",
+              "role": "author",
+              "entity_kind": "human",
+              "evidence_url": "https://www.chabad.org/library/article_cdo/aid/7457901/jewish/Am-I-Responsible-if-My-AI-System-Causes-Damage.htm",
+              "byline_evidence": "The Chabad.org article page displays Yehuda Shurpin as author.",
+              "state": "publisher_page_checked"
+            },
+            {
+              "name": "Chabad.org",
+              "role": "publisher",
+              "entity_kind": "institution",
+              "evidence_url": "https://www.chabad.org/library/article_cdo/aid/7457901/jewish/Am-I-Responsible-if-My-AI-System-Causes-Damage.htm",
+              "byline_evidence": "The article is published on Chabad.org.",
+              "state": "publisher_page_checked"
+            }
+          ],
+          "boundary": {
+            "kind": "whole_document",
+            "description": {
+              "en": "The complete titled Chabad.org article page, including its headings and cited notes. It is a research unit, not a practical ruling.",
+              "he": "עמוד המאמר המלא בעל הכותרת ב־Chabad.org, כולל כותרותיו והערות המקורות. זו יחידת מחקר, ולא פסיקה מעשית."
+            },
+            "evidence_url": "https://www.chabad.org/library/article_cdo/aid/7457901/jewish/Am-I-Responsible-if-My-AI-System-Causes-Damage.htm",
+            "state": "publisher_page_checked"
+          },
+          "source_url": "https://www.chabad.org/library/article_cdo/aid/7457901/jewish/Am-I-Responsible-if-My-AI-System-Causes-Damage.htm",
+          "status": "in_review",
+          "reason": {
+            "en": "The complete publisher page names Yehuda Shurpin and analyzes AI-caused damage using Talmudic and later categories of liability. No publication date is displayed, so recency is unconfirmed; keep in review until its date and source scope are checked.",
+            "he": "עמוד המו״ל המלא מציין את יהודה שורפין ומנתח נזק שנגרם בידי בינה מלאכותית באמצעות קטגוריות אחריות מן התלמוד וממקורות מאוחרים. לא מוצג תאריך פרסום, ולכן העדכניות אינה מאומתת; יש להשאיר בבדיקה עד לבירור התאריך והיקף המקורות."
+          }
+        },
+        {
+          "id": "chabad-golem-ai-humanoid-2025",
+          "source_id": "chabad-golem-ai-humanoid",
+          "kind": "standalone_essay",
+          "title": {
+            "en": "From Golems to AI — Can Humanoids Be Jewish?",
+            "he": "מהגולם לבינה מלאכותית — האם יצור דמוי אדם יכול להיות יהודי?"
+          },
+          "contributors": [
+            {
+              "name": "Yehuda Shurpin",
+              "role": "author",
+              "entity_kind": "human",
+              "evidence_url": "https://www.chabad.org/library/article_cdo/aid/6797063/jewish/From-Golems-to-AI.htm",
+              "byline_evidence": "The Chabad.org article page displays Yehuda Shurpin as author.",
+              "state": "publisher_page_checked"
+            },
+            {
+              "name": "Chabad.org",
+              "role": "publisher",
+              "entity_kind": "institution",
+              "evidence_url": "https://www.chabad.org/library/article_cdo/aid/6797063/jewish/From-Golems-to-AI.htm",
+              "byline_evidence": "The article is published on Chabad.org.",
+              "state": "publisher_page_checked"
+            }
+          ],
+          "boundary": {
+            "kind": "whole_document",
+            "description": {
+              "en": "The complete titled Chabad.org article page, including its headings and cited notes. It is a research unit, not a practical ruling.",
+              "he": "עמוד המאמר המלא בעל הכותרת ב־Chabad.org, כולל כותרותיו והערות המקורות. זו יחידת מחקר, ולא פסיקה מעשית."
+            },
+            "evidence_url": "https://www.chabad.org/library/article_cdo/aid/6797063/jewish/From-Golems-to-AI.htm",
+            "state": "publisher_page_checked"
+          },
+          "source_url": "https://www.chabad.org/library/article_cdo/aid/6797063/jewish/From-Golems-to-AI.htm",
+          "status": "in_review",
+          "reason": {
+            "en": "The complete page names Yehuda Shurpin and cites Chazal and later authorities on golems, personhood, and minyan. Chabad.org has an older same-title page (article 4285513); the relationship between the pages and whether the 2025 item is a new edition must be resolved before treating it as a new work.",
+            "he": "העמוד המלא מציין את יהודה שורפין ומפנה לחז״ל ולפוסקים מאוחרים בענייני גולם, מעמד אדם ומניין. ב־Chabad.org קיים עמוד ישן יותר באותו שם (מאמר 4285513); יש לברר את היחס בין העמודים והאם פריט 2025 הוא מהדורה חדשה לפני שייחשב לחיבור חדש."
+          }
+        }
+      ]
+    },
+    {
+      "id": "chabad-english-letters-2026",
+      "title": {
+        "en": "The English Letters: Correspondence of the Lubavitcher Rebbe, Rabbi Menachem M. Schneerson",
+        "he": "המכתבים באנגלית: איגרות הרבי מליובאוויטש, רבי מנחם מ׳ שניאורסון"
+      },
+      "publisher": {
+        "en": "Kehot Publication Society; prepared by Sichos in English",
+        "he": "הוצאת קה״ת; הוכן בידי Sichos in English"
+      },
+      "issue_date_label": {
+        "en": "Chabad.org reported the first printing sold out on publication day, December 17, 2026. Its June announcement calls the book “Volume II” while the December report calls it the first volume in the English series.",
+        "he": "Chabad.org דיווח שההדפסה הראשונה אזלה ביום הפרסום, 17 בדצמבר 2026. בהודעת יוני הספר נקרא “כרך ב׳”, ואילו בדיווח מדצמבר הוא נקרא הכרך הראשון בסדרה האנגלית."
+      },
+      "gregorian_publication_date": "2026-12-17",
+      "contents_url": "https://www.chabad.org/news/article_cdo/aid/7763512/jewish/New-Book-Of-The-Rebbes-English-Letters-Archives-Sells-Out-On-Publication-Day.htm",
+      "inventory_basis": {
+        "en": "The official Chabad.org release report identifies a complete book of 214 letters written in 1950–1951 and says about 170 were previously unpublished. Its separate book review identifies a Shabbat-related letter to a recipient called Mr. K. This inventory lists that letter as an in-review response candidate beside the complete book, while clearly recording that the review does not provide the complete letter or establish its exact boundary.",
+        "he": "דיווח הפרסום הרשמי של Chabad.org מזהה ספר שלם הכולל 214 איגרות שנכתבו בשנים 1950–1951, וכ־170 מהן לא פורסמו קודם לכן. ביקורת ספר נפרדת מזהה איגרת הקשורה לשבת שנשלחה לנמען בשם מר ק׳. מלאי זה רושם את האיגרת כמועמדת לתשובה שנמצאת בבדיקה לצד הספר המלא, ומציין במפורש שהביקורת אינה מציגה את האיגרת בשלמותה ואינה קובעת את גבולה המדויק."
+      },
+      "inventory_complete": true,
+      "queue_notice": {
+        "en": "This is a publication inventory and editorial queue, not an audit. Queue status carries no halachic verdict.",
+        "he": "זוהי רשימת פרסום ותור עריכה, ולא ביקורת. מצב התור אינו קובע מסקנה הלכתית."
+      },
+      "units": [
+        {
+          "id": "kehot-english-letters-1950-1951",
+          "source_id": "kehot-english-letters-1950-1951",
+          "kind": "whole_work",
+          "title": {
+            "en": "The English Letters — complete 1950–1951 correspondence volume",
+            "he": "המכתבים באנגלית — כרך האיגרות המלא לשנים 1950–1951"
+          },
+          "contributors": [
+            {
+              "name": "Rabbi Menachem M. Schneerson, the Lubavitcher Rebbe",
+              "role": "source_text_author",
+              "entity_kind": "human",
+              "evidence_url": "https://www.chabad.org/news/article_cdo/aid/7763512/jewish/New-Book-Of-The-Rebbes-English-Letters-Archives-Sells-Out-On-Publication-Day.htm",
+              "byline_evidence": "The release report identifies the letters as original English-language correspondence written by the Rebbe.",
+              "state": "publisher_page_checked"
+            },
+            {
+              "name": "Kehot Publication Society",
+              "role": "publisher",
+              "entity_kind": "institution",
+              "evidence_url": "https://www.chabad.org/news/article_cdo/aid/7763512/jewish/New-Book-Of-The-Rebbes-English-Letters-Archives-Sells-Out-On-Publication-Day.htm",
+              "byline_evidence": "The release report identifies Kehot Publication Society as publisher.",
+              "state": "publisher_page_checked"
+            },
+            {
+              "name": "Sichos in English editorial team",
+              "role": "editor",
+              "entity_kind": "institution",
+              "evidence_url": "https://www.chabad.org/news/article_cdo/aid/7763512/jewish/New-Book-Of-The-Rebbes-English-Letters-Archives-Sells-Out-On-Publication-Day.htm",
+              "byline_evidence": "The release report identifies Sichos in English as the editorial team that prepared the volume.",
+              "state": "publisher_page_checked"
+            }
+          ],
+          "boundary": {
+            "kind": "whole_document",
+            "description": {
+              "en": "The complete reported book containing 214 letters from 1950–1951, with editorial notes and indexes. The exact physical contents page has not been checked.",
+              "he": "הספר השלם כפי שתואר בדיווח, ובו 214 איגרות משנים 1950–1951, עם הערות מערכת ומפתחות. עמוד התוכן הפיזי המדויק עדיין לא נבדק."
+            },
+            "evidence_url": "https://www.chabad.org/news/article_cdo/aid/7763512/jewish/New-Book-Of-The-Rebbes-English-Letters-Archives-Sells-Out-On-Publication-Day.htm",
+            "state": "publisher_page_checked"
+          },
+          "source_url": "https://www.chabad.org/news/article_cdo/aid/7763512/jewish/New-Book-Of-The-Rebbes-English-Letters-Archives-Sells-Out-On-Publication-Day.htm",
+          "status": "in_review",
+          "reason": {
+            "en": "This is a new substantial correspondence volume, and its report identifies a Shabbat-related letter. The complete book and letter text are not publicly supplied by the report; obtain lawful access and verify the exact volume designation before a formal audit. No copied letter text or audit result is included.",
+            "he": "זהו כרך איגרות חדש ומקיף, והדיווח מזהה בו איגרת הקשורה לשבת. הדיווח אינו מספק את הספר או את האיגרת במלואם; יש להשיג גישה כדין ולאמת את זיהוי הכרך המדויק לפני ביקורת פורמלית. לא נכללו כאן טקסט איגרת שהועתק או תוצאת ביקורת."
+          }
+        },
+        {
+          "id": "kehot-english-letter-mr-k-shabbat-carrying",
+          "source_id": "kehot-english-letters-1950-1951",
+          "parent_id": "kehot-english-letters-1950-1951",
+          "kind": "response",
+          "title": {
+            "en": "Reported letter to “Mr. K.” about carrying letters on Shabbat — complete letter boundary pending",
+            "he": "איגרת מדווחת אל „מר ק׳” על נשיאת איגרות בשבת — גבול האיגרת המלאה טרם אומת"
+          },
+          "contributors": [
+            {
+              "name": "Rabbi Menachem M. Schneerson, the Lubavitcher Rebbe",
+              "role": "source_text_author",
+              "entity_kind": "human",
+              "evidence_url": "https://www.chabad.org/news/article_cdo/aid/7744757/jewish/BOOK-REVIEW-In-a-New-Volume-the-Rebbes-Letters-Come-Through-in-Their-Original-English.htm",
+              "byline_evidence": "The Chabad.org review attributes the cited English letter to the Rebbe and identifies its recipient as “Mr. K.”",
+              "state": "publisher_page_checked"
+            },
+            {
+              "name": "Chabad.org",
+              "role": "publisher",
+              "entity_kind": "institution",
+              "evidence_url": "https://www.chabad.org/news/article_cdo/aid/7744757/jewish/BOOK-REVIEW-In-a-New-Volume-the-Rebbes-Letters-Come-Through-in-Their-Original-English.htm",
+              "byline_evidence": "The discovery report and review are published by Chabad.org; the source volume is identified as published by Kehot Publication Society.",
+              "state": "publisher_page_checked"
+            }
+          ],
+          "boundary": {
+            "kind": "reply_letter",
+            "description": {
+              "en": "The review describes a letter written the morning after 10 Shevat 5711 to the recipient it calls “Mr. K.” about carrying letters on Shabbat. The review quotes only an excerpt; the complete letter, date, and boundary within the physical volume remain unverified.",
+              "he": "הביקורת מתארת איגרת שנכתבה בבוקר שלאחר י׳ בשבט תשי״א לנמען המכונה „מר ק׳”, בנושא נשיאת איגרות בשבת. הביקורת מצטטת קטע בלבד; האיגרת המלאה, תאריכה וגבולה בכרך המודפס עדיין לא אומתו."
+            },
+            "evidence_url": "https://www.chabad.org/news/article_cdo/aid/7744757/jewish/BOOK-REVIEW-In-a-New-Volume-the-Rebbes-Letters-Come-Through-in-Their-Original-English.htm",
+            "state": "unverified"
+          },
+          "source_url": "https://www.chabad.org/news/article_cdo/aid/7744757/jewish/BOOK-REVIEW-In-a-New-Volume-the-Rebbes-Letters-Come-Through-in-Their-Original-English.htm",
+          "status": "in_review",
+          "reason": {
+            "en": "The review identifies this individual letter and its Shabbat subject, so it is listed beside the full volume for later source mapping. The review is not the letter itself and does not expose its complete text. Obtain lawful access to the volume, verify the exact letter boundary and check every claim before any formal audit.",
+            "he": "הביקורת מזהה איגרת מסוימת ואת עניינה בשבת, ולכן היא רשומה לצד הכרך המלא למיפוי מקורות בהמשך. הביקורת אינה האיגרת עצמה ואינה מציגה את מלוא הטקסט. יש להשיג גישה כדין לכרך, לאמת את גבול האיגרת ולבדוק כל טענה לפני ביקורת פורמלית."
+          }
+        }
+      ]
+    },
+    {
+      "id": "chabad-english-letters-review-2026",
+      "title": {
+        "en": "Chabad.org review of The English Letters",
+        "he": "ביקורת Chabad.org על הספר המכתבים באנגלית"
+      },
+      "publisher": {
+        "en": "Chabad.org",
+        "he": "Chabad.org"
+      },
+      "issue_date_label": {
+        "en": "Published December 15, 2026; the page displays Motti Wilhelm's byline",
+        "he": "פורסם ב־15 בדצמבר 2026; בעמוד מופיע שמו של מוטי וילהלם"
+      },
+      "gregorian_publication_date": "2026-12-15",
+      "contents_url": "https://www.chabad.org/news/article_cdo/aid/7744757/jewish/BOOK-REVIEW-In-a-New-Volume-the-Rebbes-Letters-Come-Through-in-Their-Original-English.htm",
+      "inventory_basis": {
+        "en": "This inventory contains one complete, named-author Chabad.org book review. The article discusses the new English Letters volume and identifies a letter about carrying letters on Shabbat, but does not supply the complete underlying letter. The review is an essay unit; it is not a substitute for auditing the complete letter or book.",
+        "he": "מלאי זה כולל ביקורת ספר מלאה מאת מחבר מזוהה ב־Chabad.org. המאמר דן בכרך החדש של המכתבים באנגלית ומזהה איגרת בנושא נשיאת איגרות בשבת, אך אינו מציג את האיגרת המקורית בשלמותה. הביקורת היא יחידת מאמר; היא אינה תחליף לביקורת של האיגרת או הספר המלאים."
+      },
+      "inventory_complete": true,
+      "queue_notice": {
+        "en": "This is a publication inventory and editorial queue, not an audit. Queue status carries no halachic verdict.",
+        "he": "זוהי רשימת פרסום ותור עריכה, ולא ביקורת. מצב התור אינו קובע מסקנה הלכתית."
+      },
+      "units": [
+        {
+          "id": "chabad-review-english-letters-2026",
+          "source_id": "chabad-review-english-letters-2026",
+          "kind": "research_essay",
+          "title": {
+            "en": "Book Review: In a New Volume, the Rebbe’s Letters Come Through in Their Original English",
+            "he": "ביקורת ספר: איגרות הרבי בכרך חדש מופיעות באנגלית המקורית"
+          },
+          "contributors": [
+            {
+              "name": "Motti Wilhelm",
+              "role": "author",
+              "entity_kind": "human",
+              "evidence_url": "https://www.chabad.org/news/article_cdo/aid/7744757/jewish/BOOK-REVIEW-In-a-New-Volume-the-Rebbes-Letters-Come-Through-in-Their-Original-English.htm",
+              "byline_evidence": "The publisher page displays Motti Wilhelm's byline and a December 15, 2026 publication date.",
+              "state": "publisher_page_checked"
+            },
+            {
+              "name": "Chabad.org",
+              "role": "publisher",
+              "entity_kind": "institution",
+              "evidence_url": "https://www.chabad.org/news/article_cdo/aid/7744757/jewish/BOOK-REVIEW-In-a-New-Volume-the-Rebbes-Letters-Come-Through-in-Their-Original-English.htm",
+              "byline_evidence": "The complete article is published on Chabad.org.",
+              "state": "publisher_page_checked"
+            }
+          ],
+          "boundary": {
+            "kind": "whole_document",
+            "description": {
+              "en": "The complete titled Chabad.org book review, including its sections and cited excerpts. The underlying book and its individual letters remain separate source units.",
+              "he": "ביקורת הספר המלאה והנושאת כותרת ב־Chabad.org, כולל חלקיה והקטעים המצוטטים. הספר המקורי ואיגרותיו הנפרדות נשארים יחידות מקור נפרדות."
+            },
+            "evidence_url": "https://www.chabad.org/news/article_cdo/aid/7744757/jewish/BOOK-REVIEW-In-a-New-Volume-the-Rebbes-Letters-Come-Through-in-Their-Original-English.htm",
+            "state": "publisher_page_checked"
+          },
+          "source_url": "https://www.chabad.org/news/article_cdo/aid/7744757/jewish/BOOK-REVIEW-In-a-New-Volume-the-Rebbes-Letters-Come-Through-in-Their-Original-English.htm",
+          "status": "queued",
+          "reason": {
+            "en": "This is a substantial, standalone, named-author review that makes historical and source-based claims and discusses a letter applying Shabbat law. Queue the complete review as an essay for claim and source analysis; it is not a ruling, a review of all 214 letters, or proof that the underlying letter was fully checked.",
+            "he": "זוהי ביקורת מקיפה ועצמאית מאת מחבר מזוהה, הכוללת טענות היסטוריות המבוססות על מקורות ודיון באיגרת המיישמת דיני שבת. הביקורת המלאה בתור לניתוח הטענות והמקורות; היא אינה פסיקה, אינה ביקורת של כל 214 האיגרות ואינה ראיה שהאיגרת המקורית נבדקה בשלמותה."
           }
         }
       ]
@@ -655,6 +1056,167 @@
           "reason": {
             "en": "The chapter is individually listed and linked from the complete treatise contents page. It remains in review while the 2026 online-edition update and text lineage are checked; this is not an audit of the whole Mishneh Torah.",
             "he": "הפרק מופיע כיחידה נפרדת ומקושר מעמוד התוכן של החיבור המלא. הוא נשאר בבדיקה עד לבירור עדכון המהדורה המקוונת ב־2026 ושושלת הטקסט; אין זו ביקורת של משנה תורה כולו."
+          }
+        }
+      ]
+    },
+    {
+      "id": "chabad-touger-online-mishneh-torah-2026",
+      "title": {
+        "en": "Updated Chabad.org online English Mishneh Torah (Touger edition)",
+        "he": "משנה תורה המקוון באנגלית ב־Chabad.org — מהדורת טוגר המעודכנת"
+      },
+      "publisher": {
+        "en": "Chabad.org online edition, with Moznaim and Chayenu",
+        "he": "מהדורה מקוונת של Chabad.org, בשיתוף מוזניים ו־Chayenu"
+      },
+      "issue_date_label": {
+        "en": "The update announcement shows September 13, 2026 in the byline and September 10, 2026 in the sidebar.",
+        "he": "בהודעת העדכון מופיע 13 בספטמבר 2026 בכותרת המחבר ו־10 בספטמבר 2026 בסרגל הצד."
+      },
+      "gregorian_publication_date": null,
+      "contents_url": "https://www.chabad.org/torah-texts/682956/Mishneh-Torah-Rambam",
+      "inventory_basis": {
+        "en": "Chabad.org announced that the remaining Touger notes were digitized and that more than 8,000 changes were made after AI-assisted and staff review. This bounded intake record identifies the complete online edition and the complete Shabbat Chapter 1 page as a first chapter unit. It does not claim to map every chapter in the 14-book work. The existing Hilchot Teshuvah inventory remains a separate, explicitly bounded section record. No copied Chabad text is included.",
+        "he": "Chabad.org הודיע שההערות החסרות למהדורת טוגר הועלו לרשת ושבוצעו יותר מ־8,000 תיקונים לאחר בדיקה בעזרת בינה מלאכותית ובדיקת הצוות. רשומת הקליטה המוגבלת מזהה את המהדורה המקוונת המלאה ואת עמוד פרק א׳ בהלכות שבת כיחידת פרק ראשונה. אין כאן טענה למיפוי כל הפרקים שבחיבור בן ארבעה עשר הספרים. מלאי הלכות תשובה הקיים נשאר רשומה נפרדת ומוגבלת במפורש. לא הועתק לכאן טקסט של Chabad."
+      },
+      "inventory_complete": true,
+      "queue_notice": {
+        "en": "This is a publication inventory and editorial queue, not an audit. Queue status carries no halachic verdict.",
+        "he": "זוהי רשימת פרסום ותור עריכה, ולא ביקורת. מצב התור אינו קובע מסקנה הלכתית."
+      },
+      "units": [
+        {
+          "id": "chabad-touger-mishneh-torah-whole-work",
+          "source_id": "chabad-touger-online-mishneh-torah-2026",
+          "kind": "whole_work",
+          "title": {
+            "en": "Mishneh Torah — complete Chabad.org English online edition with Touger notes",
+            "he": "משנה תורה — המהדורה המקוונת המלאה באנגלית של Chabad.org עם הערות טוגר"
+          },
+          "contributors": [
+            {
+              "name": "Rabbi Moses Maimonides (Rambam)",
+              "role": "source_text_author",
+              "entity_kind": "human",
+              "evidence_url": "https://www.chabad.org/torah-texts/682956/Mishneh-Torah-Rambam",
+              "byline_evidence": "The online work is identified as Maimonides’ Mishneh Torah.",
+              "state": "publisher_page_checked"
+            },
+            {
+              "name": "Rabbi Eliyahu Touger",
+              "role": "translator",
+              "entity_kind": "human",
+              "evidence_url": "https://www.chabad.org/blogs/blog_cdo/aid/7507375/jewish/The-Most-Accurate-Online-English-Rambam-Yet-Is-Here.htm",
+              "byline_evidence": "Chabad.org identifies the English edition as translated by Rabbi Eliyahu Touger.",
+              "state": "publisher_page_checked"
+            },
+            {
+              "name": "Rabbi Eliyahu Touger",
+              "role": "commentator",
+              "entity_kind": "human",
+              "evidence_url": "https://www.chabad.org/blogs/blog_cdo/aid/7507375/jewish/The-Most-Accurate-Online-English-Rambam-Yet-Is-Here.htm",
+              "byline_evidence": "Chabad.org describes Touger’s notes and explanations as part of the online edition.",
+              "state": "publisher_page_checked"
+            },
+            {
+              "name": "Chabad.org",
+              "role": "publisher",
+              "entity_kind": "institution",
+              "evidence_url": "https://www.chabad.org/blogs/blog_cdo/aid/7507375/jewish/The-Most-Accurate-Online-English-Rambam-Yet-Is-Here.htm",
+              "byline_evidence": "Chabad.org announced and hosts the updated online edition.",
+              "state": "publisher_page_checked"
+            },
+            {
+              "name": "Moznaim Publishing Corporation",
+              "role": "publisher",
+              "entity_kind": "institution",
+              "evidence_url": "https://www.chabad.org/blogs/blog_cdo/aid/7507375/jewish/The-Most-Accurate-Online-English-Rambam-Yet-Is-Here.htm",
+              "byline_evidence": "Chabad.org identifies Moznaim as the partner behind the English edition.",
+              "state": "publisher_page_checked"
+            }
+          ],
+          "boundary": {
+            "kind": "whole_document",
+            "description": {
+              "en": "The complete online Mishneh Torah edition identified by Chabad.org, including the digitized Touger notes announced in September 2026. This is the whole-work boundary; chapter-by-chapter mapping remains incomplete.",
+              "he": "המהדורה המקוונת המלאה של משנה תורה כפי שזוהתה ב־Chabad.org, כולל הערות טוגר שהועלו לרשת לפי הודעת ספטמבר 2026. זהו גבול החיבור כולו; מיפוי הפרקים בנפרד עדיין אינו מלא."
+            },
+            "evidence_url": "https://www.chabad.org/blogs/blog_cdo/aid/7507375/jewish/The-Most-Accurate-Online-English-Rambam-Yet-Is-Here.htm",
+            "state": "publisher_page_checked"
+          },
+          "source_url": "https://www.chabad.org/torah-texts/682956/Mishneh-Torah-Rambam",
+          "status": "in_review",
+          "reason": {
+            "en": "This is a newly completed online edition of a major halachic work, not a new authored responsum. The edition is queued as a complete work; the update date conflict and the chapter inventory remain under review. No formal audit result is attached.",
+            "he": "זוהי מהדורה מקוונת שהושלמה לאחרונה של חיבור הלכתי מרכזי, ולא תשובה חדשה מאת מחבר בן זמננו. המהדורה בתור כעבודה שלמה; הסתירה בתאריך העדכון ומיפוי הפרקים עדיין בבדיקה. לא צורפה תוצאת ביקורת פורמלית."
+          }
+        },
+        {
+          "id": "chabad-touger-shabbat-chapter-1",
+          "source_id": "chabad-touger-online-mishneh-torah-2026",
+          "parent_id": "chabad-touger-mishneh-torah-whole-work",
+          "kind": "self_contained_chapter",
+          "title": {
+            "en": "Mishneh Torah, Shabbat — Chapter 1 (Touger online edition)",
+            "he": "משנה תורה, הלכות שבת — פרק א׳ (מהדורת טוגר המקוונת)"
+          },
+          "contributors": [
+            {
+              "name": "Rabbi Moses Maimonides (Rambam)",
+              "role": "source_text_author",
+              "entity_kind": "human",
+              "evidence_url": "https://www.chabad.org/torah-texts/682956/Mishneh-Torah-Rambam",
+              "byline_evidence": "The online work is identified as Maimonides’ Mishneh Torah.",
+              "state": "publisher_page_checked"
+            },
+            {
+              "name": "Rabbi Eliyahu Touger",
+              "role": "translator",
+              "entity_kind": "human",
+              "evidence_url": "https://www.chabad.org/blogs/blog_cdo/aid/7507375/jewish/The-Most-Accurate-Online-English-Rambam-Yet-Is-Here.htm",
+              "byline_evidence": "Chabad.org identifies the English edition as translated by Rabbi Eliyahu Touger.",
+              "state": "publisher_page_checked"
+            },
+            {
+              "name": "Rabbi Eliyahu Touger",
+              "role": "commentator",
+              "entity_kind": "human",
+              "evidence_url": "https://www.chabad.org/blogs/blog_cdo/aid/7507375/jewish/The-Most-Accurate-Online-English-Rambam-Yet-Is-Here.htm",
+              "byline_evidence": "Chabad.org describes Touger’s notes and explanations as part of the online edition.",
+              "state": "publisher_page_checked"
+            },
+            {
+              "name": "Chabad.org",
+              "role": "publisher",
+              "entity_kind": "institution",
+              "evidence_url": "https://www.chabad.org/blogs/blog_cdo/aid/7507375/jewish/The-Most-Accurate-Online-English-Rambam-Yet-Is-Here.htm",
+              "byline_evidence": "Chabad.org announced and hosts the updated online edition.",
+              "state": "publisher_page_checked"
+            },
+            {
+              "name": "Moznaim Publishing Corporation",
+              "role": "publisher",
+              "entity_kind": "institution",
+              "evidence_url": "https://www.chabad.org/blogs/blog_cdo/aid/7507375/jewish/The-Most-Accurate-Online-English-Rambam-Yet-Is-Here.htm",
+              "byline_evidence": "Chabad.org identifies Moznaim as the partner behind the English edition.",
+              "state": "publisher_page_checked"
+            }
+          ],
+          "boundary": {
+            "kind": "publisher_contents_entry",
+            "description": {
+              "en": "The complete publisher-linked Shabbat Chapter 1 page within the updated online edition. The chapter is one selected unit beside its whole-work parent.",
+              "he": "עמוד פרק א׳ המלא בהלכות שבת המקושר מתוך המהדורה המקוונת המעודכנת. הפרק הוא יחידה נבחרת לצד רשומת האב של החיבור כולו."
+            },
+            "evidence_url": "https://www.chabad.org/torah-texts/935197/Mishneh-Torah-Rambam/Sefer-Zemanim/Shabbat/Shabbat-Chapter-1",
+            "state": "publisher_page_checked"
+          },
+          "source_url": "https://www.chabad.org/torah-texts/935197/Mishneh-Torah-Rambam/Sefer-Zemanim/Shabbat/Shabbat-Chapter-1",
+          "status": "in_review",
+          "reason": {
+            "en": "The direct online chapter page gives a complete, named chapter boundary. The complete text and edition notes still require source-by-source review. This entry is not an audit and does not cover the other chapters.",
+            "he": "עמוד הפרק המקוון הישיר מציג גבול מלא ומזוהה של פרק. הטקסט המלא והערות המהדורה עדיין דורשים בדיקת מקורות. אין זו ביקורת והיא אינה מכסה את יתר הפרקים."
           }
         }
       ]

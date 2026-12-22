@@ -100,6 +100,26 @@ eligibility_rule = "No items are discovered automatically. For each selected sec
 publication_date_from_feed = false
 
 [[sources]]
+id = "chabad-english-letters-release-2026"
+name = "Chabad.org report on Kehot's English Letters release"
+kind = "manual_review"
+url = "https://www.chabad.org/news/article_cdo/aid/7763512/jewish/New-Book-Of-The-Rebbes-English-Letters-Archives-Sells-Out-On-Publication-Day.htm"
+language = "en"
+scope = "Manual metadata-only review of the newly released Kehot correspondence volume described by Chabad.org; the article reports 214 letters from 1950–1951 and mentions one Shabbat-related letter, but does not supply the complete book or letter text"
+eligibility_rule = "Verify the exact volume identity and complete book boundary from the publisher, then obtain lawful access to the full work before auditing it. Keep the reported Shabbat letter as an unverified candidate until its full text and letter boundary are available. Do not ingest Chabad.org RSS or copy/download full text without publisher authorization."
+publication_date_from_feed = false
+
+[[sources]]
+id = "chabad-news-halakhic-books-and-research-essays"
+name = "Chabad.org News book releases and substantial research essays"
+kind = "manual_review"
+url = "https://www.chabad.org/news/article_cdo/aid/533790/jewish/News.htm"
+language = "en"
+scope = "Manual review of the public News and Book Bag index for new substantial halakhic works and named-author research essays; this is a selected discovery surface, not a census of Chabad.org"
+eligibility_rule = "Check the complete first-party article, byline, date, cited work and exact unit boundary. Queue substantial halachic analysis, complete source units and researched essays only. Exclude general news, release notices without substantive analysis, product announcements, promotions and resurfaced older works unless the work itself has a material new edition. Do not ingest Chabad.org RSS without publisher authorization or copy full text."
+publication_date_from_feed = false
+
+[[sources]]
 id = "koren-steinsaltz-rambam-volume-1"
 name = "Koren Steinsaltz Rambam Mishne Torah, Volume 1"
 kind = "manual_review"

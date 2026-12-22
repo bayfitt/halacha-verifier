@@ -1,0 +1,124 @@
+{
+  "schema_version": 2,
+  "id": "chabad-english-letters-2026",
+  "publication": {
+    "title": {
+      "en": "The English Letters: Correspondence of the Lubavitcher Rebbe, Rabbi Menachem M. Schneerson",
+      "he": "המכתבים באנגלית: איגרות הרבי מליובאוויטש, רבי מנחם מ׳ שניאורסון"
+    },
+    "publisher": {
+      "en": "Kehot Publication Society; prepared by Sichos in English",
+      "he": "הוצאת קה״ת; הוכן בידי Sichos in English"
+    },
+    "issue_date_label": {
+      "en": "Chabad.org reported the first printing sold out on publication day, December 17, 2026. Its June announcement calls the book “Volume II” while the December report calls it the first volume in the English series.",
+      "he": "Chabad.org דיווח שההדפסה הראשונה אזלה ביום הפרסום, 17 בדצמבר 2026. בהודעת יוני הספר נקרא “כרך ב׳”, ואילו בדיווח מדצמבר הוא נקרא הכרך הראשון בסדרה האנגלית."
+    },
+    "gregorian_publication_date": "2026-12-17",
+    "contents_url": "https://www.chabad.org/news/article_cdo/aid/7763512/jewish/New-Book-Of-The-Rebbes-English-Letters-Archives-Sells-Out-On-Publication-Day.htm",
+    "inventory_basis": {
+      "en": "The official Chabad.org release report identifies a complete book of 214 letters written in 1950–1951 and says about 170 were previously unpublished. Its separate book review identifies a Shabbat-related letter to a recipient called Mr. K. This inventory lists that letter as an in-review response candidate beside the complete book, while clearly recording that the review does not provide the complete letter or establish its exact boundary.",
+      "he": "דיווח הפרסום הרשמי של Chabad.org מזהה ספר שלם הכולל 214 איגרות שנכתבו בשנים 1950–1951, וכ־170 מהן לא פורסמו קודם לכן. ביקורת ספר נפרדת מזהה איגרת הקשורה לשבת שנשלחה לנמען בשם מר ק׳. מלאי זה רושם את האיגרת כמועמדת לתשובה שנמצאת בבדיקה לצד הספר המלא, ומציין במפורש שהביקורת אינה מציגה את האיגרת בשלמותה ואינה קובעת את גבולה המדויק."
+    },
+    "inventory_complete": true
+  },
+  "queue_notice": {
+    "en": "This is a publication inventory and editorial queue, not an audit. Queue status carries no halachic verdict.",
+    "he": "זוהי רשימת פרסום ותור עריכה, ולא ביקורת. מצב התור אינו קובע מסקנה הלכתית."
+  },
+  "units": [
+    {
+      "id": "kehot-english-letters-1950-1951",
+      "source_id": "kehot-english-letters-1950-1951",
+      "kind": "whole_work",
+      "title": {
+        "en": "The English Letters — complete 1950–1951 correspondence volume",
+        "he": "המכתבים באנגלית — כרך האיגרות המלא לשנים 1950–1951"
+      },
+      "contributors": [
+        {
+          "name": "Rabbi Menachem M. Schneerson, the Lubavitcher Rebbe",
+          "role": "source_text_author",
+          "entity_kind": "human",
+          "evidence_url": "https://www.chabad.org/news/article_cdo/aid/7763512/jewish/New-Book-Of-The-Rebbes-English-Letters-Archives-Sells-Out-On-Publication-Day.htm",
+          "byline_evidence": "The release report identifies the letters as original English-language correspondence written by the Rebbe.",
+          "state": "publisher_page_checked"
+        },
+        {
+          "name": "Kehot Publication Society",
+          "role": "publisher",
+          "entity_kind": "institution",
+          "evidence_url": "https://www.chabad.org/news/article_cdo/aid/7763512/jewish/New-Book-Of-The-Rebbes-English-Letters-Archives-Sells-Out-On-Publication-Day.htm",
+          "byline_evidence": "The release report identifies Kehot Publication Society as publisher.",
+          "state": "publisher_page_checked"
+        },
+        {
+          "name": "Sichos in English editorial team",
+          "role": "editor",
+          "entity_kind": "institution",
+          "evidence_url": "https://www.chabad.org/news/article_cdo/aid/7763512/jewish/New-Book-Of-The-Rebbes-English-Letters-Archives-Sells-Out-On-Publication-Day.htm",
+          "byline_evidence": "The release report identifies Sichos in English as the editorial team that prepared the volume.",
+          "state": "publisher_page_checked"
+        }
+      ],
+      "boundary": {
+        "kind": "whole_document",
+        "description": {
+          "en": "The complete reported book containing 214 letters from 1950–1951, with editorial notes and indexes. The exact physical contents page has not been checked.",
+          "he": "הספר השלם כפי שתואר בדיווח, ובו 214 איגרות משנים 1950–1951, עם הערות מערכת ומפתחות. עמוד התוכן הפיזי המדויק עדיין לא נבדק."
+        },
+        "evidence_url": "https://www.chabad.org/news/article_cdo/aid/7763512/jewish/New-Book-Of-The-Rebbes-English-Letters-Archives-Sells-Out-On-Publication-Day.htm",
+        "state": "publisher_page_checked"
+      },
+      "source_url": "https://www.chabad.org/news/article_cdo/aid/7763512/jewish/New-Book-Of-The-Rebbes-English-Letters-Archives-Sells-Out-On-Publication-Day.htm",
+      "status": "in_review",
+      "reason": {
+        "en": "This is a new substantial correspondence volume, and its report identifies a Shabbat-related letter. The complete book and letter text are not publicly supplied by the report; obtain lawful access and verify the exact volume designation before a formal audit. No copied letter text or audit result is included.",
+        "he": "זהו כרך איגרות חדש ומקיף, והדיווח מזהה בו איגרת הקשורה לשבת. הדיווח אינו מספק את הספר או את האיגרת במלואם; יש להשיג גישה כדין ולאמת את זיהוי הכרך המדויק לפני ביקורת פורמלית. לא נכללו כאן טקסט איגרת שהועתק או תוצאת ביקורת."
+      }
+    },
+    {
+      "id": "kehot-english-letter-mr-k-shabbat-carrying",
+      "source_id": "kehot-english-letters-1950-1951",
+      "parent_id": "kehot-english-letters-1950-1951",
+      "kind": "response",
+      "title": {
+        "en": "Reported letter to “Mr. K.” about carrying letters on Shabbat — complete letter boundary pending",
+        "he": "איגרת מדווחת אל „מר ק׳” על נשיאת איגרות בשבת — גבול האיגרת המלאה טרם אומת"
+      },
+      "contributors": [
+        {
+          "name": "Rabbi Menachem M. Schneerson, the Lubavitcher Rebbe",
+          "role": "source_text_author",
+          "entity_kind": "human",
+          "evidence_url": "https://www.chabad.org/news/article_cdo/aid/7744757/jewish/BOOK-REVIEW-In-a-New-Volume-the-Rebbes-Letters-Come-Through-in-Their-Original-English.htm",
+          "byline_evidence": "The Chabad.org review attributes the cited English letter to the Rebbe and identifies its recipient as “Mr. K.”",
+          "state": "publisher_page_checked"
+        },
+        {
+          "name": "Chabad.org",
+          "role": "publisher",
+          "entity_kind": "institution",
+          "evidence_url": "https://www.chabad.org/news/article_cdo/aid/7744757/jewish/BOOK-REVIEW-In-a-New-Volume-the-Rebbes-Letters-Come-Through-in-Their-Original-English.htm",
+          "byline_evidence": "The discovery report and review are published by Chabad.org; the source volume is identified as published by Kehot Publication Society.",
+          "state": "publisher_page_checked"
+        }
+      ],
+      "boundary": {
+        "kind": "reply_letter",
+        "description": {
+          "en": "The review describes a letter written the morning after 10 Shevat 5711 to the recipient it calls “Mr. K.” about carrying letters on Shabbat. The review quotes only an excerpt; the complete letter, date, and boundary within the physical volume remain unverified.",
+          "he": "הביקורת מתארת איגרת שנכתבה בבוקר שלאחר י׳ בשבט תשי״א לנמען המכונה „מר ק׳”, בנושא נשיאת איגרות בשבת. הביקורת מצטטת קטע בלבד; האיגרת המלאה, תאריכה וגבולה בכרך המודפס עדיין לא אומתו."
+        },
+        "evidence_url": "https://www.chabad.org/news/article_cdo/aid/7744757/jewish/BOOK-REVIEW-In-a-New-Volume-the-Rebbes-Letters-Come-Through-in-Their-Original-English.htm",
+        "state": "unverified"
+      },
+      "source_url": "https://www.chabad.org/news/article_cdo/aid/7744757/jewish/BOOK-REVIEW-In-a-New-Volume-the-Rebbes-Letters-Come-Through-in-Their-Original-English.htm",
+      "status": "in_review",
+      "reason": {
+        "en": "The review identifies this individual letter and its Shabbat subject, so it is listed beside the full volume for later source mapping. The review is not the letter itself and does not expose its complete text. Obtain lawful access to the volume, verify the exact letter boundary and check every claim before any formal audit.",
+        "he": "הביקורת מזהה איגרת מסוימת ואת עניינה בשבת, ולכן היא רשומה לצד הכרך המלא למיפוי מקורות בהמשך. הביקורת אינה האיגרת עצמה ואינה מציגה את מלוא הטקסט. יש להשיג גישה כדין לכרך, לאמת את גבול האיגרת ולבדוק כל טענה לפני ביקורת פורמלית."
+      }
+    }
+  ]
+}
