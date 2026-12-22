@@ -27,6 +27,8 @@ ISSUE_LABELS = {
 CLAIM_TYPES = {"descriptive", "interpretive", "deontic"}
 PREMISE_ROLES = {"explicit_source_statement", "reported_opinion", "interpretation", "case_classification", "added_premise", "inference", "conclusion"}
 SOURCE_LAYERS = {"chazal", "geonim", "rishonim", "acharonim", "contemporary", "auditor_assumption"}
+MODALITIES = {"factual", "obligation", "prohibition", "permission", "exempted", "exception", "uncertain", "other"}
+MODALITY_ORDER = {name: index for index, name in enumerate(("factual", "obligation", "prohibition", "permission", "exempted", "exception", "uncertain", "other"))}
 UNIT_KINDS = {"whole_work", "complete_siman", "complete_teshuvah", "self_contained_chapter", "standalone_essay"}
 UNIT_STATUSES = {"queued", "in_review", "audited", "excluded"}
 UNIT_KIND_LABELS = {
@@ -171,12 +173,37 @@ def validate_source_analysis(run: object, audit_id: str, published_at: datetime)
         raise ValueError(f"{audit_id}: source analysis cannot complete after publication")
 
 
+def collect_formula_atoms(formula: object, label: str, depth: int = 0) -> set[tuple[int, str]]:
+    if depth > 128 or not isinstance(formula, dict) or not isinstance(formula.get("op"), str):
+        raise ValueError(f"{label} is not a bounded formula object")
+    op = formula["op"]
+    if op == "atom":
+        atom_id = formula.get("id")
+        modality = formula.get("modality")
+        if type(atom_id) is not int or atom_id < 0 or atom_id > 1_000_000_000 or modality not in MODALITIES or set(formula) != {"op", "id", "modality"}:
+            raise ValueError(f"{label} has an invalid atom")
+        return {(atom_id, modality)}
+    if op in {"truth", "falsity"}:
+        if set(formula) != {"op"}:
+            raise ValueError(f"{label} has unexpected formula fields")
+        return set()
+    if op == "not":
+        if set(formula) != {"op", "value"}:
+            raise ValueError(f"{label} has invalid negation fields")
+        return collect_formula_atoms(formula["value"], label, depth + 1)
+    if op in {"and", "or", "implies"}:
+        if set(formula) != {"op", "left", "right"}:
+            raise ValueError(f"{label} has invalid binary formula fields")
+        return collect_formula_atoms(formula["left"], label, depth + 1) | collect_formula_atoms(formula["right"], label, depth + 1)
+    raise ValueError(f"{label} uses an unsupported formula operator")
+
+
 def validate_claim_document(raw: bytes, finding: dict, known_source_ids: set[str]) -> dict:
     try:
         claim = json.loads(raw)
     except (json.JSONDecodeError, UnicodeDecodeError) as error:
         raise ValueError(f"claim {finding['id']} JSON is invalid") from error
-    if not isinstance(claim, dict) or claim.get("schema_version") != 5 or not isinstance(claim.get("id"), str) or not LINK_ID.fullmatch(claim["id"]) or claim.get("finding_id") != finding["id"]:
+    if not isinstance(claim, dict) or claim.get("schema_version") != 6 or not isinstance(claim.get("id"), str) or not LINK_ID.fullmatch(claim["id"]) or claim.get("finding_id") != finding["id"]:
         raise ValueError(f"claim {finding['id']} JSON has an incompatible identity or schema")
     if not isinstance(claim.get("proposition"), dict) or any(not isinstance(claim["proposition"].get(lang), str) or not claim["proposition"][lang].strip() for lang in ("en", "he")):
         raise ValueError(f"claim {finding['id']} needs a bilingual proposition")
@@ -189,11 +216,13 @@ def validate_claim_document(raw: bytes, finding: dict, known_source_ids: set[str
         raise ValueError(f"claim {finding['id']} needs a supported, explained proposition-to-formula mapping with no uncertainty")
     if not isinstance(claim.get("conclusion"), dict) or not isinstance(claim.get("premises"), list) or not claim["premises"]:
         raise ValueError(f"claim {finding['id']} is missing its formal formulas")
+    used_atoms = collect_formula_atoms(claim["conclusion"], f"claim {finding['id']} conclusion")
     premise_ids: set[str] = set()
     for premise in claim["premises"]:
         if not isinstance(premise, dict) or not isinstance(premise.get("id"), str) or not LINK_ID.fullmatch(premise["id"]) or premise["id"] in premise_ids or not isinstance(premise.get("formula"), dict):
             raise ValueError(f"claim {finding['id']} has an invalid premise formula")
         premise_ids.add(premise["id"])
+        used_atoms.update(collect_formula_atoms(premise["formula"], f"claim {finding['id']} premise {premise['id']}"))
         source_ids = premise.get("source_ids")
         if (not isinstance(source_ids, list) or not source_ids
                 or not all(isinstance(source_id, str) and LINK_ID.fullmatch(source_id) and source_id in known_source_ids for source_id in source_ids)
@@ -235,6 +264,26 @@ def validate_claim_document(raw: bytes, finding: dict, known_source_ids: set[str
         statement = premise.get("statement")
         if not isinstance(statement, dict) or any(not isinstance(statement.get(lang), str) or not statement[lang].strip() for lang in ("en", "he")):
             raise ValueError(f"claim {finding['id']} has a premise without a bilingual statement")
+    atom_definitions = claim.get("atom_formalizations")
+    if not isinstance(atom_definitions, list):
+        raise ValueError(f"claim {finding['id']} needs atom formalizations")
+    declared_atoms: set[tuple[int, str]] = set()
+    for atom in atom_definitions:
+        if not isinstance(atom, dict):
+            raise ValueError(f"claim {finding['id']} contains an invalid atom formalization")
+        atom_id = atom.get("id")
+        modality = atom.get("modality")
+        key = (atom_id, modality) if type(atom_id) is int and isinstance(modality, str) else None
+        meaning = atom.get("meaning")
+        rationale = atom.get("rationale")
+        if (key is None or key not in used_atoms or key in declared_atoms
+                or atom.get("assessment") != "supported" or atom.get("uncertainty") != []
+                or not isinstance(meaning, dict) or any(not isinstance(meaning.get(lang), str) or not meaning[lang].strip() for lang in ("en", "he"))
+                or not isinstance(rationale, dict) or any(not isinstance(rationale.get(lang), str) or not rationale[lang].strip() for lang in ("en", "he"))):
+            raise ValueError(f"claim {finding['id']} has an unsupported, uncertain or malformed atom formalization")
+        declared_atoms.add(key)
+    if declared_atoms != used_atoms:
+        raise ValueError(f"claim {finding['id']} atom formalizations do not cover exactly the atoms used by its formulas")
     chain = claim.get("argument_chain")
     if not isinstance(chain, list) or not chain:
         raise ValueError(f"claim {finding['id']} has no ordered argument chain")
@@ -316,6 +365,8 @@ def source_analysis_digests(audit: dict, claims: list[dict]) -> tuple[str, str]:
     output_rows = []
     formalization_inputs = []
     formalization_outputs = []
+    atom_formalization_inputs = []
+    atom_formalization_outputs = []
     for claim in sorted(claims, key=lambda row: row["id"]):
         formalization_inputs.append({
             "claim_id": claim["id"],
@@ -328,6 +379,29 @@ def source_analysis_digests(audit: dict, claims: list[dict]) -> tuple[str, str]:
             "rationale": claim["proposition_formalization"]["rationale"],
             "uncertainty": claim["proposition_formalization"]["uncertainty"],
         })
+        conclusion_atoms = collect_formula_atoms(claim["conclusion"], f"claim {claim['id']} conclusion")
+        premise_atom_uses: dict[tuple[int, str], list[str]] = {}
+        for premise in sorted(claim["premises"], key=lambda row: row["id"]):
+            for key in collect_formula_atoms(premise["formula"], f"claim {claim['id']} premise {premise['id']}"):
+                premise_atom_uses.setdefault(key, []).append(premise["id"])
+        for atom in sorted(claim["atom_formalizations"], key=lambda row: (row["id"], MODALITY_ORDER[row["modality"]])):
+            key = (atom["id"], atom["modality"])
+            atom_formalization_inputs.append({
+                "claim_id": claim["id"],
+                "atom_id": atom["id"],
+                "modality": atom["modality"],
+                "meaning": atom["meaning"],
+                "occurs_in_conclusion": key in conclusion_atoms,
+                "premise_ids": premise_atom_uses.get(key, []),
+            })
+            atom_formalization_outputs.append({
+                "claim_id": claim["id"],
+                "atom_id": atom["id"],
+                "modality": atom["modality"],
+                "assessment": atom["assessment"],
+                "rationale": atom["rationale"],
+                "uncertainty": atom["uncertainty"],
+            })
         for premise in sorted(claim["premises"], key=lambda row: row["id"]):
             for mapping in sorted(premise["source_mappings"], key=lambda row: (row["source_id"], row["locator"])):
                 input_rows.append({
@@ -346,8 +420,8 @@ def source_analysis_digests(audit: dict, claims: list[dict]) -> tuple[str, str]:
                     "uncertainty": mapping["uncertainty"],
                 })
     return (
-        canonical_digest({"schema_version": 2, "mappings": input_rows, "formalizations": formalization_inputs}),
-        canonical_digest({"schema_version": 2, "mappings": output_rows, "formalizations": formalization_outputs}),
+        canonical_digest({"schema_version": 3, "mappings": input_rows, "formalizations": formalization_inputs, "atom_formalizations": atom_formalization_inputs}),
+        canonical_digest({"schema_version": 3, "mappings": output_rows, "formalizations": formalization_outputs, "atom_formalizations": atom_formalization_outputs}),
     )
 
 
@@ -392,6 +466,9 @@ def run_formal_verifier(
         for claim in claims
         for premise in claim.get("premises", [])
     )
+    expected_atom_formalizations = sum(
+        len(claim.get("atom_formalizations", [])) for claim in claims
+    )
     if (
         type(report.get("schema_version")) is not int
         or report["schema_version"] != 4
@@ -410,6 +487,11 @@ def run_formal_verifier(
         or report["proposition_formalizations_checked"] != len(claims)
     ):
         raise ValueError("formal proof report does not cover every proposition-to-formula mapping")
+    if (
+        type(report.get("atom_formalizations_checked")) is not int
+        or report["atom_formalizations_checked"] != expected_atom_formalizations
+    ):
+        raise ValueError("formal proof report does not cover every formal atom meaning")
     if (
         type(report.get("source_mappings_checked")) is not int
         or report["source_mappings_checked"] != expected_mappings

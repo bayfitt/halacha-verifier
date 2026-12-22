@@ -1,5 +1,5 @@
 {
-  "schema_version": 5,
+  "schema_version": 6,
   "id": "library-opens-both-days",
   "finding_id": "monday-does-not-entail-tuesday",
   "proposition": {
@@ -27,6 +27,36 @@
     },
     "uncertainty": []
   },
+  "atom_formalizations": [
+    {
+      "id": 0,
+      "modality": "factual",
+      "meaning": {
+        "en": "The library opens on Monday.",
+        "he": "הספרייה פתוחה ביום שני."
+      },
+      "assessment": "supported",
+      "rationale": {
+        "en": "The Monday atom is used by the earlier rule, whose mapped passage explicitly states that the library opens Monday.",
+        "he": "אטום יום שני משמש בכלל המוקדם, והקטע שמופה אליו אומר במפורש שהספרייה פתוחה ביום שני."
+      },
+      "uncertainty": []
+    },
+    {
+      "id": 1,
+      "modality": "factual",
+      "meaning": {
+        "en": "The library opens on Tuesday.",
+        "he": "הספרייה פתוחה ביום שלישי."
+      },
+      "assessment": "supported",
+      "rationale": {
+        "en": "The Tuesday atom is used by the later writer's added premise, whose mapped passage explicitly attributes the Tuesday statement to that writer.",
+        "he": "אטום יום שלישי משמש בהנחה שנוספה בידי הכותב המאוחר, והקטע שמופה אליה מייחס לכותב במפורש את האמירה על יום שלישי."
+      },
+      "uncertainty": []
+    }
+  ],
   "premises": [
     {
       "id": "earlier-rule-monday",

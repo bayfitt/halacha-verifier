@@ -105,7 +105,7 @@ def claim_document(finding, *, issue_link_id=None):
         {"id": "step-node", "statement": {"en": "A derived fixture step.", "he": "שלב בדיקה נגזר."}, "formula": {"op": "truth"}, "source_ids": ["fixture-citation"], "source_mappings": [{"source_id": "fixture-citation", "locator": "fixture paragraph 2", "language": "english", "quoted_text": "A derived fixture step.", "quoted_text_sha256": hashlib.sha256(b"A derived fixture step.").hexdigest(), "assessment": "supported", "rationale": {"en": "The excerpt states the derived fixture step.", "he": "הקטע מציין את שלב הבדיקה הנגזר."}, "uncertainty": []}], "role": "inference", "layer": "auditor_assumption"},
     ]
     return {
-        "schema_version": 5,
+        "schema_version": 6,
         "id": claim_node_id,
         "finding_id": finding["id"],
         "proposition": {"en": "A synthetic test proposition.", "he": "טענה סינתטית לצורכי בדיקה."},
@@ -115,6 +115,7 @@ def claim_document(finding, *, issue_link_id=None):
             "rationale": {"en": "The proposition is represented by the truth formula in this fixture.", "he": "הטענה מיוצגת באמצעות נוסחת אמת בנתוני הבדיקה."},
             "uncertainty": [],
         },
+        "atom_formalizations": [],
         "premises": premises,
         "argument_chain": chain,
         "lean_check": {"solution_source": f"claims/{finding['id']}.lean"},
@@ -283,12 +284,16 @@ class FeedContractTests(unittest.TestCase):
             for claim in claims
             for premise in claim.get("premises", [])
         )
+        atom_formalizations = sum(
+            len(claim.get("atom_formalizations", [])) for claim in claims
+        )
         return {
             "schema_version": 4,
             "material_claim_inventory_complete": True,
             "audit_sha256": archive_sha256,
             "claims_checked": len(item["findings"]),
             "proposition_formalizations_checked": len(claims),
+            "atom_formalizations_checked": atom_formalizations,
             "source_mappings_checked": mappings,
             "lean_checks": links,
             "solver_checks": links,
@@ -527,6 +532,7 @@ class FeedContractTests(unittest.TestCase):
             "audit_sha256": "a" * 64,
             "claims_checked": 1,
             "proposition_formalizations_checked": 1,
+            "atom_formalizations_checked": 0,
             "source_mappings_checked": 2,
             "lean_checks": 1,
             "solver_checks": 1,
@@ -568,6 +574,7 @@ class FeedContractTests(unittest.TestCase):
             "audit_sha256": "a" * 64,
             "claims_checked": True,
             "proposition_formalizations_checked": 1,
+            "atom_formalizations_checked": 0,
             "source_mappings_checked": 2,
             "lean_checks": 1,
             "solver_checks": 1,
@@ -611,6 +618,25 @@ class FeedContractTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "does not cover every proposition-to-formula mapping"):
                 real_run_formal_verifier(Path("package.zip"), "a" * 64, item, [claim])
 
+    def test_formal_report_must_count_every_atom_formalization(self):
+        item = audited_item("en", {})
+        claim = claim_document(item["findings"][0])
+        claim["conclusion"] = {"op": "atom", "id": 4, "modality": "factual"}
+        claim["atom_formalizations"] = [{
+            "id": 4,
+            "modality": "factual",
+            "meaning": {"en": "The claim holds.", "he": "הטענה נכונה."},
+            "assessment": "supported",
+            "rationale": {"en": "This is the stated claim atom.", "he": "זהו האטום של הטענה הרשומה."},
+            "uncertainty": [],
+        }]
+        report = self.accept_synthetic_report(Path("package.zip"), "a" * 64, item, [claim])
+        report["atom_formalizations_checked"] = 0
+        completed = mock.Mock(returncode=0, stdout=json.dumps(report), stderr="")
+        with mock.patch.object(build_feeds.subprocess, "run", return_value=completed):
+            with self.assertRaisesRegex(ValueError, "does not cover every formal atom meaning"):
+                real_run_formal_verifier(Path("package.zip"), "a" * 64, item, [claim])
+
     def test_proposition_formalization_is_required_and_cannot_be_unresolved(self):
         finding = audited_item("en", {})["findings"][0]
         claim = claim_document(finding)
@@ -646,6 +672,42 @@ class FeedContractTests(unittest.TestCase):
         reason_input, reason_output = build_feeds.source_analysis_digests(audit, [changed_reason])
         self.assertEqual(input_before, reason_input)
         self.assertNotEqual(output_before, reason_output)
+
+    def test_atom_glosses_must_cover_and_bind_formula_occurrences(self):
+        item = audited_item("en", {})
+        finding = item["findings"][0]
+        claim = claim_document(finding)
+        atom = {"op": "atom", "id": 4, "modality": "factual"}
+        claim["premises"][0]["formula"] = atom
+        claim["conclusion"] = atom
+        claim["atom_formalizations"] = [{
+            "id": 4,
+            "modality": "factual",
+            "meaning": {"en": "The claim holds.", "he": "הטענה נכונה."},
+            "assessment": "supported",
+            "rationale": {"en": "The premise maps this symbol to the source statement.", "he": "ההנחה ממפה את הסמל לאמירה שבמקור."},
+            "uncertainty": [],
+        }]
+        claim_bytes = json.dumps(claim, ensure_ascii=False).encode("utf-8")
+        self.assertEqual(
+            build_feeds.validate_claim_document(claim_bytes, finding, {"fixture-citation"}),
+            claim,
+        )
+        audit = {"sources": item["sources"]}
+        input_before, output_before = build_feeds.source_analysis_digests(audit, [claim])
+        changed_meaning = json.loads(json.dumps(claim))
+        changed_meaning["atom_formalizations"][0]["meaning"]["en"] = "The claim is false."
+        changed_input, changed_output = build_feeds.source_analysis_digests(audit, [changed_meaning])
+        self.assertNotEqual(input_before, changed_input)
+        self.assertEqual(output_before, changed_output)
+        missing = json.loads(json.dumps(claim))
+        missing["atom_formalizations"] = []
+        with self.assertRaisesRegex(ValueError, "do not cover exactly"):
+            build_feeds.validate_claim_document(
+                json.dumps(missing, ensure_ascii=False).encode("utf-8"),
+                finding,
+                {"fixture-citation"},
+            )
 
     def test_mm0_report_rows_bind_the_exact_attachment_pair(self):
         claim = claim_document(audited_item("en", {})["findings"][0])
@@ -701,6 +763,7 @@ class FeedContractTests(unittest.TestCase):
             "audit_sha256": "a" * 64,
             "claims_checked": 1,
             "proposition_formalizations_checked": 1,
+            "atom_formalizations_checked": 0,
             "source_mappings_checked": 2,
             "lean_checks": 1,
             "solver_checks": 1,

@@ -24,20 +24,21 @@ These checks make the analyzer's work inspectable and bind its stated result to 
 
 ## Claim JSON
 
-Each claim uses schema version 5 and contains:
+Each claim uses schema version 6 and contains:
 
 - a bilingual proposition and an automated, bilingual assessment with a reason that the proposition corresponds to the conclusion formula;
+- a bilingual meaning and automated assessment for every distinct formula atom ID/modality pair used in the premises or conclusion;
 - explicit premises with a bilingual statement, formula, citation IDs, role and historical layer;
 - for every premise and cited source, a passage locator, excerpt, exact text fingerprint, automated assessment and bilingual mapping reason;
 - a conclusion formula;
 - an ordered chain of links, each with input node IDs, target node ID, relation label, expected result and bilingual reason;
 - the matching Lean solution file path.
 
-Formula nodes are atoms, truth, falsity, negation, conjunction, disjunction or implication. An atom has a number and a modality label. Labels preserve distinctions in the record but do not implement a full deontic logic or a priority policy. The claim schema records the exact bilingual proposition and formula as inputs to the automated mapping assessment, and the source-analysis digests cover both. The assessment is evidence about the formalization, not a theorem that the translation or interpretation is correct.
+Formula nodes are atoms, truth, falsity, negation, conjunction, disjunction or implication. An atom has a number and a modality label. Claim schema 6 requires one bilingual atom meaning and one automated assessment for every distinct `(id, modality)` used in a premise or conclusion. The source-analysis digests bind each meaning and its formula occurrences to the corresponding analysis result. Labels preserve distinctions in the record but do not implement a full deontic logic or a priority policy. The atom and proposition assessments are evidence about the formalization, not theorems that a translation or interpretation is correct.
 
 ## Integrity and replay report
 
-`integrity.json` hashes every other file in the attachment. SHA-256 detects changes relative to that list; it is not a signature and does not prove who authored the material. The verifier replays each Lean link in paranoid comparator mode, checks each corresponding formula with cvc5, independently evaluates any gap model, and replays every attached MM1 proof through the pinned MM0 kernel. MM0 source files are regenerated from the exact claim/link and must match byte-for-byte. The temporary MMB digest, ordered link binding, proof source digests, checker versions and binary digests appear in the JSON report. `verify` prints the report with `--json`. The Site feed builder runs this command for every linked archive and checks that its report is bound to the exact archive SHA-256 and covers every declared claim, source mapping, chain link and MM0 attachment pair.
+`integrity.json` hashes every other file in the attachment. SHA-256 detects changes relative to that list; it is not a signature and does not prove who authored the material. The verifier replays each Lean link in paranoid comparator mode, checks each corresponding formula with cvc5, independently evaluates any gap model, and replays every attached MM1 proof through the pinned MM0 kernel. MM0 source files are regenerated from the exact claim/link and must match byte-for-byte. The temporary MMB digest, ordered link binding, proof source digests, checker versions and binary digests appear in the JSON report. `verify` prints the report with `--json`. The Site feed builder runs this command for every linked archive and checks that its report is bound to the exact archive SHA-256 and covers every declared claim, source mapping, formula atom, chain link and MM0 attachment pair.
 
 Use the package command to create a checked attachment:
 

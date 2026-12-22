@@ -91,6 +91,10 @@ fn print_report(report: &VerificationReport, json: bool) -> Result<(), Box<dyn s
     println!("SHA-256: {}", report.audit_sha256);
     println!("Claims: {}", report.claims_checked);
     println!(
+        "Formula atom meanings checked: {}",
+        report.atom_formalizations_checked
+    );
+    println!(
         "Source mappings checked: {}",
         report.source_mappings_checked
     );

@@ -1,0 +1,135 @@
+from __future__ import annotations
+
+import importlib.util
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+
+MODULE_PATH = Path(__file__).resolve().parent / "run_source_analysis.py"
+SPEC = importlib.util.spec_from_file_location("run_source_analysis", MODULE_PATH)
+source_analysis = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(source_analysis)
+
+
+class SourceAnalysisTests(unittest.TestCase):
+    def test_runner_binds_atom_meaning_occurrences_and_adapter_result(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            claims = root / "claims"
+            claims.mkdir()
+            quote = "The library opens on Monday."
+            formula = {"op": "atom", "id": 0, "modality": "factual"}
+            claim = {
+                "schema_version": 6,
+                "id": "library-claim",
+                "finding_id": "library-finding",
+                "proposition": {"en": "The library opens Monday.", "he": "הספרייה פתוחה ביום שני."},
+                "conclusion": formula,
+                "proposition_formalization": {
+                    "assessment": "ambiguous",
+                    "rationale": {"en": "Pending", "he": "טרם נבדק"},
+                    "uncertainty": [{"en": "Pending", "he": "טרם נבדק"}],
+                },
+                "atom_formalizations": [{
+                    "id": 0,
+                    "modality": "factual",
+                    "meaning": {"en": "The library opens Monday.", "he": "הספרייה פתוחה ביום שני."},
+                    "assessment": "ambiguous",
+                    "rationale": {"en": "Pending", "he": "טרם נבדק"},
+                    "uncertainty": [{"en": "Pending", "he": "טרם נבדק"}],
+                }],
+                "premises": [{
+                    "id": "source-premise",
+                    "statement": {"en": "The source states Monday opening.", "he": "המקור מציין פתיחה ביום שני."},
+                    "formula": formula,
+                    "source_ids": ["source-a"],
+                    "source_mappings": [{
+                        "source_id": "source-a",
+                        "locator": "paragraph 1",
+                        "language": "english",
+                        "quoted_text": quote,
+                        "quoted_text_sha256": source_analysis.digest_bytes(quote.encode("utf-8")),
+                        "assessment": "ambiguous",
+                        "rationale": {"en": "Pending", "he": "טרם נבדק"},
+                        "uncertainty": [{"en": "Pending", "he": "טרם נבדק"}],
+                    }],
+                    "role": "explicit_source_statement",
+                    "layer": "auditor_assumption",
+                }],
+                "argument_chain": [],
+                "lean_check": {"solution_source": "claims/library-finding.lean"},
+            }
+            audit = {
+                "schema_version": 4,
+                "id": "library-audit",
+                "published_at": "2026-12-22T11:00:00Z",
+                "material_claim_inventory_complete": True,
+                "findings": [{"id": "library-finding"}],
+                "sources": [{"id": "source-a", "title": "Fixture source", "url": "https://example.invalid/source"}],
+            }
+            (root / "audit.json").write_text(json.dumps(audit), encoding="utf-8")
+            claim_path = claims / "library-finding.json"
+            claim_path.write_text(json.dumps(claim), encoding="utf-8")
+            expected_request = {
+                "schema_version": 3,
+                "mappings": source_analysis.build_request(audit, [claim]),
+                "formalizations": source_analysis.build_formalization_request([claim]),
+                "atom_formalizations": source_analysis.build_atom_formalization_request([claim]),
+            }
+
+            adapter = root / "adapter.py"
+            adapter.write_text(
+                "#!/usr/bin/env python3\n"
+                "import json, sys\n"
+                "request = json.load(sys.stdin)\n"
+                "reason = {'en': 'The mapped statement matches the formula atom.', 'he': 'האמירה שמופה מתאימה לאטום בנוסחה.'}\n"
+                "ok = {'assessment': 'supported', 'rationale': reason, 'uncertainty': []}\n"
+                "result = {'engine_id': 'fixture', 'engine_version': '1', 'model_id': 'no-model', 'model_sha256': '" + "a" * 64 + "', 'prompt_sha256': '" + "b" * 64 + "', 'deterministic_decode': True, 'temperature_milli': 0, 'seed': 0, 'completed_at': '2026-12-22T10:00:00Z',\n"
+                "'mappings': [{k: row[k] for k in ('claim_id','premise_id','source_id','locator')} | ok for row in request['mappings']],\n"
+                "'formalizations': [{'claim_id': row['claim_id']} | ok for row in request['formalizations']],\n"
+                "'atom_formalizations': [{'claim_id': row['claim_id'], 'atom_id': row['atom_id'], 'modality': row['modality']} | ok for row in request['atom_formalizations']]}\n"
+                "print(json.dumps(result, ensure_ascii=False))\n",
+                encoding="utf-8",
+            )
+            adapter.chmod(0o755)
+
+            source_analysis.run(root, adapter, adapter, [], 30)
+
+            written_audit = source_analysis.read_json(root / "audit.json")
+            written_claim = source_analysis.read_json(claim_path)
+            self.assertEqual(written_claim["schema_version"], 6)
+            self.assertEqual(written_claim["atom_formalizations"][0]["assessment"], "supported")
+            self.assertEqual(written_claim["atom_formalizations"][0]["uncertainty"], [])
+            self.assertEqual(
+                written_audit["source_analysis"]["input_sha256"],
+                source_analysis.canonical_digest(expected_request),
+            )
+            expected_output = {
+                "schema_version": 3,
+                "mappings": source_analysis.analysis_output_rows([written_claim]),
+                "formalizations": source_analysis.formalization_output_rows([written_claim]),
+                "atom_formalizations": source_analysis.atom_formalization_output_rows([written_claim]),
+            }
+            self.assertEqual(
+                written_audit["source_analysis"]["output_sha256"],
+                source_analysis.canonical_digest(expected_output),
+            )
+            request_rows = source_analysis.build_atom_formalization_request([written_claim])
+            self.assertEqual(request_rows[0]["premise_ids"], ["source-premise"])
+            self.assertTrue(request_rows[0]["occurs_in_conclusion"])
+
+    def test_atom_request_rejects_missing_formula_definition(self):
+        claim = {
+            "id": "claim-a",
+            "conclusion": {"op": "atom", "id": 4, "modality": "factual"},
+            "premises": [],
+            "atom_formalizations": [],
+        }
+        with self.assertRaisesRegex(ValueError, "do not cover exactly"):
+            source_analysis.build_atom_formalization_request([claim])
+
+
+if __name__ == "__main__":
+    unittest.main()

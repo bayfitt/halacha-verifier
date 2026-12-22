@@ -82,6 +82,7 @@ jobs:
         run: |
           python3 -m json.tool schema/audit.schema.json > /dev/null
           python3 -m json.tool schema/claim.schema.json > /dev/null
+          python3 -m unittest discover -s scripts -p 'test_*.py' -v
           python3 -m unittest discover -s sites/human-slop-audit/tests -v
           node --check sites/human-slop-audit/dist/app.js
           HALACHA_VERIFIER=target/debug/halacha-verifier python3 sites/human-slop-audit/build_feeds.py --base-url https://human-slop-audit.benfitty12.chatgpt.site --check

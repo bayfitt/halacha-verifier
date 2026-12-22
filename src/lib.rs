@@ -15,7 +15,7 @@ use zip::{DateTime, ZipArchive, ZipWriter, write::SimpleFileOptions};
 mod mm0;
 
 pub const AUDIT_SCHEMA_VERSION: u16 = 4;
-pub const CLAIM_SCHEMA_VERSION: u16 = 5;
+pub const CLAIM_SCHEMA_VERSION: u16 = 6;
 const MAX_ARCHIVE_BYTES: u64 = 512 * 1024 * 1024;
 const MAX_ARCHIVE_ENTRIES: usize = 4096;
 const MAX_ENTRY_BYTES: u64 = 64 * 1024 * 1024;
@@ -148,7 +148,7 @@ pub struct SourceAnalysisRun {
     pub model_sha256: String,
     /// The prompt/rule bundle is pinned independently of the adapter.
     pub prompt_sha256: String,
-    /// Digests are recomputed from the premise/source inputs and mapping results.
+    /// Digests bind source passages, proposition and atom formalizations, and their assessments.
     pub input_sha256: String,
     pub output_sha256: String,
     /// These settings are a recorded claim by the runner, not a proof of runtime determinism.
@@ -484,6 +484,21 @@ pub struct PropositionFormalization {
 
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]
+pub struct AtomFormalization {
+    /// Atom identity is the pair (id, modality), matching the formal logic's variable key.
+    pub id: u64,
+    pub modality: Modality,
+    /// Bilingual meaning attached to this atom for readers and source-analysis adapters.
+    pub meaning: LocalizedText,
+    /// Automated assessment of this meaning against every formula occurrence and its mapped sources.
+    pub assessment: SourceMappingAssessment,
+    pub rationale: LocalizedText,
+    /// Nonempty uncertainty blocks publication.
+    pub uncertainty: Vec<LocalizedText>,
+}
+
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
 pub struct ClaimRecord {
     pub schema_version: u16,
     pub id: String,
@@ -491,6 +506,8 @@ pub struct ClaimRecord {
     pub proposition: LocalizedText,
     pub conclusion: Formula,
     pub proposition_formalization: PropositionFormalization,
+    /// Complete bilingual glossary and source-analysis assessment for each formal atom.
+    pub atom_formalizations: Vec<AtomFormalization>,
     pub premises: Vec<Premise>,
     pub argument_chain: Vec<ArgumentLink>,
     pub lean_check: LeanCheck,
@@ -511,6 +528,7 @@ pub struct VerificationReport {
     pub material_claim_inventory_complete: bool,
     pub claims_checked: usize,
     pub proposition_formalizations_checked: usize,
+    pub atom_formalizations_checked: usize,
     pub source_mappings_checked: usize,
     pub files_checked: usize,
     pub lean_checks: usize,
@@ -1042,6 +1060,7 @@ pub fn parse_claim(path: &Path) -> Result<ClaimRecord, VerifyError> {
         )));
     }
     let mut premise_ids = BTreeSet::new();
+    let mut used_atoms = BTreeSet::new();
     for premise in &claim.premises {
         if !valid_id(&premise.id) || !premise_ids.insert(&premise.id) {
             return Err(VerifyError::Invalid(format!(
@@ -1079,11 +1098,34 @@ pub fn parse_claim(path: &Path) -> Result<ClaimRecord, VerifyError> {
             )));
         }
         require_bilingual("premise", &premise.statement)?;
-        let mut atoms = BTreeSet::new();
-        premise.formula.collect_atoms(&mut atoms, 0)?;
+        premise.formula.collect_atoms(&mut used_atoms, 0)?;
     }
-    let mut atoms = BTreeSet::new();
-    claim.conclusion.collect_atoms(&mut atoms, 0)?;
+    claim.conclusion.collect_atoms(&mut used_atoms, 0)?;
+    let mut declared_atoms = BTreeSet::new();
+    for atom in &claim.atom_formalizations {
+        if atom.id > 1_000_000_000 || !declared_atoms.insert((atom.id, atom.modality)) {
+            return Err(VerifyError::Invalid(format!(
+                "claim {} contains an out-of-range or duplicate atom definition",
+                claim.id
+            )));
+        }
+        require_bilingual("formal atom meaning", &atom.meaning)?;
+        if atom.assessment != SourceMappingAssessment::Supported || !atom.uncertainty.is_empty() {
+            return Err(VerifyError::Invalid(format!(
+                "claim {} atom {}/{} mapping must be supported and have no unresolved uncertainty",
+                claim.id,
+                atom.id,
+                atom.modality.label()
+            )));
+        }
+        require_bilingual("formal atom mapping rationale", &atom.rationale)?;
+    }
+    if declared_atoms != used_atoms {
+        return Err(VerifyError::Invalid(format!(
+            "claim {} atom definitions must cover exactly every atom used by its premise and conclusion formulas",
+            claim.id
+        )));
+    }
     for link in &claim.argument_chain {
         if !valid_id(&link.id)
             || link.from.is_empty()
@@ -1546,6 +1588,8 @@ fn source_analysis_digests(
     let mut output_rows = Vec::new();
     let mut formalization_inputs = Vec::new();
     let mut formalization_outputs = Vec::new();
+    let mut atom_formalization_inputs = Vec::new();
+    let mut atom_formalization_outputs = Vec::new();
     for claim in ordered_claims {
         formalization_inputs.push(serde_json::json!({
             "claim_id": claim.id,
@@ -1558,6 +1602,38 @@ fn source_analysis_digests(
             "rationale": claim.proposition_formalization.rationale,
             "uncertainty": claim.proposition_formalization.uncertainty,
         }));
+        let mut claim_atoms = claim.atom_formalizations.iter().collect::<Vec<_>>();
+        claim_atoms.sort_by_key(|atom| (atom.id, atom.modality));
+        let mut conclusion_atoms = BTreeSet::new();
+        claim.conclusion.collect_atoms(&mut conclusion_atoms, 0)?;
+        for atom in claim_atoms {
+            let mut premise_ids = Vec::new();
+            let mut premises = claim.premises.iter().collect::<Vec<_>>();
+            premises.sort_by(|left, right| left.id.cmp(&right.id));
+            for premise in premises {
+                let mut premise_atoms = BTreeSet::new();
+                premise.formula.collect_atoms(&mut premise_atoms, 0)?;
+                if premise_atoms.contains(&(atom.id, atom.modality)) {
+                    premise_ids.push(premise.id.as_str());
+                }
+            }
+            atom_formalization_inputs.push(serde_json::json!({
+                "claim_id": claim.id,
+                "atom_id": atom.id,
+                "modality": atom.modality,
+                "meaning": atom.meaning,
+                "occurs_in_conclusion": conclusion_atoms.contains(&(atom.id, atom.modality)),
+                "premise_ids": premise_ids,
+            }));
+            atom_formalization_outputs.push(serde_json::json!({
+                "claim_id": claim.id,
+                "atom_id": atom.id,
+                "modality": atom.modality,
+                "assessment": atom.assessment,
+                "rationale": atom.rationale,
+                "uncertainty": atom.uncertainty,
+            }));
+        }
         let mut premises = claim.premises.iter().collect::<Vec<_>>();
         premises.sort_by(|left, right| left.id.cmp(&right.id));
         for premise in premises {
@@ -1599,14 +1675,16 @@ fn source_analysis_digests(
         }
     }
     let input = serde_json::json!({
-        "schema_version": 2,
+        "schema_version": 3,
         "mappings": input_rows,
         "formalizations": formalization_inputs,
+        "atom_formalizations": atom_formalization_inputs,
     });
     let output = serde_json::json!({
-        "schema_version": 2,
+        "schema_version": 3,
         "mappings": output_rows,
         "formalizations": formalization_outputs,
+        "atom_formalizations": atom_formalization_outputs,
     });
     let input_bytes = serde_json::to_vec(&input)?;
     let output_bytes = serde_json::to_vec(&output)?;
@@ -2683,6 +2761,10 @@ fn verify_package(
         material_claim_inventory_complete: audit.material_claim_inventory_complete,
         claims_checked: claims.len(),
         proposition_formalizations_checked: claims.len(),
+        atom_formalizations_checked: claims
+            .iter()
+            .map(|claim| claim.atom_formalizations.len())
+            .sum(),
         source_mappings_checked: claims
             .iter()
             .flat_map(|claim| &claim.premises)
@@ -2892,12 +2974,40 @@ mod tests {
         .unwrap();
         let original = source_analysis_digests(&audit, std::slice::from_ref(&claim)).unwrap();
 
+        let mut changed_atom = claim.clone();
+        changed_atom.atom_formalizations[0].meaning.en = "The library closes Monday.".into();
+        let changed_atom = source_analysis_digests(&audit, &[changed_atom]).unwrap();
+        assert_ne!(original.0, changed_atom.0);
+        assert_eq!(original.1, changed_atom.1);
+
         let mut changed = claim;
         changed.proposition.en = "The library must close Sunday.".into();
         let changed = source_analysis_digests(&audit, &[changed]).unwrap();
 
         assert_ne!(original.0, changed.0);
         assert_eq!(original.1, changed.1);
+    }
+
+    #[test]
+    fn atom_formalizations_must_cover_exactly_the_formula_atoms() {
+        let example = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/library-gap");
+        let claim_path = example.join("claims/monday-does-not-entail-tuesday.json");
+        let mut claim: ClaimRecord =
+            serde_json::from_slice(&fs::read(&claim_path).unwrap()).unwrap();
+        let directory = tempfile::tempdir().expect("temporary claim directory");
+        let temporary_claim = directory.path().join("claim.json");
+
+        claim.atom_formalizations.pop();
+        fs::write(&temporary_claim, serde_json::to_vec(&claim).unwrap()).unwrap();
+        assert!(parse_claim(&temporary_claim).is_err());
+
+        let mut claim: ClaimRecord =
+            serde_json::from_slice(&fs::read(&claim_path).unwrap()).unwrap();
+        claim
+            .atom_formalizations
+            .push(claim.atom_formalizations[0].clone());
+        fs::write(&temporary_claim, serde_json::to_vec(&claim).unwrap()).unwrap();
+        assert!(parse_claim(&temporary_claim).is_err());
     }
 
     #[test]

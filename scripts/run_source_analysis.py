@@ -21,6 +21,8 @@ from typing import Any
 
 ASSESSMENTS = {"supported", "unsupported", "ambiguous", "conflicting"}
 LANGUAGES = {"hebrew", "aramaic", "english", "other"}
+MODALITIES = {"factual", "obligation", "prohibition", "permission", "exempted", "exception", "uncertain", "other"}
+MODALITY_ORDER = {name: index for index, name in enumerate(("factual", "obligation", "prohibition", "permission", "exempted", "exception", "uncertain", "other"))}
 MAX_ADAPTER_OUTPUT = 20 * 1024 * 1024
 
 
@@ -123,14 +125,83 @@ def build_formalization_request(claims: list[dict[str, Any]]) -> list[dict[str, 
     return rows
 
 
+def collect_formula_atoms(formula: Any, label: str, depth: int = 0) -> set[tuple[int, str]]:
+    if depth > 128 or not isinstance(formula, dict) or not isinstance(formula.get("op"), str):
+        raise ValueError(f"{label} is not a bounded formula object")
+    op = formula["op"]
+    if op == "atom":
+        atom_id = formula.get("id")
+        modality = formula.get("modality")
+        if type(atom_id) is not int or atom_id < 0 or atom_id > 1_000_000_000 or modality not in MODALITIES or set(formula) != {"op", "id", "modality"}:
+            raise ValueError(f"{label} has an invalid atom")
+        return {(atom_id, modality)}
+    if op in {"truth", "falsity"}:
+        if set(formula) != {"op"}:
+            raise ValueError(f"{label} has unexpected formula fields")
+        return set()
+    if op == "not":
+        if set(formula) != {"op", "value"}:
+            raise ValueError(f"{label} has invalid negation fields")
+        return collect_formula_atoms(formula["value"], label, depth + 1)
+    if op in {"and", "or", "implies"}:
+        if set(formula) != {"op", "left", "right"}:
+            raise ValueError(f"{label} has invalid binary formula fields")
+        return collect_formula_atoms(formula["left"], label, depth + 1) | collect_formula_atoms(formula["right"], label, depth + 1)
+    raise ValueError(f"{label} uses an unsupported formula operator")
+
+
+def build_atom_formalization_request(claims: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    for claim in sorted(claims, key=lambda row: row["id"]):
+        used_atoms = collect_formula_atoms(claim.get("conclusion"), f"claim {claim['id']} conclusion")
+        premise_occurrences: dict[tuple[int, str], list[str]] = {}
+        for premise in sorted(claim.get("premises", []), key=lambda row: row["id"]):
+            for key in collect_formula_atoms(premise.get("formula"), f"claim {claim['id']} premise {premise.get('id')}"):
+                used_atoms.add(key)
+                premise_occurrences.setdefault(key, []).append(premise["id"])
+        definitions = claim.get("atom_formalizations")
+        if not isinstance(definitions, list):
+            raise ValueError(f"claim {claim['id']} needs an atom_formalizations array")
+        observed: set[tuple[int, str]] = set()
+        for atom in sorted(
+            definitions,
+            key=lambda row: (
+                row.get("id", -1) if isinstance(row, dict) else -1,
+                MODALITY_ORDER.get(row.get("modality"), 999) if isinstance(row, dict) else 999,
+            ),
+        ):
+            if not isinstance(atom, dict):
+                raise ValueError(f"claim {claim['id']} contains an invalid atom definition")
+            atom_id = atom.get("id")
+            modality = atom.get("modality")
+            meaning = atom.get("meaning")
+            key = (atom_id, modality) if type(atom_id) is int and isinstance(modality, str) else None
+            if key is None or key not in used_atoms or key in observed or not isinstance(meaning, dict) or any(not isinstance(meaning.get(lang), str) or not meaning[lang].strip() for lang in ("en", "he")):
+                raise ValueError(f"claim {claim['id']} has an invalid, duplicate or unused atom definition")
+            observed.add(key)
+            rows.append({
+                "claim_id": claim["id"],
+                "atom_id": atom_id,
+                "modality": modality,
+                "meaning": meaning,
+                "occurs_in_conclusion": key in collect_formula_atoms(claim["conclusion"], f"claim {claim['id']} conclusion"),
+                "premise_ids": premise_occurrences.get(key, []),
+            })
+        if observed != used_atoms:
+            raise ValueError(f"claim {claim['id']} atom definitions do not cover exactly the atoms used by its formulas")
+    return rows
+
+
 def validate_adapter_result(
     result: Any,
     request_rows: list[dict[str, Any]],
     formalization_rows: list[dict[str, Any]],
+    atom_formalization_rows: list[dict[str, Any]],
 ) -> tuple[
     dict[str, Any],
     dict[tuple[str, str, str, str], dict[str, Any]],
     dict[str, dict[str, Any]],
+    dict[tuple[str, int, str], dict[str, Any]],
 ]:
     if not isinstance(result, dict):
         raise ValueError("source analyzer output must be a JSON object")
@@ -207,6 +278,35 @@ def validate_adapter_result(
         }
     if observed_formalizations.keys() != expected_formalizations:
         raise ValueError("source analyzer did not return exactly one proposition mapping for every claim")
+    raw_atoms = result.get("atom_formalizations")
+    if not isinstance(raw_atoms, list):
+        raise ValueError("source analyzer output needs an atom_formalizations array")
+    expected_atoms = {
+        (row["claim_id"], row["atom_id"], row["modality"])
+        for row in atom_formalization_rows
+    }
+    observed_atoms: dict[tuple[str, int, str], dict[str, Any]] = {}
+    for atom in raw_atoms:
+        if not isinstance(atom, dict):
+            raise ValueError("source analyzer returned a non-object atom formalization")
+        atom_id = atom.get("atom_id")
+        identity = (atom.get("claim_id"), atom_id, atom.get("modality"))
+        if type(atom_id) is not int or identity not in expected_atoms or identity in observed_atoms:
+            raise ValueError("source analyzer returned an unknown or duplicate atom formalization")
+        assessment = atom.get("assessment")
+        if assessment not in ASSESSMENTS:
+            raise ValueError("source analyzer returned an unknown atom-mapping assessment")
+        rationale = localized(atom.get("rationale"), "atom-mapping rationale")
+        uncertainty = atom.get("uncertainty")
+        if not isinstance(uncertainty, list):
+            raise ValueError("source analyzer atom-mapping uncertainty must be an array")
+        observed_atoms[identity] = {
+            "assessment": assessment,
+            "rationale": rationale,
+            "uncertainty": [localized(item, "atom-mapping uncertainty") for item in uncertainty],
+        }
+    if observed_atoms.keys() != expected_atoms:
+        raise ValueError("source analyzer did not return exactly one result for every formal atom")
     metadata = {
         "engine_id": result["engine_id"],
         "engine_version": result["engine_version"],
@@ -218,7 +318,7 @@ def validate_adapter_result(
         "seed": seed,
         "completed_at": completed_at,
     }
-    return metadata, observed, observed_formalizations
+    return metadata, observed, observed_formalizations, observed_atoms
 
 
 def analysis_output_rows(claims: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -250,6 +350,21 @@ def formalization_output_rows(claims: list[dict[str, Any]]) -> list[dict[str, An
     ]
 
 
+def atom_formalization_output_rows(claims: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    rows = []
+    for claim in sorted(claims, key=lambda row: row["id"]):
+        for atom in sorted(claim["atom_formalizations"], key=lambda row: (row["id"], MODALITY_ORDER[row["modality"]])):
+            rows.append({
+                "claim_id": claim["id"],
+                "atom_id": atom["id"],
+                "modality": atom["modality"],
+                "assessment": atom["assessment"],
+                "rationale": atom["rationale"],
+                "uncertainty": atom["uncertainty"],
+            })
+    return rows
+
+
 def atomic_write(path: Path, value: dict[str, Any]) -> None:
     encoded = (json.dumps(value, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
     with tempfile.NamedTemporaryFile(prefix=f".{path.name}.", dir=path.parent, delete=False) as handle:
@@ -271,9 +386,15 @@ def run(directory: Path, adapter: Path, adapter_digest_file: Path, adapter_args:
         claims.append(read_json(claim_path))
     rows = build_request(audit, claims)
     formalization_rows = build_formalization_request(claims)
+    atom_formalization_rows = build_atom_formalization_request(claims)
     if not rows:
         raise ValueError("audit has no premise/source pairs to analyze")
-    request = {"schema_version": 2, "mappings": rows, "formalizations": formalization_rows}
+    request = {
+        "schema_version": 3,
+        "mappings": rows,
+        "formalizations": formalization_rows,
+        "atom_formalizations": atom_formalization_rows,
+    }
     request_bytes = (json.dumps(request, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n").encode("utf-8")
     completed = subprocess.run(
         [str(adapter), *adapter_args],
@@ -291,7 +412,9 @@ def run(directory: Path, adapter: Path, adapter_digest_file: Path, adapter_args:
         result = json.loads(completed.stdout)
     except (json.JSONDecodeError, UnicodeDecodeError) as error:
         raise ValueError("source analyzer did not return valid JSON") from error
-    metadata, outputs, formalizations = validate_adapter_result(result, rows, formalization_rows)
+    metadata, outputs, formalizations, atom_formalizations = validate_adapter_result(
+        result, rows, formalization_rows, atom_formalization_rows
+    )
 
     by_identity: dict[tuple[str, str], dict[str, Any]] = {}
     for claim in claims:
@@ -304,19 +427,23 @@ def run(directory: Path, adapter: Path, adapter_digest_file: Path, adapter_args:
         mapping.update(outputs[identity])
     for claim in claims:
         claim["proposition_formalization"] = formalizations[claim["id"]]
+        for atom in claim["atom_formalizations"]:
+            identity = (claim["id"], atom["id"], atom["modality"])
+            atom.update(atom_formalizations[identity])
     metadata.update({
         "adapter_sha256": digest_bytes(adapter_digest_file.read_bytes()),
         "input_sha256": canonical_digest(request),
         "output_sha256": canonical_digest({
-            "schema_version": 2,
+            "schema_version": 3,
             "mappings": analysis_output_rows(claims),
             "formalizations": formalization_output_rows(claims),
+            "atom_formalizations": atom_formalization_output_rows(claims),
         }),
     })
     audit["schema_version"] = 4
     audit["source_analysis"] = metadata
     for finding, claim in zip(audit["findings"], claims, strict=True):
-        claim["schema_version"] = 5
+        claim["schema_version"] = 6
         atomic_write(directory / "claims" / f"{finding['id']}.json", claim)
     atomic_write(audit_path, audit)
 
