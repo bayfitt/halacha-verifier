@@ -1,0 +1,27 @@
+# Chabad.org intake and source check — 2026-12-22
+
+**State:** research and intake note only. This is not a halachic ruling, a completed audit, or a publication verdict. No Chabad item has passed the public formal-verification gate.
+
+## Intake result
+
+Chabad.org remains a manually checked source. Its [RSS and podcast terms](https://www.chabad.org/library/article_cdo/aid/298447/jewish/RSS-and-Podcast-Directory.htm) limit feeds to personal, non-commercial use and ask application builders to contact the publisher. This project has not contacted Chabad.org, so the weekly scanner does not ingest its feeds.
+
+The current review queue already contains the substantial, newly published Chabad material identified in this pass:
+
+- [Can I Let My AI Agent Run on Shabbat?](https://www.chabad.org/library/article_cdo/aid/7288064/jewish/Can-I-Let-My-AI-Agent-Run-on-Shabbat.htm), by Yehuda Shurpin. The complete titled page and its footnotes are the candidate boundary. Neither the page nor the current [Ask “Rabbi Y” archive](https://www.chabad.org/library/article_cdo/aid/2925471/sortcolumn/publishdate/page/1/jewish/) displays a publication date; the queue correctly leaves the date unset.
+- The new [English Letters volume](https://www.chabad.org/news/article_cdo/aid/7763512/jewish/New-Book-Of-The-Rebbes-English-Letters-Archives-Sells-Out-On-Publication-Day.htm), which Chabad.org reports contains 214 letters from 1950–1951, and [Motti Wilhelm’s complete review](https://www.chabad.org/news/article_cdo/aid/7744757/jewish/BOOK-REVIEW-In-a-New-Volume-the-Rebbes-Letters-Come-Through-in-Their-Original-English.htm). The release report does not provide the complete book. The review identifies a Shabbat-related letter but quotes only part of it. The letter remains a separate candidate beside the whole book, with its complete text and exact boundary unresolved.
+- The updated online [Touger Mishneh Torah edition](https://www.chabad.org/blogs/blog_cdo/aid/7507375/jewish/The-Most-Accurate-Online-English-Rambam-Yet-Is-Here.htm), represented by its whole-work record and identified chapter or section units. The announcement concerns digitized notes for an existing work, not a new standalone essay; its September 10/13 date discrepancy remains explicit in the queue.
+
+The [December 21 newsletter-launch report](https://www.chabad.org/news/article_cdo/aid/7768352/jewish/For-Those-Sick-of-the-Internet-a-Newsletter-by-Chabadorg.htm) and [7 Ways Chanukah 2026 Is Unique](https://www.chabad.org/holidays/chanukah/article_cdo/aid/7121025/jewish/7-Ways-Chanukah-2026-Is-Unique.htm) were checked as newly surfaced pages. The first announces a newsletter; the second is a short seasonal roundup. Neither presents the substantial, sustained source-based halachic argument required by the intake rule, so neither was added as an audit unit. Their existence is not treated as evidence that Chabad.org has no other new work.
+
+## First source-chain notes
+
+The Shabbat article first points from rules about specified processes begun before Shabbat to an AI agent. Shulchan Arukh, Orach Chayim 252:1 describes particular processes that may be started before Shabbat and continue automatically. It does not, by itself, classify an autonomous AI agent as one of those cases. The missing step is an explicit analogy or rule that connects this kind of agent to the permitted class. Without that premise, permission for the specified processes does not prove permission for the agent. This is a **missing link**, not a contradiction. If an analogy premise is entered, the formal result would be conditional on that premise; the checker would not thereby establish that the analogy is sound.
+
+There is a separate source-attribution question later in the article. Its discussion says Rav Yosef disagrees with Rabba and permits the water mill. In Shabbat 18a:5–6, the baraita prohibits placing wheat in the mill if it will grind on Shabbat; Rabba gives noise as the reason, and Rav Yosef proposes the resting of utensils as a different reason for the prohibition. The explicit permission appears in Shulchan Arukh, Orach Chayim 252:5; the Rema records a stricter custom and a financial-loss leniency. The checked passages therefore do not support attributing the permission itself to Rav Yosef in that Talmud passage. This needs to remain a distinct source-mapping review item, rather than being folded into the earlier analogy gap or labelled a general contradiction.
+
+Primary text links: [Shabbat 18a](https://www.sefaria.org/Shabbat.18a?lang=bi), [Shulchan Arukh Orach Chayim 252:1](https://www.sefaria.org/Shulchan_Arukh%2C_Orach_Chayim.252.1), and [252:5](https://www.sefaria.org/Shulchan_Arukh%2C_Orach_Chayim.252.5?lang=bi). These links support only the passages named here. They do not complete the article’s source inventory: its later responsa and contemporary authorities still need exact edition and passage checks.
+
+## Gate status and next work
+
+The candidate remains `queued`, not `audited`. The repository has no approved semantic analyzer, no article-wide claim inventory, and no replayable audit package for this work. The notes above are a human source check, not the complete formal result required for publication. The next source task is to check every cited passage in its identified edition and obtain the complete English Letter before claiming to audit that unit. A public audit also requires the held-out analyzer evaluation and named reviews specified in `docs/semantic-analyzer-evaluation.md`.

@@ -68,7 +68,7 @@ The Lean/cvc5 replay runs locally on Linux x86_64. Modal is the default place fo
 halacha-verifier discover --config config/sources.toml --output candidates.json
 ```
 
-Discovery reads metadata from a curated set of publisher and institution feeds. It is not a complete census of new halachic writing. Candidates require confirmation against the original publication and are never automatically treated as findings or endorsements. See [source discovery](docs/source-discovery.md).
+Discovery reads metadata from a curated set of publisher and institution feeds. It is not a complete census of new halachic writing. Candidates require confirmation against the original publication and are never automatically treated as findings or endorsements. Chabad.org remains manual pending publisher permission for application feed use; see the [latest Chabad intake and source check](docs/chabad-intake-and-source-check-2026-12-22.md) and [source discovery](docs/source-discovery.md).
 
 GitHub Actions scans the configured sources weekly and attaches the metadata report to that run. Incomplete endpoints stay marked as incomplete; this scan does not create audit findings or update the public Site. A weekly digest is the editorial target. The feed builder invokes the package verifier for each linked archive and refuses to build a feed if any package, formal link, checker version or sandbox check fails.
 
