@@ -14,6 +14,29 @@ SPEC.loader.exec_module(source_analysis)
 
 
 class SourceAnalysisTests(unittest.TestCase):
+    def test_adapter_digest_must_match_and_snapshot_bytes_are_executed(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            adapter = root / "adapter.py"
+            descriptor = root / "descriptor.json"
+            adapter.write_bytes(b"#!/usr/bin/env python3\nprint('adapter')\n")
+            descriptor.write_bytes(b'{"image":"sha256:fixture"}\n')
+
+            with self.assertRaisesRegex(ValueError, "byte-identical"):
+                source_analysis.snapshot_adapter(adapter, descriptor)
+
+            snapshot, adapter_sha256 = source_analysis.snapshot_adapter(adapter, adapter)
+            completed = source_analysis.execute_adapter_snapshot(
+                snapshot,
+                0o755,
+                [],
+                b"",
+                10,
+            )
+            self.assertEqual(completed.returncode, 0)
+            self.assertIn(b"adapter", completed.stdout)
+            self.assertEqual(adapter_sha256, source_analysis.digest_bytes(snapshot))
+
     def test_runner_binds_atom_meaning_occurrences_and_adapter_result(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

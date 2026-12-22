@@ -6,8 +6,7 @@ Run it after adding one passage input to every premise/source pair:
 
 ```sh
 python3 scripts/run_source_analysis.py path/to/audit \
-  --adapter /path/to/source-analyzer \
-  --adapter-digest-file /path/to/source-analyzer.py
+  --adapter /path/to/source-analyzer
 ```
 
 The adapter may be a local program or a CLI that invokes a Modal function. It must not read credentials from the audit directory or write logs there. If it sends quoted material to a remote service, configure that transfer deliberately; the runner itself does not contact a network service.
@@ -44,11 +43,11 @@ Each atom result repeats `claim_id`, `atom_id` and `modality`, then adds `assess
 
 Allowed assessments are `supported`, `unsupported`, `ambiguous` and `conflicting`. The adapter can report any result. The final package command accepts only `supported` mappings with an empty uncertainty list. A reason must explain what in the passage supports the premise and preserve whether the premise is an explicit statement, report, interpretation, classification or later inference.
 
-The runner records a SHA-256 of the adapter file or image descriptor supplied by `--adapter-digest-file`. It computes the input and output digests itself, writes claim schema version 6 and audit schema version 4 records, and does not publish an archive. The digests include each proposition and conclusion formula, every atom's bilingual meaning and occurrences, and all automated mapping assessments and reasons. It requires the editor's `material_claim_inventory_complete: true` attestation and does not create that attestation. Run `halacha-verifier package` afterward; it fails closed if a source, proposition or atom mapping is unresolved or a digest no longer matches.
+The runner snapshots the exact file passed as `--adapter` into a Linux memfd, executes that immutable snapshot, and records the SHA-256 of the same bytes. The adapter runs with the caller's current working directory; its `argv[0]` points to the transient snapshot, so pass resource paths explicitly instead of resolving them relative to `__file__`. The legacy `--adapter-digest-file` option is optional and accepted only when its bytes are identical to the invoked adapter; a separate image descriptor is rejected. This binds the record to the local executable/script content but does not authenticate it. When the adapter invokes Modal, the remote image identity is not captured by this field; the current schema does not attest that image. The runner computes the input and output digests itself, writes claim schema version 6 and audit schema version 4 records, and does not publish an archive. The digests include each proposition and conclusion formula, every atom's bilingual meaning and occurrences, and all automated mapping assessments and reasons. It requires the editor's `material_claim_inventory_complete: true` attestation and does not create that attestation. Run `halacha-verifier package` afterward; it fails closed if a source, proposition or atom mapping is unresolved or a digest no longer matches.
 
 ## Trust boundary
 
-The runner makes the source-analysis step automatic and auditable. It checks coverage, identifiers, quoted-text fingerprints, proposition/formula inputs, exact atom coverage, bilingual reasons, pinned adapter/model/prompt metadata, deterministic decoding settings, and input/output digests. A model can still make a fluent but false reading or formalization. The digests do not authenticate the adapter, the source edition or semantic correctness. The Lean/cvc5 proof checks apply only after this analysis has supplied the propositions and formulas.
+The runner makes the source-analysis step automatic and auditable. It checks coverage, identifiers, quoted-text fingerprints, proposition/formula inputs, exact atom coverage, bilingual reasons, adapter byte-snapshot identity, model/prompt metadata, deterministic decoding settings, and input/output digests. Model and prompt identities remain self-attested fields. A model can still make a fluent but false reading or formalization. The digests do not authenticate the adapter, the source edition or semantic correctness. The Lean/cvc5 proof checks apply only after this analysis has supplied the propositions and formulas.
 
 For the current synthetic library example, `synthetic-fixture` metadata is deliberately not a language model. That fixture verifies the package format and is not evidence that a Hebrew/Aramaic analyzer has been selected or validated. Do not publish a real audit until a pinned local or Modal adapter produces the complete trace and its language capability has been independently assessed.
 

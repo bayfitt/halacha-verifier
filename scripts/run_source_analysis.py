@@ -30,6 +30,43 @@ def digest_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def snapshot_adapter(adapter: Path, digest_file: Path | None) -> tuple[bytes, str]:
+    adapter_bytes = adapter.read_bytes()
+    if not adapter_bytes:
+        raise ValueError("source analyzer adapter file is empty")
+    if digest_file is not None and digest_file.read_bytes() != adapter_bytes:
+        raise ValueError("adapter digest file must be byte-identical to the invoked adapter")
+    return adapter_bytes, digest_bytes(adapter_bytes)
+
+
+def execute_adapter_snapshot(
+    adapter_bytes: bytes,
+    adapter_mode: int,
+    adapter_args: list[str],
+    request_bytes: bytes,
+    timeout: int,
+) -> subprocess.CompletedProcess[bytes]:
+    if not hasattr(os, "memfd_create"):
+        raise ValueError("exact adapter execution requires Linux memfd support")
+    adapter_fd = os.memfd_create("halacha-source-analyzer", flags=0)
+    try:
+        with os.fdopen(os.dup(adapter_fd), "wb") as snapshot_file:
+            snapshot_file.write(adapter_bytes)
+            snapshot_file.flush()
+        os.fchmod(adapter_fd, adapter_mode & 0o777)
+        return subprocess.run(
+            [f"/proc/self/fd/{adapter_fd}", *adapter_args],
+            input=request_bytes,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            timeout=timeout,
+            check=False,
+            pass_fds=(adapter_fd,),
+        )
+    finally:
+        os.close(adapter_fd)
+
+
 def canonical_digest(value: Any) -> str:
     encoded = json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
     return digest_bytes(encoded)
@@ -375,7 +412,7 @@ def atomic_write(path: Path, value: dict[str, Any]) -> None:
     os.replace(temp, path)
 
 
-def run(directory: Path, adapter: Path, adapter_digest_file: Path, adapter_args: list[str], timeout: int) -> None:
+def run(directory: Path, adapter: Path, adapter_digest_file: Path | None, adapter_args: list[str], timeout: int) -> None:
     audit_path = directory / "audit.json"
     audit = read_json(audit_path)
     if audit.get("material_claim_inventory_complete") is not True:
@@ -396,13 +433,13 @@ def run(directory: Path, adapter: Path, adapter_digest_file: Path, adapter_args:
         "atom_formalizations": atom_formalization_rows,
     }
     request_bytes = (json.dumps(request, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n").encode("utf-8")
-    completed = subprocess.run(
-        [str(adapter), *adapter_args],
-        input=request_bytes,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.DEVNULL,
-        timeout=timeout,
-        check=False,
+    adapter_snapshot, adapter_sha256 = snapshot_adapter(adapter, adapter_digest_file)
+    completed = execute_adapter_snapshot(
+        adapter_snapshot,
+        adapter.stat().st_mode,
+        adapter_args,
+        request_bytes,
+        timeout,
     )
     if completed.returncode != 0:
         raise ValueError(f"source analyzer exited with status {completed.returncode}")
@@ -431,7 +468,7 @@ def run(directory: Path, adapter: Path, adapter_digest_file: Path, adapter_args:
             identity = (claim["id"], atom["id"], atom["modality"])
             atom.update(atom_formalizations[identity])
     metadata.update({
-        "adapter_sha256": digest_bytes(adapter_digest_file.read_bytes()),
+        "adapter_sha256": adapter_sha256,
         "input_sha256": canonical_digest(request),
         "output_sha256": canonical_digest({
             "schema_version": 3,
@@ -452,14 +489,20 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path, help="audit draft directory")
     parser.add_argument("--adapter", required=True, type=Path, help="local executable or Modal CLI adapter")
-    parser.add_argument("--adapter-digest-file", required=True, type=Path, help="source or image descriptor whose digest identifies the adapter")
+    parser.add_argument("--adapter-digest-file", type=Path, help="deprecated compatibility option; file must exactly match --adapter")
     parser.add_argument("--adapter-arg", action="append", default=[], help="argument passed to the adapter; repeat as needed")
     parser.add_argument("--timeout", type=int, default=1800, help="adapter timeout in seconds (default: 1800)")
     args = parser.parse_args()
     if args.timeout < 1 or args.timeout > 86_400:
         parser.error("--timeout must be between 1 and 86400 seconds")
     try:
-        run(args.directory.resolve(), args.adapter.resolve(), args.adapter_digest_file.resolve(), args.adapter_arg, args.timeout)
+        run(
+            args.directory.resolve(),
+            args.adapter.resolve(strict=True),
+            args.adapter_digest_file.resolve(strict=True) if args.adapter_digest_file else None,
+            args.adapter_arg,
+            args.timeout,
+        )
     except (OSError, ValueError, subprocess.TimeoutExpired) as error:
         print(f"source analysis failed: {error}", file=sys.stderr)
         return 1
