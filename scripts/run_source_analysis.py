@@ -14,7 +14,8 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import select
+import selectors
+import signal
 import subprocess
 import sys
 import tempfile
@@ -79,6 +80,7 @@ def execute_adapter_snapshot(
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
             pass_fds=(adapter_fd,),
+            start_new_session=True,
         )
         assert process.stdin is not None
         assert process.stdout is not None
@@ -100,30 +102,38 @@ def execute_adapter_snapshot(
         deadline = time.monotonic() + timeout
         output = bytearray()
         stdout_fd = process.stdout.fileno()
+        completed = False
         try:
-            while True:
-                remaining = deadline - time.monotonic()
-                if remaining <= 0:
-                    raise ValueError(f"source analyzer timed out after {timeout} seconds")
-                readable, _, _ = select.select([stdout_fd], [], [], min(remaining, 0.25))
-                if not readable:
-                    continue
-                read_limit = min(64 * 1024, max_output + 1 - len(output))
-                chunk = os.read(stdout_fd, read_limit)
-                if not chunk:
-                    break
-                output.extend(chunk)
-                if len(output) > max_output:
-                    raise ValueError(f"source analyzer output exceeds the {max_output}-byte limit")
+            with selectors.DefaultSelector() as selector:
+                selector.register(process.stdout, selectors.EVENT_READ)
+                while True:
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0:
+                        raise ValueError(f"source analyzer timed out after {timeout} seconds")
+                    if not selector.select(remaining):
+                        continue
+                    read_limit = min(64 * 1024, max_output + 1 - len(output))
+                    chunk = os.read(stdout_fd, read_limit)
+                    if not chunk:
+                        break
+                    output.extend(chunk)
+                    if len(output) > max_output:
+                        raise ValueError(f"source analyzer output exceeds the {max_output}-byte limit")
             remaining = deadline - time.monotonic()
             if remaining <= 0:
                 raise ValueError(f"source analyzer timed out after {timeout} seconds")
             returncode = process.wait(timeout=remaining)
-        except (OSError, subprocess.TimeoutExpired) as error:
+            completed = True
+        except subprocess.TimeoutExpired as error:
+            raise ValueError(f"source analyzer timed out after {timeout} seconds") from error
+        except OSError as error:
             raise ValueError("could not complete source analyzer execution") from error
         finally:
-            if process.poll() is None:
-                process.kill()
+            if not completed:
+                try:
+                    os.killpg(process.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
             process.wait()
             process.stdout.close()
             writer.join(timeout=1)

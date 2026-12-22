@@ -4,6 +4,7 @@ import importlib.util
 import json
 from pathlib import Path
 import tempfile
+import time
 import unittest
 
 
@@ -93,6 +94,42 @@ class SourceAnalysisTests(unittest.TestCase):
                     10,
                     max_output=1024,
                 )
+
+    def test_adapter_timeout_kills_descendants_holding_output_pipe(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            adapter = root / "adapter.py"
+            child_pid_path = root / "child.pid"
+            adapter.write_text(
+                "#!/usr/bin/env python3\n"
+                "from pathlib import Path\n"
+                "import subprocess, sys\n"
+                "child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'])\n"
+                "Path(sys.argv[1]).write_text(str(child.pid), encoding='ascii')\n",
+                encoding="utf-8",
+            )
+            adapter.chmod(0o755)
+            snapshot, _ = source_analysis.snapshot_adapter(adapter, None)
+            with self.assertRaisesRegex(ValueError, "timed out after 1 seconds"):
+                source_analysis.execute_adapter_snapshot(
+                    snapshot,
+                    adapter.stat().st_mode,
+                    [str(child_pid_path)],
+                    b"",
+                    1,
+                )
+
+            child_pid = int(child_pid_path.read_text(encoding="ascii"))
+            for _ in range(50):
+                try:
+                    state = Path(f"/proc/{child_pid}/stat").read_text(encoding="ascii").rsplit(")", 1)[1].split()[0]
+                except FileNotFoundError:
+                    break
+                if state == "Z":
+                    break
+                time.sleep(0.02)
+            else:
+                self.fail(f"adapter descendant {child_pid} remained running after timeout")
 
     def test_runner_binds_atom_meaning_occurrences_and_adapter_result(self):
         with tempfile.TemporaryDirectory() as temporary:
