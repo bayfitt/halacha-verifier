@@ -6,7 +6,7 @@
   "additionalProperties": false,
   "required": ["schema_version", "id", "published_at", "title", "author", "work", "material_claim_inventory_complete", "coverage", "source_analysis", "topics", "summary", "findings", "sources", "source_notice"],
   "properties": {
-    "schema_version": {"const": 4},
+    "schema_version": {"const": 6},
     "id": {"$ref": "#/$defs/id"},
     "published_at": {"type": "string", "format": "date-time"},
     "title": {"$ref": "#/$defs/localized"},
@@ -26,7 +26,10 @@
     "source_notice": {
       "allOf": [
         {"$ref": "#/$defs/localized"},
-        {"properties": {"en": {"const": "Quotations come from my personal database. Sefaria links are provided for reference. I cannot guarantee that every letter matches."}}}
+        {"properties": {
+          "en": {"const": "Quotations come from my personal database. Sefaria links are provided for reference. I cannot guarantee that every letter matches."},
+          "he": {"const": "הציטוטים לקוחים ממסד הנתונים האישי שלי. קישורים לספריא מובאים לעיון. איני יכול להבטיח התאמה של כל אות ואות."}
+        }}
       ]
     }
   },
@@ -48,8 +51,17 @@
         "id": {"$ref": "#/$defs/id"},
         "kind": {"$ref": "#/$defs/coverage_unit_kind"},
         "title": {"$ref": "#/$defs/localized"},
-        "status": {"$ref": "#/$defs/coverage_unit_status"}
-      }
+        "status": {"$ref": "#/$defs/coverage_unit_status"},
+        "source_id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"},
+        "parent_id": {"$ref": "#/$defs/id"},
+        "boundary": {"$ref": "#/$defs/coverage_boundary"}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"kind": {"enum": ["whole_work", "complete_siman", "complete_teshuvah", "self_contained_chapter", "standalone_essay"]}}},
+          "then": {"required": ["source_id", "boundary"]}
+        }
+      ]
     },
     "coverage": {
       "type": "object",
@@ -77,16 +89,19 @@
     "source_analysis": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["engine_id", "engine_version", "adapter_sha256", "model_id", "model_sha256", "prompt_sha256", "input_sha256", "output_sha256", "deterministic_decode", "temperature_milli", "seed", "completed_at"],
+      "required": ["engine_id", "engine_version", "adapter_sha256", "model_id", "model_sha256", "prompt_sha256", "input_sha256", "output_sha256", "deterministic_decode", "temperature_milli", "seed", "completed_at", "approval_id", "runtime_toolchain_sha256", "evaluation_record_sha256"],
       "properties": {
         "engine_id": {"type": "string", "minLength": 1},
         "engine_version": {"type": "string", "minLength": 1},
+        "approval_id": {"$ref": "#/$defs/id"},
         "adapter_sha256": {"$ref": "#/$defs/sha256"},
         "model_id": {"type": "string", "minLength": 1},
         "model_sha256": {"$ref": "#/$defs/sha256"},
         "prompt_sha256": {"$ref": "#/$defs/sha256"},
         "input_sha256": {"$ref": "#/$defs/sha256"},
         "output_sha256": {"$ref": "#/$defs/sha256"},
+        "runtime_toolchain_sha256": {"$ref": "#/$defs/sha256"},
+        "evaluation_record_sha256": {"$ref": "#/$defs/sha256"},
         "deterministic_decode": {"const": true},
         "temperature_milli": {"const": 0},
         "seed": {"type": "integer", "minimum": 0},
@@ -94,6 +109,34 @@
       }
     },
     "status": {"enum": ["supported", "conditional", "logical_gap", "contradiction", "internal_inconsistency"]},
+    "contributor_role": {"enum": ["author", "publisher", "editor", "translator", "commentator", "source_text_author", "source_text_provider", "unknown"]},
+    "contributor_entity_kind": {"enum": ["human", "institution", "system", "unknown"]},
+    "contributor_evidence_state": {"enum": ["publisher_page_checked", "feed_observed", "unverified"]},
+    "coverage_boundary_kind": {"enum": ["publisher_contents_entry", "page_range", "section_heading", "reply_letter", "whole_document", "editorial_boundary", "other"]},
+    "coverage_boundary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "description", "evidence_url", "state"],
+      "properties": {
+        "kind": {"$ref": "#/$defs/coverage_boundary_kind"},
+        "description": {"$ref": "#/$defs/localized"},
+        "evidence_url": {"type": "string", "format": "uri", "pattern": "^https://"},
+        "state": {"$ref": "#/$defs/contributor_evidence_state"}
+      }
+    },
+    "contributor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "role", "entity_kind", "evidence_url", "byline_evidence", "state"],
+      "properties": {
+        "name": {"type": "string", "minLength": 1, "maxLength": 512},
+        "role": {"$ref": "#/$defs/contributor_role"},
+        "entity_kind": {"$ref": "#/$defs/contributor_entity_kind"},
+        "evidence_url": {"type": "string", "format": "uri", "pattern": "^https://"},
+        "byline_evidence": {"type": "string", "minLength": 1, "maxLength": 8192},
+        "state": {"$ref": "#/$defs/contributor_evidence_state"}
+      }
+    },
     "finding": {
       "type": "object",
       "additionalProperties": false,
@@ -117,12 +160,13 @@
     "source": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "title", "url"],
+      "required": ["id", "title", "url", "contributors"],
       "properties": {
         "id": {"$ref": "#/$defs/id"},
         "title": {"type": "string", "minLength": 1},
         "url": {"type": "string", "format": "uri", "pattern": "^https://"},
-        "author": {"type": "string"},
+        "queue_source_id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"},
+        "contributors": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/contributor"}},
         "reference": {"type": "string"}
       }
     }

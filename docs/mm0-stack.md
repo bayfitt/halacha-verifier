@@ -1,6 +1,6 @@
 # MM0, MM1 and MMC
 
-Human Slop Audit uses a bounded formula language to state argument steps. Lean checks proof obligations generated from that formula tree, while cvc5 independently checks satisfiability and countermodels. Metamath Zero can add another proof format and a small independent kernel for selected positive entailments.
+Human Slop Audit uses a bounded formula language to state argument steps. Lean checks proof obligations generated from that formula tree, while cvc5 independently checks satisfiability and countermodels. Metamath Zero adds another proof format and an external reference checker for selected positive entailments.
 
 ## Roles
 
@@ -8,8 +8,8 @@ Human Slop Audit uses a bounded formula language to state argument steps. Lean c
 | --- | --- |
 | `.mm0` | Declares the exact symbols, axiom schemas and theorem statement that the proof checker accepts. The spec is part of the trust boundary. |
 | `.mm1` | Readable proof-authoring and tactic language. It is compiled by the untrusted `mm0-rs` frontend. |
-| `.mmb` | Binary proof artifact emitted from MM1. This is the artifact rechecked by the MM0 kernel. |
-| `mm0-c` | Small C reference checker that checks MMB against the supplied MM0 spec. |
+| `.mmb` | Binary proof artifact emitted from MM1. This is the artifact checked by the MM0 reference checker. |
+| `mm0-c` | Small C reference checker that checks MMB against the supplied MM0 spec. This repository does not formally prove the C checker's correctness. |
 | MMC | A language/compiler for verified programs. It is not the current argument prover and is not required for a halachic claim proof. |
 
 The fixture under `formal/mm0/` remains a toolchain smoke test. In addition, `halacha-verifier package` generates `.mm0` and `.mm1` source attachments for each eligible claim link. Eligibility is deliberately narrow: the target must be one of the ordered input formulas, or a conjunction tree assembled from those formulas. The generated spec gives one axiom to each exact input formula and declares a sound conjunction-introduction rule. Its header binds the source to the exact claim JSON digest and an ordered link/formula digest.
@@ -20,9 +20,13 @@ This is supplementary coverage for positive entailments in that fragment. It doe
 
 ## Reproduce the fixture
 
-Install `mm0-rs` and `mm0-c` built from the pinned upstream commit:
+Install Rust 1.99.1, Git and a C compiler, then build `mm0-rs` and `mm0-c` from the pinned upstream commit. The installer needs network access to fetch the pinned source and Cargo dependencies.
 
 ```sh
+rustup toolchain install 1.99.1 --profile minimal
+./scripts/install-mm0-experimental.sh
+mm0_bin_dir="${XDG_DATA_HOME:-$HOME/.local/share}/halacha-verifier/mm0/toolchain-d2ba6e7d019bdd6134dd89b477becb7fc6e71e43/bin"
+PATH="$mm0_bin_dir:$PATH"
 scripts/check_mm0_demo.sh
 ```
 
@@ -30,4 +34,4 @@ The script compiles `formal/mm0/identity.mm1` to MMB and immediately invokes `mm
 
 ## Trust limits
 
-MM1 is the readable proof-authoring language. The `mm0-rs` frontend compiles MM1 to MMB and is not trusted to establish correctness; `mm0-c` independently checks the proof against the `.mm0` specification. The independent kernel check is the important step. Pin the MM0 source commit and preserve the `.mm0` specification with every proof. The upstream spec warns that it has not stabilized. MMC can later help verify code in the proof-generation pipeline, but its current compiler proof has an admitted axiom; it cannot currently strengthen the theorem-checking claim.
+MM1 is the readable proof-authoring language. The `mm0-rs` frontend compiles MM1 to MMB; it is not the final proof checker. The external `mm0-c` reference checker checks the proof against the `.mm0` specification. This project trusts the checker implementation and its build; it does not prove the C checker's correctness. Pin the MM0 source commit and preserve the `.mm0` specification with every proof. The upstream spec warns that it has not stabilized. MMC can later help verify code in the proof-generation pipeline, but its current compiler proof has an admitted axiom; it cannot currently strengthen the theorem-checking claim.

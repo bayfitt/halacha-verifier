@@ -14,6 +14,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import selectors
 import signal
 import subprocess
@@ -22,6 +23,7 @@ import tempfile
 import threading
 import time
 from typing import Any
+from urllib.parse import urlsplit
 
 
 ASSESSMENTS = {"supported", "unsupported", "ambiguous", "conflicting"}
@@ -29,10 +31,68 @@ LANGUAGES = {"hebrew", "aramaic", "english", "other"}
 MODALITIES = {"factual", "obligation", "prohibition", "permission", "exempted", "exception", "uncertain", "other"}
 MODALITY_ORDER = {name: index for index, name in enumerate(("factual", "obligation", "prohibition", "permission", "exempted", "exception", "uncertain", "other"))}
 MAX_ADAPTER_OUTPUT = 20 * 1024 * 1024
+AUDIT_ID = re.compile(r"^[a-z][a-z0-9_-]{0,79}$")
+SOURCE_ID = re.compile(r"^[a-z0-9][a-z0-9_-]{0,79}$")
+SHA256 = re.compile(r"^[a-f0-9]{64}$")
+CONTRIBUTOR_ROLES = {
+    "author",
+    "publisher",
+    "editor",
+    "translator",
+    "commentator",
+    "source_text_author",
+    "source_text_provider",
+    "unknown",
+}
+CONTRIBUTOR_ENTITY_KINDS = {"human", "institution", "system", "unknown"}
+CONTRIBUTOR_STATES = {"publisher_page_checked", "feed_observed", "unverified"}
 
 
 def digest_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
+
+
+def reject_duplicate_json_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate JSON object key {key!r}")
+        result[key] = value
+    return result
+
+
+def parse_json_without_duplicate_keys(data: str | bytes) -> Any:
+    return json.loads(data, object_pairs_hook=reject_duplicate_json_keys)
+
+
+def regular_file_beneath(path: Path, root: Path, label: str) -> Path:
+    if path.is_symlink():
+        raise ValueError(f"{label} must not be a symbolic link")
+    try:
+        resolved = path.resolve(strict=True)
+        resolved.relative_to(root)
+    except (OSError, ValueError) as error:
+        raise ValueError(f"{label} is missing or escapes its directory") from error
+    if not resolved.is_file():
+        raise ValueError(f"{label} is not a regular file")
+    return resolved
+
+
+def claim_path_for(directory: Path, finding_id: object) -> Path:
+    if not isinstance(finding_id, str) or not AUDIT_ID.fullmatch(finding_id):
+        raise ValueError("audit finding has an invalid canonical ID")
+    try:
+        root = directory.resolve(strict=True)
+        claims_path = root / "claims"
+        if claims_path.is_symlink():
+            raise ValueError("claims directory must not be a symbolic link")
+        claims_root = claims_path.resolve(strict=True)
+        claims_root.relative_to(root)
+    except (OSError, ValueError) as error:
+        raise ValueError("claims directory is missing or escapes the audit directory") from error
+    if not claims_root.is_dir():
+        raise ValueError("claims path is not a directory")
+    return regular_file_beneath(claims_root / f"{finding_id}.json", claims_root, "claim file")
 
 
 def snapshot_adapter(adapter: Path, digest_file: Path | None) -> tuple[bytes, str]:
@@ -52,12 +112,14 @@ def execute_adapter_snapshot(
     timeout: int,
     max_output: int = MAX_ADAPTER_OUTPUT,
 ) -> subprocess.CompletedProcess[bytes]:
+    if type(timeout) is not int or timeout < 1 or timeout > 86_400:
+        raise ValueError("adapter timeout must be between 1 and 86400 seconds")
     if not hasattr(os, "memfd_create") or not hasattr(os, "MFD_ALLOW_SEALING"):
         raise ValueError("exact adapter execution requires sealable Linux memfd support")
     seal_names = ("F_ADD_SEALS", "F_SEAL_SEAL", "F_SEAL_SHRINK", "F_SEAL_GROW", "F_SEAL_WRITE")
     if any(not hasattr(fcntl, name) for name in seal_names):
         raise ValueError("exact adapter execution requires Linux memfd seals")
-    if max_output < 1:
+    if type(max_output) is not int or max_output < 1:
         raise ValueError("adapter output limit must be positive")
 
     adapter_fd = os.memfd_create("halacha-source-analyzer", flags=os.MFD_ALLOW_SEALING)
@@ -102,7 +164,6 @@ def execute_adapter_snapshot(
         deadline = time.monotonic() + timeout
         output = bytearray()
         stdout_fd = process.stdout.fileno()
-        completed = False
         try:
             with selectors.DefaultSelector() as selector:
                 selector.register(process.stdout, selectors.EVENT_READ)
@@ -123,17 +184,18 @@ def execute_adapter_snapshot(
             if remaining <= 0:
                 raise ValueError(f"source analyzer timed out after {timeout} seconds")
             returncode = process.wait(timeout=remaining)
-            completed = True
         except subprocess.TimeoutExpired as error:
             raise ValueError(f"source analyzer timed out after {timeout} seconds") from error
         except OSError as error:
             raise ValueError("could not complete source analyzer execution") from error
         finally:
-            if not completed:
-                try:
-                    os.killpg(process.pid, signal.SIGKILL)
-                except ProcessLookupError:
-                    pass
+            # The adapter leader may exit after closing stdout while a child
+            # continues running in the same session. Always clean up that
+            # process group after collecting the adapter's result.
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
             process.wait()
             process.stdout.close()
             writer.join(timeout=1)
@@ -149,8 +211,8 @@ def canonical_digest(value: Any) -> str:
 
 def read_json(path: Path) -> dict[str, Any]:
     try:
-        value = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
+        value = parse_json_without_duplicate_keys(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError, ValueError) as error:
         raise ValueError(f"could not read valid JSON from {path.name}") from error
     if not isinstance(value, dict):
         raise ValueError(f"{path.name} must contain a JSON object")
@@ -158,10 +220,68 @@ def read_json(path: Path) -> dict[str, Any]:
 
 
 def citation_for(source: dict[str, Any]) -> dict[str, Any]:
+    if "author" in source:
+        raise ValueError("source citations must use typed contributors instead of an untyped author field")
+    allowed_fields = {"id", "title", "url", "queue_source_id", "contributors", "reference"}
+    if set(source) - allowed_fields:
+        raise ValueError(f"source {source.get('id', '<unknown>')} has unexpected citation fields")
+    source_id = source.get("id")
+    title = source.get("title")
+    source_url = source.get("url")
+    if not isinstance(source_id, str) or not AUDIT_ID.fullmatch(source_id):
+        raise ValueError("source citation has an invalid ID")
+    if not isinstance(title, str) or not title.strip():
+        raise ValueError(f"source {source_id} needs a title")
+    parsed_source_url = urlsplit(source_url) if isinstance(source_url, str) else None
+    if (parsed_source_url is None or parsed_source_url.scheme != "https"
+            or not parsed_source_url.netloc or parsed_source_url.username is not None
+            or parsed_source_url.password is not None):
+        raise ValueError(f"source {source_id} URL must be public HTTPS")
     result = {key: source[key] for key in ("id", "title", "url")}
-    for key in ("author", "reference"):
-        if source.get(key) is not None:
-            result[key] = source[key]
+    queue_source_id = source.get("queue_source_id")
+    if "queue_source_id" in source:
+        if not isinstance(queue_source_id, str) or not SOURCE_ID.fullmatch(queue_source_id):
+            raise ValueError(f"source {source_id} has an invalid stable queue source ID")
+        result["queue_source_id"] = queue_source_id
+    contributors = source.get("contributors")
+    if not isinstance(contributors, list) or not contributors:
+        raise ValueError(f"source {source.get('id', '<unknown>')} needs typed contributor evidence")
+    normalized_contributors: list[dict[str, str]] = []
+    expected = {"name", "role", "entity_kind", "evidence_url", "byline_evidence", "state"}
+    for index, contributor in enumerate(contributors):
+        if not isinstance(contributor, dict) or set(contributor) != expected:
+            raise ValueError(f"source {source.get('id', '<unknown>')} contributor {index} has unexpected fields")
+        name = contributor.get("name")
+        evidence_url = contributor.get("evidence_url")
+        byline_evidence = contributor.get("byline_evidence")
+        parsed_evidence_url = urlsplit(evidence_url) if isinstance(evidence_url, str) else None
+        if not isinstance(name, str) or not name.strip() or len(name) > 512:
+            raise ValueError(f"source {source.get('id', '<unknown>')} contributor {index} has an invalid name")
+        if contributor.get("role") not in CONTRIBUTOR_ROLES:
+            raise ValueError(f"source {source.get('id', '<unknown>')} contributor {index} has an invalid role")
+        if contributor.get("entity_kind") not in CONTRIBUTOR_ENTITY_KINDS:
+            raise ValueError(f"source {source.get('id', '<unknown>')} contributor {index} has an invalid entity kind")
+        if contributor.get("state") not in CONTRIBUTOR_STATES:
+            raise ValueError(f"source {source.get('id', '<unknown>')} contributor {index} has an invalid evidence state")
+        if (parsed_evidence_url is None or parsed_evidence_url.scheme != "https"
+                or not parsed_evidence_url.netloc or parsed_evidence_url.username is not None
+                or parsed_evidence_url.password is not None):
+            raise ValueError(f"source {source.get('id', '<unknown>')} contributor {index} evidence URL must be public HTTPS")
+        if not isinstance(byline_evidence, str) or not byline_evidence.strip() or len(byline_evidence) > 8192:
+            raise ValueError(f"source {source.get('id', '<unknown>')} contributor {index} needs concise byline evidence")
+        normalized_contributors.append({
+            "name": name,
+            "role": contributor["role"],
+            "entity_kind": contributor["entity_kind"],
+            "evidence_url": evidence_url,
+            "byline_evidence": byline_evidence,
+            "state": contributor["state"],
+        })
+    result["contributors"] = normalized_contributors
+    if source.get("reference") is not None:
+        if not isinstance(source["reference"], str):
+            raise ValueError(f"source {source_id} reference must be text")
+        result["reference"] = source["reference"]
     return result
 
 
@@ -173,6 +293,14 @@ def localized(value: Any, label: str) -> dict[str, str]:
 
 def build_request(audit: dict[str, Any], claims: list[dict[str, Any]]) -> list[dict[str, Any]]:
     sources = {source.get("id"): source for source in audit.get("sources", []) if isinstance(source, dict)}
+    queue_source_ids: set[str] = set()
+    for source in sources.values():
+        citation = citation_for(source)
+        queue_source_id = citation.get("queue_source_id")
+        if queue_source_id is not None:
+            if queue_source_id in queue_source_ids:
+                raise ValueError("citation records repeat a queue source ID")
+            queue_source_ids.add(queue_source_id)
     rows: list[dict[str, Any]] = []
     identities: set[tuple[str, str, str, str]] = set()
     for claim in sorted(claims, key=lambda row: row["id"]):
@@ -320,11 +448,24 @@ def validate_adapter_result(
     for field in ("engine_id", "engine_version", "model_id"):
         if not isinstance(result.get(field), str) or not result[field].strip():
             raise ValueError(f"source analyzer output is missing {field}")
-    for field in ("model_sha256", "prompt_sha256"):
+    approval_id = result.get("approval_id")
+    if not isinstance(approval_id, str) or not AUDIT_ID.fullmatch(approval_id):
+        raise ValueError("source analyzer output has an invalid approval_id")
+    for field in (
+        "model_sha256",
+        "prompt_sha256",
+        "runtime_toolchain_sha256",
+        "evaluation_record_sha256",
+    ):
         digest = result.get(field)
-        if not isinstance(digest, str) or len(digest) != 64 or any(c not in "0123456789abcdef" for c in digest):
+        if not isinstance(digest, str) or not SHA256.fullmatch(digest):
             raise ValueError(f"source analyzer output has an invalid {field}")
-    if result.get("deterministic_decode") is not True or result.get("temperature_milli") != 0:
+    temperature_milli = result.get("temperature_milli")
+    if (
+        result.get("deterministic_decode") is not True
+        or type(temperature_milli) is not int
+        or temperature_milli != 0
+    ):
         raise ValueError("source analyzer must declare deterministic decoding with zero temperature")
     seed = result.get("seed")
     if not isinstance(seed, int) or isinstance(seed, bool) or seed < 0:
@@ -422,9 +563,12 @@ def validate_adapter_result(
     metadata = {
         "engine_id": result["engine_id"],
         "engine_version": result["engine_version"],
+        "approval_id": approval_id,
         "model_id": result["model_id"],
         "model_sha256": result["model_sha256"],
         "prompt_sha256": result["prompt_sha256"],
+        "runtime_toolchain_sha256": result["runtime_toolchain_sha256"],
+        "evaluation_record_sha256": result["evaluation_record_sha256"],
         "deterministic_decode": True,
         "temperature_milli": 0,
         "seed": seed,
@@ -488,21 +632,46 @@ def atomic_write(path: Path, value: dict[str, Any]) -> None:
 
 
 def run(directory: Path, adapter: Path, adapter_digest_file: Path | None, adapter_args: list[str], timeout: int) -> None:
-    audit_path = directory / "audit.json"
+    if type(timeout) is not int or timeout < 1 or timeout > 86_400:
+        raise ValueError("source analyzer timeout must be between 1 and 86400 seconds")
+    try:
+        directory = directory.resolve(strict=True)
+    except OSError as error:
+        raise ValueError("audit draft directory is missing") from error
+    if not directory.is_dir():
+        raise ValueError("audit draft path is not a directory")
+    audit_path = regular_file_beneath(directory / "audit.json", directory, "audit.json")
     audit = read_json(audit_path)
     if audit.get("material_claim_inventory_complete") is not True:
         raise ValueError("editor must attest that the material-claim inventory is complete before source analysis")
+    findings = audit.get("findings")
+    if not isinstance(findings, list):
+        raise ValueError("audit findings must be an array")
     claims: list[dict[str, Any]] = []
-    for finding in audit.get("findings", []):
-        claim_path = directory / "claims" / f"{finding['id']}.json"
-        claims.append(read_json(claim_path))
+    claim_paths: list[Path] = []
+    finding_ids: set[str] = set()
+    for finding in findings:
+        if not isinstance(finding, dict):
+            raise ValueError("audit finding must be an object")
+        finding_id = finding.get("id")
+        if not isinstance(finding_id, str) or not AUDIT_ID.fullmatch(finding_id):
+            raise ValueError("audit finding has an invalid canonical ID")
+        if finding_id in finding_ids:
+            raise ValueError("audit repeats a finding ID")
+        finding_ids.add(finding_id)
+        claim_path = claim_path_for(directory, finding_id)
+        claim = read_json(claim_path)
+        if claim.get("finding_id") != finding_id:
+            raise ValueError(f"claim {finding_id} does not match its audit finding")
+        claim_paths.append(claim_path)
+        claims.append(claim)
     rows = build_request(audit, claims)
     formalization_rows = build_formalization_request(claims)
     atom_formalization_rows = build_atom_formalization_request(claims)
     if not rows:
         raise ValueError("audit has no premise/source pairs to analyze")
     request = {
-        "schema_version": 3,
+        "schema_version": 4,
         "mappings": rows,
         "formalizations": formalization_rows,
         "atom_formalizations": atom_formalization_rows,
@@ -519,8 +688,8 @@ def run(directory: Path, adapter: Path, adapter_digest_file: Path | None, adapte
     if completed.returncode != 0:
         raise ValueError(f"source analyzer exited with status {completed.returncode}")
     try:
-        result = json.loads(completed.stdout)
-    except (json.JSONDecodeError, UnicodeDecodeError) as error:
+        result = parse_json_without_duplicate_keys(completed.stdout)
+    except (json.JSONDecodeError, UnicodeDecodeError, ValueError) as error:
         raise ValueError("source analyzer did not return valid JSON") from error
     metadata, outputs, formalizations, atom_formalizations = validate_adapter_result(
         result, rows, formalization_rows, atom_formalization_rows
@@ -544,17 +713,17 @@ def run(directory: Path, adapter: Path, adapter_digest_file: Path | None, adapte
         "adapter_sha256": adapter_sha256,
         "input_sha256": canonical_digest(request),
         "output_sha256": canonical_digest({
-            "schema_version": 3,
+            "schema_version": 4,
             "mappings": analysis_output_rows(claims),
             "formalizations": formalization_output_rows(claims),
             "atom_formalizations": atom_formalization_output_rows(claims),
         }),
     })
-    audit["schema_version"] = 4
+    audit["schema_version"] = 6
     audit["source_analysis"] = metadata
-    for finding, claim in zip(audit["findings"], claims, strict=True):
+    for claim_path, claim in zip(claim_paths, claims, strict=True):
         claim["schema_version"] = 6
-        atomic_write(directory / "claims" / f"{finding['id']}.json", claim)
+        atomic_write(claim_path, claim)
     atomic_write(audit_path, audit)
 
 

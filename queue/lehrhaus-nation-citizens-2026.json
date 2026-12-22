@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "id": "lehrhaus-nation-citizens-2026",
   "publication": {
     "title": {
@@ -35,12 +35,30 @@
         "en": "‘A Nation for all its Citizens’: A Halakhic Analysis",
         "he": "׳אומה לכל אזרחיה׳: ניתוח הלכתי"
       },
-      "author": "Aryeh Dienstag",
       "source_url": "https://thelehrhaus.com/commentary/a-nation-for-all-its-citizens-a-halakhic-analysis/",
       "status": "queued",
       "reason": {
         "en": "The publisher presents one complete, substantial researched essay by Aryeh Dienstag, published July 30, 2026, with sections on biblical and Talmudic sources, Rishonim, later authorities, and current applications. Queue status is intake only; no audit or halachic judgment is recorded.",
         "he": "המו״ל מציג מאמר מחקרי שלם ומקיף אחד מאת אריה דינשטאג, שפורסם ב־30 ביולי 2026, ובו פרקים על מקרא ותלמוד, ראשונים, פוסקים מאוחרים ויישומים בני זמננו. מצב התור מציין קליטה בלבד; לא נערכה ביקורת ולא נרשמה קביעה הלכתית."
+      },
+      "contributors": [
+        {
+          "name": "Aryeh Dienstag",
+          "role": "author",
+          "entity_kind": "human",
+          "evidence_url": "https://thelehrhaus.com/commentary/a-nation-for-all-its-citizens-a-halakhic-analysis/",
+          "byline_evidence": "The publisher's page identifies Aryeh Dienstag as the author of this item.",
+          "state": "publisher_page_checked"
+        }
+      ],
+      "boundary": {
+        "kind": "whole_document",
+        "description": {
+          "en": "The linked publisher page presents one separately titled article; this queue unit covers that article only, not the whole issue or book.",
+          "he": "עמוד המו״ל המקושר מציג מאמר אחד בעל כותרת נפרדת; יחידה זו מכסה את המאמר בלבד, ולא את הגיליון או הספר כולו."
+        },
+        "evidence_url": "https://thelehrhaus.com/commentary/a-nation-for-all-its-citizens-a-halakhic-analysis/",
+        "state": "publisher_page_checked"
       }
     }
   ]

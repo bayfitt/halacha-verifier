@@ -1,47 +1,79 @@
-# Verification model
+# What the verification checks
 
-## Formal boundary
+## The question the formal proof answers
 
-The current core is classical propositional logic. A claim is represented by a formula tree, and the Rust verifier generates both the Lean challenge and the SMT-LIB formula from that same tree. Lean checks the proof obligation. cvc5 checks the corresponding satisfiability condition. A cvc5 satisfiability result alone is not reported as a theorem: every link must also pass its Lean check, and a logical-gap model is evaluated again against the formulas in Rust.
+The checker represents each argument step as a finite classical propositional formula. Let **P** be the formulas listed as the step's inputs, and **C** its target. Atoms are symbols such as “the library opens Monday” or “opening Tuesday is required.” Their IDs are local to that claim; the logic does not know what a symbol means unless a reader looks at the bilingual description.
 
-The generated comparator configuration permits the Lean axioms `propext`, `Classical.choice` and `Quot.sound`. The pinned Lean build also runs `lake check --paranoid --json`; the proof core's `AxiomAudit.lean` prints dependencies for its examples. These assumptions are part of the proof boundary and must remain in the released checker report or CI evidence.
+For each step, the formal question is: **do these encoded inputs force this encoded target?** The answer is about the formulas in the package. It does not establish that a quotation, translation, premise, or halachic classification is correct.
 
-MM0 adds claim-bound supplementary checks for a bounded positive fragment. For an eligible `supported` or `conditional` link, the package generator can prove the target when it is one of the link inputs or a conjunction tree built from them. It declares one exact input formula per axiom and uses a conjunction-introduction rule. Replay regenerates the `.mm0` and `.mm1` files from the claim JSON, compiles the proof to MMB and checks MMB with the pinned MM0 C kernel in Bubblewrap. The report binds each result to the exact claim, ordered inputs, target, generated sources, MMB digest, upstream commit and binary hashes.
+The Rust checker reads the submitted formula tree and renders it as a Lean theorem statement and an SMT-LIB query. Lean and cvc5 check those generated forms. The Rust renderers are part of the trusted application code; the project does not formally prove that each renderer preserves the formula tree's meaning. The checkers do not independently infer formulas from Hebrew or Aramaic.
 
-This extra check does not cover every supported formula and cannot prove non-entailment, contradiction or inconsistency. Lean and cvc5 remain the primary checks. A passing MM0 theorem still proves only a relation among encoded formulas; it does not establish a source reading, translation or complete claim inventory. Schema version 4 requires the editor's `material_claim_inventory_complete: true` attestation before packaging; the checker can validate the field, not the completeness claim itself. MMC remains outside the trust path: it is a programming-language/compiler project, not the halachic argument prover, and the current compiler proof has an admitted axiom.
+## What each layer checks
 
-Atom IDs are local to one formalization. Claim schema 6 requires an English and Hebrew meaning and an assessed rationale for every atom ID/modality pair used in a formula. Each assessment is tied to the conclusion occurrence and the premise IDs that use the atom, and those premise IDs resolve to the source-mapped excerpts. This makes the symbol table inspectable and digest-bound; it still does not prove the model or editor interpreted the source correctly. Modality labels (factual, obligation, prohibition, permission, exempted, exception, uncertain or other) keep categories distinct in the encoding. The core does not derive a permission from an obligation, determine which authority outranks another, or select a halachic exception policy. Relations such as `interprets`, `adds_premise`, `applies_exception` and `outranks` are explicit audit labels; the labels do not assert that a historical source supports the relationship.
-
-## What each result means
-
-For each ordered link, let `P` be the conjunction of its listed input formulas and `C` its target formula.
-
-| Result | Machine obligation | Plain-language meaning |
+| Layer | What it checks | What it does not establish |
 | --- | --- | --- |
-| `supported` | Lean proves `P → C`; cvc5 finds `P ∧ ¬C` unsatisfiable. | The encoded conclusion follows from the encoded inputs. |
-| `conditional` | The same entailment check as `supported`. | The conclusion follows only with an additional premise shown in the chain; the reviewer explains that condition. |
-| `logical_gap` | Lean proves a counterexample exists; cvc5 finds `P ∧ ¬C` satisfiable; Rust checks the returned model. | The listed inputs can be true while the target is false. The link does not follow from those inputs alone. |
-| `contradiction` | Lean proves `P → ¬C`; cvc5 finds `P ∧ C` unsatisfiable. | The listed inputs conflict with the target conclusion. |
-| `internal_inconsistency` | Lean proves that `P` has no model; cvc5 finds `P` unsatisfiable. | The listed inputs cannot all be true in the encoded logic. |
+| Rust package checker | The package structure, links, formula references, source-mapping fields, digests, and required reports. It renders the Lean and cvc5 obligations from the submitted formula tree. | That its renderers are bug-free, that an editor's material-claim inventory is complete, or that a source is represented correctly. Completeness is an attestation the checker can require, not prove. |
+| Lean | A supplied Lean proof term for each generated theorem statement, checked by Lean under the configured axiom allowlist and paranoid comparator. | That the formulas match the source or that the conclusion is halachically correct. |
+| cvc5 | Satisfiability of the generated formulas. It checks premises for consistency and, for a gap, returns models for both truth values of the conclusion. Its binary, query digests, and results are recorded. | The returned UNSAT judgment is not separately checked as a proof certificate by another kernel. |
+| Rust model check | Independently evaluates each cvc5 model against the submitted premise and conclusion formulas. | The meanings assigned to the formula atoms. |
+| MM0 | An additional check by the pinned MM0 reference checker for a narrow fragment of positive entailments, described below. | Textual interpretation, source authenticity, historical completeness, or every possible claim formula. |
 
-For `supported`, `conditional` and `contradiction`, cvc5 also checks that the input premises have at least one model. This prevents an inconsistent premise set from making an entailment or refutation pass only by vacuous logic. An unsatisfiable input set must be reported as `internal_inconsistency`.
+The generated Lean comparator permits the standard axioms `propext`, `Classical.choice`, and `Quot.sound`; the pinned build also runs in paranoid mode. These assumptions are part of the proof boundary. A passing Lean proof is a proof of the generated theorem under that stated environment.
 
-The formulas and their plain-language descriptions are separate fields. Each claim now records an automated bilingual assessment of whether its proposition corresponds to its conclusion formula, and the input/output digests bind that assessment to the exact text and formula. This makes the formalization step visible and reviewable; it does not turn translation or interpretation into a theorem, and the verifier does not rerun the analyzer. Formal acceptance does not show that a premise description accurately represents a source. `conditional` is an editorial classification in the package; the checker verifies the stated conditional entailment but does not decide which premise is extra.
+The cvc5 check is a separate SAT/SMT result, not a Lean theorem. For its SAT models, the verifier asks cvc5 to check the model and then evaluates the model again in Rust. For UNSAT results, the package records the exact query and the pinned cvc5 binary digest, but does not produce or independently check a cvc5 proof certificate.
 
-## First issue and historical claims
+## The five result labels
 
-The package orders argument links and records the earliest link classified as a logical gap, contradiction or internal inconsistency. It checks that the finding points to that link and uses the link's bilingual reason as its first-issue summary. This tells readers where the submitted chain first fails its stated formal standard.
+For every step, **P** is the conjunction of its listed input formulas and **C** is its target. The words “supported” and “contradiction” below describe the encoded formulas, not the truth of a source reading.
 
-That result is not by itself proof that a particular Rishon, author or institution was the first historical divergence from Chazal. Such a claim also depends on the completeness and accuracy of the source search, original text, edition, translation, attribution and interpretation. A missing source in a selected feed or a missing citation in the work is only a coverage observation; it is not a proof that no earlier source exists.
+| Label | Required formal result | Plain-language meaning |
+| --- | --- | --- |
+| `supported` | Lean proves that P entails C. cvc5 finds P ∧ ¬C unsatisfiable, and separately confirms P is satisfiable. | Whenever all listed inputs are true, the encoded target is true. |
+| `conditional` | The same entailment and premise-consistency checks as `supported`. | The reviewer marks this link as depending on an added or conditional premise in the chain. The checker verifies the stated implication; it does not decide which premise is extra or whether the condition is historically justified. |
+| `logical_gap` | Lean proves `UnderDetermined`: one model satisfies P and ¬C, and another satisfies P and C. cvc5 finds both P ∧ ¬C and P ∧ C satisfiable, and Rust checks both returned models. | The inputs allow the target to be false and also allow it to be true. The inputs alone do not settle the target. |
+| `contradiction` | Lean proves that P entails ¬C. cvc5 confirms P is satisfiable but finds P ∧ C unsatisfiable. | The inputs can all be true, but then the target cannot be true. This conflicts with the target; it is stronger than merely failing to derive it. |
+| `internal_inconsistency` | Lean proves P has no model. cvc5 finds P unsatisfiable. | The listed inputs cannot all be true together in the encoded logic. This is reported separately because inconsistent premises must not be used to claim a non-vacuous entailment or contradiction. |
 
-## Source reading and private material
+A single model where P is true and C is false shows only that P does not entail C. It does not show whether P instead forces not-C. That is why `logical_gap` requires models on **both** sides. If P is satisfiable but every P-model makes C false, the result is `contradiction`. If P has no model at all, the result is `internal_inconsistency`.
 
-Each formal premise points to one or more citations and records a role and historical layer. It also carries one automated source mapping per cited passage: an edition-specific locator, a short excerpt, its exact UTF-8 fingerprint, a supported/unsupported/ambiguous/conflicting assessment, and a bilingual reason. Publication blocks on unsupported, ambiguous or conflicting mappings and on unresolved uncertainty. The audit pins the analyzer, adapter, model, prompt and analysis input/output digests. The package validator checks that every premise/source mapping exists, the exact excerpt matches its digest, all citations resolve, and the recorded analysis hashes match the packaged data.
+For example, “the library opens Monday” does not by itself prove that it opens both Monday and Tuesday. A gap requires one possible model with Monday open and Tuesday closed, and another with both days open. If the inputs also say “Tuesday is closed,” then the target “Tuesday is open” conflicts with those inputs. If the inputs themselves say both “Tuesday is open” and “Tuesday is closed,” they are inconsistent.
 
-This is an automated assessment with a replayable record, not a theorem about translation. A model can confidently misread Hebrew or Aramaic; a matching hash only shows that the packaged excerpt did not change. It does not prove that the excerpt matches the cited edition or that the analyzer's mapping is semantically correct. Lean and cvc5 still prove only consequences of the formulas supplied. For publishing, an automated mapping is necessary evidence but is not a guarantee of linguistic truth. Keep uncertain readings out of the released item and show the analyzer's reasons in the downloadable proof package.
+## Where text interpretation enters
 
-The private Reader database may be used during research. Its files, paths and private notes are excluded from the repository and package. Public citations use Sefaria links where appropriate. The required notice says: “Quotations come from my personal database. Sefaria links are provided for reference. I cannot guarantee that every letter matches.”
+Before the formula checks, the package records a chain from source material to formal symbols:
 
-## Reproducibility
+1. A citation identifies a work and URL. A source mapping records a passage locator, an excerpt, a hash of that exact excerpt, and an automated assessment and rationale for mapping the passage to a premise.
+2. A bilingual proposition description is mapped to the conclusion formula. Each atom used in the formulas has a bilingual meaning and an assessment explaining how that meaning corresponds to the formula occurrences and mapped sources.
+3. The argument chain lists the ordered inferences and classifies each link.
 
-The checker validates the package inventory and SHA-256 manifest, refuses extra package files, runs Lean's paranoid comparator, the exact pinned Linux x86_64 cvc5 1.5.0 binary, and attached MM0 proofs inside Bubblewrap, and records checker versions and binary hashes. The cvc5 hash is checked against the release binary installed from the checksum-pinned archive. SHA-256 is a change detector, not an authorship signature. The package command releases an archive only when every encoded material claim and link passes the checks described above.
+The analyzer, adapter, model, prompt, input, and output are identified and digest-bound in the package. The checker validates the recorded fields, hashes, source references, formula structure, and publication conditions. It does not prove that an analyzer's “supported” assessment is linguistically right; a hash proves only that the hashed bytes have not changed. In particular, the checker does not prove that an excerpt matches the cited edition, that a locator points to that excerpt, or that a translation captures the author's intent.
+
+Publication requires source mappings and formalization assessments marked supported, with no unresolved uncertainty. This is a gate over recorded automated assessments, not a theorem about Hebrew, Aramaic, translation, attribution, or halacha. The assessment reasons should be included in the downloadable audit package so a reader or another agent can inspect them.
+
+Atom modalities such as factual, obligation, prohibition, permission, exception, and uncertainty keep different kinds of propositions separate in the encoding. The core does not infer permission from obligation, select which authority outranks another, or apply a halachic exception policy. Labels such as `interprets`, `adds_premise`, `applies_exception`, and `outranks` describe a submitted audit relation; the checker does not prove the historical source supports that label.
+
+## The first issue in the submitted chain
+
+The package orders argument links and points to the earliest link marked `logical_gap`, `contradiction`, or `internal_inconsistency`. This is the first formally checked problem in the **submitted** chain:
+
+- A gap means the link's inputs leave the target open; the report should identify the missing reason or premise.
+- A contradiction means the inputs and target cannot both hold, even though the inputs can hold together.
+- An internal inconsistency means the inputs conflict with each other.
+
+These are different from an unsupported source mapping. A source mapping is an assessment of whether a passage supports a premise. A logical gap is a result about whether the listed premises imply the next formula. The checker may block publication when a source mapping is marked unsupported or uncertain, but it cannot prove that an interpretation is right merely because the mapping is marked supported.
+
+If a work introduces a new premise, the audit can label the premise `added_premise` and the relation `adds_premise`, then show where it enters the chain. Those labels and the cited text let readers inspect the claim. They do not prove that the author was the first person historically to add it, or that no link to earlier sources exists. A claim that a particular Rishon was the first divergence from Chazal also depends on complete source discovery, accurate editions and quotations, attribution, and interpretation.
+
+## MM0, MM1, and MMC
+
+MM0 supplies a supplementary check only for a bounded positive fragment. For an eligible `supported` or `conditional` link, the target must be one of the exact input formulas or a conjunction built from them. The generated MM0 specification declares each input formula as an axiom and uses conjunction introduction. On replay, the verifier regenerates the `.mm0` and `.mm1` files from the claim, compiles MM1 to MMB with the pinned `mm0-rs` frontend, and checks MMB with the pinned C reference checker `mm0-c` inside Bubblewrap. The result is bound to the claim, ordered formulas, generated files, MMB digest, and recorded tool provenance. This project does not formally prove the correctness of `mm0-c`.
+
+This establishes only that those encoded inputs entail that encoded target under the displayed rule. MM0 does not cover all supported formulas and does not establish gaps, contradictions, source readings, translation, or a complete claim inventory. MMC is a programming-language and compiler project, not this argument prover; it is outside the package proof path.
+
+## Coverage, sources, and reproducibility
+
+The audit requires explicit attestations that its material-claim inventory and its work-unit inventory are complete. The package checker validates these fields and the declared coverage shape; the Site gate reconciles published units with the review queue. These are required assertions, not proofs of completeness. The system cannot determine whether an editor omitted a material claim or a work unit.
+
+Research may use a private Reader database. Private files, paths, and notes stay out of the repository and public package. Public citations use Sefaria links where appropriate. The required notice is: “Quotations come from my personal database. Sefaria links are provided for reference. I cannot guarantee that every letter matches.”
+
+The package verifier checks the package inventory and SHA-256 manifest, refuses extra package files, runs the Lean comparator, the pinned cvc5 binary, and any attached MM0 proofs inside Bubblewrap, and records versions and binary hashes. SHA-256 is a change detector, not an authorship signature. A successful package run means the submitted files passed these checks; it does not establish that the package contains every important source or claim.

@@ -1,5 +1,5 @@
 {
-  "schema_version": 4,
+  "schema_version": 6,
   "id": "synthetic-library-tuesday",
   "published_at": "2026-12-21T00:00:00Z",
   "title": {
@@ -32,7 +32,17 @@
           "en": "Complete fictional rule",
           "he": "הכלל המדומה השלם"
         },
-        "status": "audited"
+        "status": "audited",
+        "source_id": "fictional-library-rule",
+        "boundary": {
+          "kind": "whole_document",
+          "description": {
+            "en": "The fictional example represents one complete invented rule; it is not a real publication boundary.",
+            "he": "הדוגמה הבדיונית מייצגת כלל מומצא שלם אחד; אין כאן גבול של פרסום אמיתי."
+          },
+          "evidence_url": "https://example.org/fictional-library-rule",
+          "state": "unverified"
+        }
       }
     ]
   },
@@ -65,8 +75,18 @@
       "id": "fictional-library-rule",
       "title": "Fictional library rule used only for this demonstration",
       "url": "https://example.org/fictional-library-rule",
-      "author": "Synthetic example",
-      "reference": "No real text or halachic source is represented."
+      "queue_source_id": "fictional-library-rule",
+      "reference": "No real text or halachic source is represented.",
+      "contributors": [
+        {
+          "name": "Synthetic fixture",
+          "role": "unknown",
+          "entity_kind": "unknown",
+          "evidence_url": "https://example.org/fictional-library-rule",
+          "byline_evidence": "Synthetic-only fixture; no real author or institution is represented.",
+          "state": "unverified"
+        }
+      ]
     }
   ],
   "source_notice": {
@@ -76,12 +96,15 @@
   "source_analysis": {
     "engine_id": "synthetic-fixture",
     "engine_version": "1",
+    "approval_id": "synthetic-fixture-unapproved",
     "adapter_sha256": "c89f31ac20efe4b4194de944fc808955cedcd29c4f7cd5a85e0988c54ae31b91",
     "model_id": "synthetic-fixture-no-model",
     "model_sha256": "ca4118dad8181b53f39346792d4c466a6f54be89a8057765d45f68a43c20fbf3",
     "prompt_sha256": "e05eed8cabab74d6ee3df57af7cf81bfe5f0f60113565c2a0b3cdb06099dc015",
-    "input_sha256": "7512778642253868cf08d670eeb47090f1536be057c29450e6fac22b13089d9d",
-    "output_sha256": "269fed44a576cfc2d71e94ea349cd86701837118a0e8d40b7fab4c45bf23a828",
+    "runtime_toolchain_sha256": "eddfc388dbcf6745e143adf20390047f86d48ab97ec75aee6f4b22aff135864a",
+    "evaluation_record_sha256": "d80311f13793e878fb7e72ada70795a6f7dee0fb154ae619256d5244863b596d",
+    "input_sha256": "9f7cd79e92f6978d1aa63f2fa5e36033803370dd68f70895dd02d0f3ba67ba6f",
+    "output_sha256": "d7e2437994e740c9bcb8e37b819808bcc55582d6d31337727eccc534a5ea0e30",
     "deterministic_decode": true,
     "temperature_milli": 0,
     "seed": 0,

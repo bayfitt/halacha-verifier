@@ -11,7 +11,7 @@ kind = "html_index"
 url = "https://www.machonso.org/hamaayan/"
 language = "he"
 scope = "Published journal issues and article index pages"
-eligibility_rule = "Confirm that the entry is a substantive halakhic essay, responsum, or relevant book chapter by an identified author. Ignore editor notes, book notices, replies without substantive argument, and unrelated history."
+eligibility_rule = "Confirm that the entry is a substantive halakhic essay, responsum, relevant book chapter, or substantial researched essay by an identified author. Historical research may qualify on its own merits; distinguish descriptive historical claims from halakhic arguments. Ignore editor notes, book notices, short replies without substantive research, and unrelated entries."
 item_selector = "a[href*='id=']"
 fallback_charset = "windows-1255"
 
@@ -51,8 +51,19 @@ name = "Deracheha published essays"
 kind = "rss"
 url = "https://www.deracheha.org/feed/"
 language = "en"
-scope = "Authored articles on halakhah and women's mitzvot"
-eligibility_rule = "Confirm the essay author, scope, complete article text, primary-source citations, and whether it presents analysis or practical guidance. Treat the result as an argument audit rather than a practical ruling."
+scope = "The default WordPress RSS response (10 entries when checked on 2026-12-22); it does not cover the full site archive. The separately configured paged=2 response adds another bounded set."
+eligibility_rule = "The RSS creator currently supplies the one-word label 'Laurie', which is not enough by itself to establish a named author. Verify each item's first-party full byline or identified institutional author before queueing it. On 2026-12-22, the first-party Motherhood VII page gave the byline Laurie Novick and publication date 2026-12-02, matching the feed date; do not infer that byline or date verification for every item. Also confirm halakhic substance, exact complete work unit, citations, and whether it presents analysis or practical guidance. Treat the result as an argument audit rather than a practical ruling."
+
+# Checked 2026-12-22: WordPress ?paged=2 returned ten older entries, including
+# French-language posts. Page 3 also returned entries but is not configured.
+[[sources]]
+id = "deracheha-published-essays-page-2"
+name = "Deracheha published essays (RSS archive page 2)"
+kind = "rss"
+url = "https://www.deracheha.org/feed/?paged=2"
+language = "mixed"
+scope = "The WordPress RSS archive response for paged=2; it returned 10 entries on 2026-12-22, including French-language posts. This is one explicitly configured page, not the complete archive."
+eligibility_rule = "The RSS creator currently supplies the one-word label 'Laurie', which is not enough by itself to establish a named author. Verify each item's first-party full byline or identified institutional author before queueing it. On 2026-12-22, the first-party Motherhood VII page gave the byline Laurie Novick and publication date 2026-12-02, matching the feed date; do not infer that byline or date verification for every item. Also confirm halakhic substance, exact complete work unit, citations, and whether it presents analysis or practical guidance. Treat the result as an argument audit rather than a practical ruling."
 
 [[sources]]
 id = "kodeshpress-new-arrivals"
@@ -94,3 +105,31 @@ url = "https://thelehrhaus.com/feed/"
 language = "en"
 scope = "Recent essays, commentary, book reviews and other publications from The Lehrhaus"
 eligibility_rule = "Keep only substantial halachic analysis, complete responsa, or researched source essays by named authors or the institution. Confirm the complete original text, exact unit boundary, author and publication date. Exclude general Torah commentary without a halachic argument, editor letters, short notices, and routine practical Q&A."
+
+# Checked 2026-12-22: the official RSS endpoint returned the nine newest
+# Kol Echad articles. The official archive is paginated separately. RSS item
+# dates and full content are present, but its creator is the CMS account
+# "motzeny"; article/index pages must be checked for the actual byline.
+[[sources]]
+id = "ou-kol-echad-latest-articles"
+name = "Orthodox Union Kol Echad latest articles"
+kind = "rss"
+url = "https://www.ou.org/kol-echad/feed/"
+language = "en"
+scope = "The official rolling current-item RSS response (9 entries on 2026-12-22); the paginated archive is separate, so this is not the complete Kol Echad archive"
+eligibility_rule = "Treat this general community feed as a discovery signal only. The feed creator value 'motzeny' is a CMS account, not the human author. Verify the item's complete first-party page and named human or institutional byline, confirm the displayed publication date against the feed date, and check that the exact standalone work contains substantial halakhic reasoning or researched halakhic analysis. Exclude lifestyle/community posts, editor letters, unsigned FAQs, brief practical advice without a substantive argument, and items without a verifiable complete original."
+publication_date_from_feed = true
+
+# Checked 2026-12-22: the official Zomet page identifies volume 46 (5786)
+# and links to its individual article pages. This endpoint covers that volume
+# only; it is not a rolling feed or a scan of the Techumin archive.
+[[sources]]
+id = "zomet-techumin-volume-46"
+name = "Zomet Techumin volume 46 article index"
+kind = "html_index"
+url = "https://zomet.org.il/volume/%D7%9E%D7%95/"
+language = "he"
+scope = "The official article index for Techumin volume 46 (5786) only; this does not cover earlier or later volumes or Zomet's other publication series"
+eligibility_rule = "Treat each selected link as a metadata-only discovery candidate. On the original article page, verify the full human byline, publication date and complete work boundary, and confirm a substantial halachic argument or researched source essay. Record Zomet as publisher/institution, never as the human author. Exclude previews, notices and items without a verifiable complete original."
+item_selector = "a[href*='books.zomet.org.il']"
+fallback_charset = "utf-8"

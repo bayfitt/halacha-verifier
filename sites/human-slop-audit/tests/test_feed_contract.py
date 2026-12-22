@@ -2,11 +2,14 @@ import hashlib
 import importlib.util
 import json
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import unittest
 from unittest import mock
 import xml.etree.ElementTree as ET
 import zipfile
+from scripts.semantic_analyzer_registry import ACCEPTANCE_POLICY_ID, TASK_ACCEPTANCE_THRESHOLDS
 
 MODULE_PATH = Path(__file__).resolve().parents[1] / "build_feeds.py"
 SPEC = importlib.util.spec_from_file_location("build_feeds", MODULE_PATH)
@@ -30,6 +33,249 @@ FIRST_ISSUE = {
         "he": "בשלב זה מתווספת הנחה שהחוליה הקודמת לא ביססה.",
     },
 }
+FIXTURE_APPROVAL_ID = "test-fixture-only-v1"
+FIXTURE_ANALYZER_BINDING = {
+    "engine_id": "synthetic-fixture",
+    "engine_version": "1",
+    "adapter_sha256": "a" * 64,
+    "model_id": "synthetic-fixture-no-model",
+    "model_sha256": "b" * 64,
+    "prompt_sha256": "c" * 64,
+    "runtime_toolchain_sha256": "f" * 64,
+}
+EVALUATION_TASK_IDS = (
+    "source_span_locator",
+    "attribution_historical_layer",
+    "premise_role",
+    "proposition_formalization",
+    "atom_meaning",
+    "material_claim_coverage",
+    "first_issue_classification",
+)
+_EVALUATION_TEMP = None
+FIXTURE_EVALUATION_BYTES = b""
+FIXTURE_EVALUATION_SHA256 = ""
+
+
+def _evaluation_evidence(directory, name, document=None):
+    path = directory / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if document is None:
+        document = {"schema_version": 1, "test_fixture_only": True, "evidence": name}
+    content = json.dumps(document, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    path.write_bytes(content)
+    return {
+        "path": path.relative_to(REPO).as_posix(),
+        "sha256": hashlib.sha256(content).hexdigest(),
+    }
+
+
+def _fixture_evaluation_record(directory):
+    test_items = ["he-test-item", "aramaic-test-item"]
+    test_work_ids = ["he-test-work", "aramaic-test-work"]
+    test_edition_ids = ["he-test-edition", "aramaic-test-edition"]
+    split_items = [
+        {
+            "item_id": "train-item",
+            "source_work_id": "train-work",
+            "source_edition_id": "train-edition",
+            "author_id": "train-author",
+            "historical_period_id": "train-period",
+            "language": "english",
+            "partition": "train",
+        },
+        {
+            "item_id": "validation-item",
+            "source_work_id": "validation-work",
+            "source_edition_id": "validation-edition",
+            "author_id": "validation-author",
+            "historical_period_id": "validation-period",
+            "language": "english",
+            "partition": "validation",
+        },
+        {
+            "item_id": test_items[0],
+            "source_work_id": test_work_ids[0],
+            "source_edition_id": test_edition_ids[0],
+            "author_id": "he-test-author",
+            "historical_period_id": "he-test-period",
+            "language": "hebrew",
+            "partition": "test",
+        },
+        {
+            "item_id": test_items[1],
+            "source_work_id": test_work_ids[1],
+            "source_edition_id": test_edition_ids[1],
+            "author_id": "aramaic-test-author",
+            "historical_period_id": "aramaic-test-period",
+            "language": "aramaic",
+            "partition": "test",
+        },
+    ]
+    task_labels = {task_id: "fixture-label" for task_id in EVALUATION_TASK_IDS}
+    annotation_rows = []
+    adjudication_rows = []
+    runs = [{"run_id": "run-one", "items": []}, {"run_id": "run-two", "items": []}]
+    for item_id in test_items:
+        annotations = []
+        for annotator_id in ("annotator-one", "annotator-two"):
+            evidence = _evaluation_evidence(
+                directory,
+                f"annotations/{item_id}/{annotator_id}.json",
+                {
+                    "schema_version": 1,
+                    "item_id": item_id,
+                    "annotator_id": annotator_id,
+                    "task_labels": task_labels,
+                },
+            )
+            annotations.append({"annotator_id": annotator_id, "evidence": evidence})
+        annotation_rows.append({"item_id": item_id, "annotations": annotations})
+        outcome = _evaluation_evidence(
+            directory,
+            f"adjudications/{item_id}.json",
+            {"schema_version": 1, "item_id": item_id, "task_labels": task_labels},
+        )
+        adjudication_rows.append({"item_id": item_id, "outcome": outcome})
+        for run in runs:
+            output = _evaluation_evidence(
+                directory,
+                f"runs/{run['run_id']}/{item_id}.json",
+                {
+                    "schema_version": 1,
+                    "run_id": run["run_id"],
+                    "item_id": item_id,
+                    "semantic_result": {"task_labels": task_labels},
+                },
+            )
+            run["items"].append({"item_id": item_id, "output": output})
+    return {
+        "schema_version": 1,
+        "evaluation_id": "test-fixture-only-v1",
+        "acceptance_policy_id": ACCEPTANCE_POLICY_ID,
+        "ci_metadata": {
+            "method": "cluster_bootstrap",
+            "unit": "source_work",
+            "seed": 1,
+            "replicates": 1000,
+        },
+        "analyzer_binding": dict(FIXTURE_ANALYZER_BINDING),
+        "held_out_corpus": {
+            "corpus_manifest": _evaluation_evidence(directory, "corpus-manifest.json"),
+            "held_out_manifest": _evaluation_evidence(
+                directory,
+                "held-out-manifest.json",
+                {"schema_version": 1, "item_ids": test_items},
+            ),
+            "split_manifest": _evaluation_evidence(
+                directory,
+                "split-manifest.json",
+                {"schema_version": 1, "items": split_items},
+            ),
+            "source_work_ids": _evaluation_evidence(
+                directory,
+                "source-work-ids.json",
+                {"schema_version": 1, "ids": test_work_ids},
+            ),
+            "annotation_manifest": _evaluation_evidence(
+                directory,
+                "annotation-manifest.json",
+                {"schema_version": 1, "items": annotation_rows},
+            ),
+            "adjudicated_labels": _evaluation_evidence(
+                directory,
+                "adjudicated-labels.json",
+                {"schema_version": 1, "items": adjudication_rows},
+            ),
+            "source_work_count": 2,
+            "source_edition_count": 2,
+            "sample_count": 2,
+            "languages": ["hebrew", "aramaic"],
+            "split_dimensions": ["source_work", "author", "historical_period"],
+            "used_for_model_prompt_or_threshold_selection": False,
+        },
+        "run_profile": {
+            "output_protocol_version": 3,
+            "decoder_settings": _evaluation_evidence(directory, "decoder-settings.json"),
+            "raw_output_manifest": _evaluation_evidence(
+                directory, "raw-output-manifest.json", {"schema_version": 1, "runs": runs}
+            ),
+            "hardware_profile": _evaluation_evidence(directory, "hardware-profile.json"),
+            "repeated_run_count": 2,
+            "compared_item_count": 2,
+            "stable_item_count": 2,
+        },
+        "task_results": [
+            {
+                "task_id": task_id,
+                "sample_count": 2,
+                "true_positive": 2,
+                "false_positive": 0,
+                "false_negative": 0,
+                "exact_match_count": 2,
+                "precision_ci95": [1.0, 1.0],
+                "recall_ci95": [1.0, 1.0],
+                "exact_match_ci95": [1.0, 1.0],
+                "acceptance_thresholds": dict(TASK_ACCEPTANCE_THRESHOLDS[task_id]),
+                "error_analysis": {
+                    "total_errors": 0,
+                    "false_supported": 0,
+                    "false_contradiction": 0,
+                    "false_gap": 0,
+                    "misattributed_source": 0,
+                    "missing_material_claim": 0,
+                    "wrong_source_span": 0,
+                    "summary": "TEST FIXTURE ONLY; no evaluation or analyzer run occurred.",
+                    "report": _evaluation_evidence(
+                        directory,
+                        f"reports/{task_id}.json",
+                        {"schema_version": 1, "task_id": task_id, "items": []},
+                    ),
+                },
+            }
+            for task_id in EVALUATION_TASK_IDS
+        ],
+        "review": {
+            "decision": "approved",
+            "date": "2026-12-22",
+            "rationale": "TEST FIXTURE ONLY; this synthetic record exists to exercise feed validation, not to claim an analyzer evaluation.",
+            "reviewers": [
+                {
+                    "name": "Fixture source-language reviewer",
+                    "role": "source_language_reader",
+                    "qualification": "TEST FIXTURE ONLY; not a person or review.",
+                    "date": "2026-12-22",
+                    "decision": "approved",
+                },
+                {
+                    "name": "Fixture formal-methods reviewer",
+                    "role": "formal_methods_reviewer",
+                    "qualification": "TEST FIXTURE ONLY; not a person or review.",
+                    "date": "2026-12-22",
+                    "decision": "approved",
+                },
+            ],
+        },
+    }
+
+
+def setUpModule():
+    global _EVALUATION_TEMP, FIXTURE_EVALUATION_BYTES, FIXTURE_EVALUATION_SHA256
+    evaluations_root = REPO / "evaluations"
+    evaluations_root.mkdir(parents=True, exist_ok=True)
+    _EVALUATION_TEMP = tempfile.TemporaryDirectory(
+        prefix="hsa-feed-evaluation-fixture-", dir=evaluations_root
+    )
+    record = _fixture_evaluation_record(Path(_EVALUATION_TEMP.name))
+    FIXTURE_EVALUATION_BYTES = json.dumps(
+        record, sort_keys=True, separators=(",", ":")
+    ).encode("utf-8")
+    FIXTURE_EVALUATION_SHA256 = hashlib.sha256(FIXTURE_EVALUATION_BYTES).hexdigest()
+
+
+def tearDownModule():
+    if _EVALUATION_TEMP is not None:
+        _EVALUATION_TEMP.cleanup()
 
 
 def audited_item(lang, package, *, status="supported", first_issue=None):
@@ -57,18 +303,15 @@ def audited_item(lang, package, *, status="supported", first_issue=None):
             "current_unit_id": "chapter-two",
             "queue_ref": {"inventory_id": "fixture-book", "unit_id": "chapter-two"},
             "units": [
-                {"id": "chapter-one", "kind": "self_contained_chapter", "title": {"en": "Chapter one", "he": "פרק ראשון"}, "status": "queued"},
-                {"id": "chapter-two", "kind": "self_contained_chapter", "title": {"en": "Chapter two", "he": "פרק שני"}, "status": "audited"},
-                {"id": "chapter-three", "kind": "self_contained_chapter", "title": {"en": "Chapter three", "he": "פרק שלישי"}, "status": "in_review"},
+                {"id": "chapter-one", "kind": "whole_work", "title": {"en": "Fixture book", "he": "ספר בדיקה"}, "status": "queued", "source_id": "fixture-publisher-id", "boundary": {"kind": "whole_document", "description": {"en": "Synthetic complete unit boundary.", "he": "גבול יחידה שלמה סינתטי."}, "evidence_url": "https://example.invalid/contents?id=1", "state": "publisher_page_checked"}},
+                {"id": "chapter-two", "kind": "self_contained_chapter", "title": {"en": "Chapter two", "he": "פרק שני"}, "status": "audited", "source_id": "fixture-publisher-id", "parent_id": "chapter-one", "boundary": {"kind": "section_heading", "description": {"en": "Synthetic complete unit boundary.", "he": "גבול יחידה שלמה סינתטי."}, "evidence_url": "https://example.invalid/contents?id=2", "state": "publisher_page_checked"}},
+                {"id": "chapter-three", "kind": "self_contained_chapter", "title": {"en": "Chapter three", "he": "פרק שלישי"}, "status": "in_review", "source_id": "fixture-publisher-id", "parent_id": "chapter-one", "boundary": {"kind": "section_heading", "description": {"en": "Synthetic complete unit boundary.", "he": "גבול יחידה שלמה סינתטי."}, "evidence_url": "https://example.invalid/contents?id=3", "state": "publisher_page_checked"}},
             ],
         },
         "source_analysis": {
-            "engine_id": "synthetic-fixture",
-            "engine_version": "1",
-            "adapter_sha256": "a" * 64,
-            "model_id": "synthetic-fixture-no-model",
-            "model_sha256": "b" * 64,
-            "prompt_sha256": "c" * 64,
+            "approval_id": FIXTURE_APPROVAL_ID,
+            **FIXTURE_ANALYZER_BINDING,
+            "evaluation_record_sha256": FIXTURE_EVALUATION_SHA256,
             "input_sha256": "d" * 64,
             "output_sha256": "e" * 64,
             "deterministic_decode": True,
@@ -80,7 +323,10 @@ def audited_item(lang, package, *, status="supported", first_issue=None):
         "summary": {"en": "Synthetic input for feed tests only.", "he": "קלט סינתטי לבדיקת עדכונים בלבד."}[lang],
         "source_notice": SOURCE_NOTICE,
         "findings": [finding],
-        "sources": [{"id": "fixture-citation", "title": "Fixture citation", "url": "https://example.invalid/fixture"}],
+        "sources": [{"id": "fixture-citation", "title": "Fixture citation", "url": "https://example.invalid/fixture?id=fixture-publisher-id", "queue_source_id": "fixture-publisher-id", "contributors": [
+            {"name": "Fixture data", "role": "author", "entity_kind": "human", "evidence_url": "https://example.invalid/byline?id=fixture-publisher-id", "byline_evidence": "Synthetic publisher byline in the fixture.", "state": "publisher_page_checked"},
+            {"name": "Fixture corpus provider", "role": "source_text_provider", "entity_kind": "institution", "evidence_url": "https://example.invalid/provider?id=fixture-publisher-id", "byline_evidence": "Synthetic fixture provider for the source text.", "state": "publisher_page_checked"},
+        ]}],
         "package": package,
     }
 
@@ -147,7 +393,7 @@ def prepare_dist(root, en, he, *, claim_files=None, archive_extra=None, omit_int
                     finding["first_issue_summary"] = {"en": en_finding["first_issue_summary"]["en"], "he": he_finding["first_issue_summary"]["he"]}
                 findings.append(finding)
             package_audit = {
-                "schema_version": 4,
+                "schema_version": build_feeds.AUDIT_SCHEMA_VERSION,
                 "id": en_item["id"],
                 "published_at": en_item["published_at"],
                 "title": {"en": en_item["title"], "he": he_item["title"]},
@@ -195,7 +441,7 @@ def prepare_dist(root, en, he, *, claim_files=None, archive_extra=None, omit_int
         files["audit.json"] = json.dumps(package_audit, ensure_ascii=False).encode("utf-8")
     files.update({name: content.encode("utf-8") if isinstance(content, str) else content for name, content in (archive_extra or {}).items()})
     integrity = {
-        "schema_version": 4,
+        "schema_version": build_feeds.INTEGRITY_SCHEMA_VERSION,
         "algorithm": "sha256",
         "files": {name: hashlib.sha256(content).hexdigest() for name, content in files.items()},
     }
@@ -238,14 +484,23 @@ def prepare_dist(root, en, he, *, claim_files=None, archive_extra=None, omit_int
         for index, unit in enumerate(coverage["units"], start=1):
             queued = {
                 "id": unit["id"],
-                "source_id": str(index),
+                "source_id": unit["source_id"],
+                "parent_id": unit.get("parent_id"),
                 "kind": unit["kind"],
                 "title": unit["title"],
-                "author": item["author"],
-                "source_url": f"https://example.invalid/fixture?id={index}",
+                "contributors": json.loads(json.dumps(item["sources"][0]["contributors"])),
+                "boundary": {
+                    "kind": "whole_document" if unit["kind"] == "whole_work" else "section_heading",
+                    "description": {"en": "Synthetic complete unit boundary.", "he": "גבול יחידה שלמה סינתטי."},
+                    "evidence_url": f"https://example.invalid/contents?id={index}",
+                    "state": "publisher_page_checked",
+                },
+                "source_url": f"https://example.invalid/fixture?id={unit['source_id']}",
                 "status": unit["status"],
                 "reason": {"en": "Synthetic test queue unit.", "he": "יחידת תור סינתטית לבדיקה."},
             }
+            if queued["parent_id"] is None:
+                del queued["parent_id"]
             if unit["status"] == "audited":
                 queued["audit_id"] = audit_by_unit.get((reference["inventory_id"], unit["id"]))
             existing = next((candidate for candidate in issue["units"] if candidate["id"] == queued["id"]), None)
@@ -253,13 +508,44 @@ def prepare_dist(root, en, he, *, claim_files=None, archive_extra=None, omit_int
                 issue["units"].append(queued)
             elif existing != queued:
                 raise AssertionError("test work coverage produces inconsistent queue unit data")
-    queue_data = {"schema_version": 1, "issues": list(queue_issues.values())}
+    queue_data = {"schema_version": 2, "issues": list(queue_issues.values())}
     (dist / "review-queue.json").write_text(json.dumps(queue_data, ensure_ascii=False), encoding="utf-8")
     return dist
 
 
 class FeedContractTests(unittest.TestCase):
     def setUp(self):
+        local_tmp = REPO / "local" / "tmp"
+        local_tmp.mkdir(parents=True, exist_ok=True)
+        self.registry_temp = tempfile.TemporaryDirectory(
+            prefix="hsa-test-analyzer-registry-", dir=local_tmp
+        )
+        self.addCleanup(self.registry_temp.cleanup)
+        registry_root = Path(self.registry_temp.name)
+        self.evaluation_record_path = Path(_EVALUATION_TEMP.name) / "evaluation-record.json"
+        self.evaluation_record_path.write_bytes(FIXTURE_EVALUATION_BYTES)
+        self.analyzer_registry_path = registry_root / "approved-analyzers.json"
+        registry_entry = {
+            "approval_id": FIXTURE_APPROVAL_ID,
+            **FIXTURE_ANALYZER_BINDING,
+            "evaluation_record": {
+                "path": self.evaluation_record_path.relative_to(REPO).as_posix(),
+                "sha256": FIXTURE_EVALUATION_SHA256,
+            },
+        }
+        self.analyzer_registry_path.write_text(
+            json.dumps(
+                {"schema_version": 1, "approved_analyzers": [registry_entry]},
+                sort_keys=True,
+            ),
+            encoding="utf-8",
+        )
+        self.registry_patch = mock.patch.object(
+            build_feeds, "ANALYZER_REGISTRY", self.analyzer_registry_path
+        )
+        self.registry_patch.start()
+        self.addCleanup(self.registry_patch.stop)
+
         self.formal_checker = mock.patch.object(
             build_feeds,
             "run_formal_verifier",
@@ -277,6 +563,7 @@ class FeedContractTests(unittest.TestCase):
         report_cache=None,
         expected_mm0_checks=0,
         expected_mm0_paths=None,
+        require_verifier_provenance=False,
     ):
         links = sum(len(claim.get("argument_chain", [])) for claim in claims)
         mappings = sum(
@@ -288,7 +575,7 @@ class FeedContractTests(unittest.TestCase):
             len(claim.get("atom_formalizations", [])) for claim in claims
         )
         return {
-            "schema_version": 4,
+            "schema_version": build_feeds.FORMAL_REPORT_SCHEMA_VERSION,
             "material_claim_inventory_complete": True,
             "audit_sha256": archive_sha256,
             "claims_checked": len(item["findings"]),
@@ -325,7 +612,7 @@ class FeedContractTests(unittest.TestCase):
         he_item = audited_item("he", {})
         with tempfile.TemporaryDirectory() as tmp:
             dist = prepare_dist(Path(tmp), dataset([en_item]), dataset([he_item]))
-            english, hebrew = build_feeds.build(dist, BASE)
+            english, hebrew = build_feeds.build(dist, BASE, require_verifier_provenance=False)
         en_description = ET.fromstring(english).find("./channel/item/description").text
         he_description = ET.fromstring(hebrew).find("./channel/item/description").text
         self.assertIn("Fixture book · Self-contained chapter: Chapter two", en_description)
@@ -341,7 +628,7 @@ class FeedContractTests(unittest.TestCase):
         he_item["coverage"]["units"][2]["status"] = "excluded"
         with tempfile.TemporaryDirectory() as tmp:
             dist = prepare_dist(Path(tmp), dataset([en_item]), dataset([he_item]))
-            english, _ = build_feeds.build(dist, BASE)
+            english, _ = build_feeds.build(dist, BASE, require_verifier_provenance=False)
         description = ET.fromstring(english).find("./channel/item/description").text
         self.assertIn("1/3 units marked audited; 1 queued; 0 in review; 1 excluded", description)
 
@@ -386,7 +673,7 @@ class FeedContractTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             dist = prepare_dist(Path(directory), dataset([en_item]), dataset([he_item]))
             with self.assertRaisesRegex(ValueError, "needs an explicit editor attestation"):
-                build_feeds.build(dist, BASE)
+                build_feeds.build(dist, BASE, require_verifier_provenance=False)
 
     def test_source_analysis_must_match_downloadable_audit_record(self):
         en_item = audited_item("en", {})
@@ -399,7 +686,7 @@ class FeedContractTests(unittest.TestCase):
                 record["items"][0]["source_analysis"]["model_id"] = "someone-else"
                 path.write_text(json.dumps(record), encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "audit.json source_analysis differs from the published record"):
-                build_feeds.build(dist, BASE)
+                build_feeds.build(dist, BASE, require_verifier_provenance=False)
 
     def test_package_requires_integrity_manifest_and_rejects_unapproved_files(self):
         for options, error in (
@@ -411,7 +698,7 @@ class FeedContractTests(unittest.TestCase):
             with self.subTest(options=options), tempfile.TemporaryDirectory() as tmp:
                 dist = prepare_dist(Path(tmp), dataset([en_item]), dataset([he_item]), **options)
                 with self.assertRaisesRegex(ValueError, error):
-                    build_feeds.build(dist, BASE)
+                    build_feeds.build(dist, BASE, require_verifier_provenance=False)
 
     def test_coverage_requires_unique_units_and_an_audited_current_unit(self):
         item = audited_item("en", {})
@@ -436,6 +723,15 @@ class FeedContractTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "must identify the current coverage unit"):
             build_feeds.validate_coverage(coverage, item["id"], {"fixture-citation"})
 
+    def test_standalone_essay_coverage_requires_checked_boundary(self):
+        item = audited_item("en", {})
+        coverage = item["coverage"]
+        current = next(unit for unit in coverage["units"] if unit["id"] == coverage["current_unit_id"])
+        current["kind"] = "standalone_essay"
+        current.pop("boundary")
+        with self.assertRaisesRegex(ValueError, "complete coverage unit needs a checked boundary"):
+            build_feeds.validate_coverage(coverage, item["id"], {"fixture-citation"})
+
     def test_coverage_maps_must_match_across_languages(self):
         en_item = audited_item("en", {})
         he_item = audited_item("he", {})
@@ -454,7 +750,7 @@ class FeedContractTests(unittest.TestCase):
                 record["items"][0]["coverage"]["units"][0]["status"] = "excluded"
                 path.write_text(json.dumps(record), encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "audit.json coverage differs from the published record"):
-                build_feeds.build(dist, BASE)
+                build_feeds.build(dist, BASE, require_verifier_provenance=False)
 
     def test_site_links_to_proof_library_and_meqorist_guidance(self):
         index = (Path(__file__).resolve().parents[1] / "dist" / "index.html").read_text(encoding="utf-8")
@@ -465,6 +761,24 @@ class FeedContractTests(unittest.TestCase):
         self.assertIn("A checked audit package comes first.", index)
         self.assertIn("This project checks arguments and evidence. It does not issue practical halachic rulings (psak).", index)
         self.assertIn("הפרויקט בודק טיעונים ומקורות, ואינו פוסק הלכה למעשה.", index)
+
+    def test_site_offers_only_a_digest_pinned_synthetic_proof_bundle(self):
+        dist = Path(__file__).resolve().parents[1] / "dist"
+        archive = dist / "packages" / "library-gap-demo-synthetic-v1.zip"
+        index = (dist / "index.html").read_text(encoding="utf-8")
+        self.assertTrue(archive.is_file())
+        archive_bytes = archive.read_bytes()
+        self.assertEqual(len(archive_bytes), 7483)
+        self.assertEqual(
+            hashlib.sha256(archive_bytes).hexdigest(),
+            "8b8939dfbe70c2dc1bb0996712ac2e513d867b3d7c0add76754a055c87e70a02",
+        )
+        self.assertIn('href="./packages/library-gap-demo-synthetic-v1.zip" download', index)
+        self.assertIn("8b8939dfbe70c2dc1bb0996712ac2e513d867b3d7c0add76754a055c87e70a02", index)
+        self.assertIn("7,483 bytes", index)
+        self.assertIn("This is a fictional library-hours example", index)
+        self.assertIn("זוהי דוגמה בדיונית על שעות פתיחה של ספרייה", index)
+        self.assertIn("Quotations come from my personal database. Sefaria links are provided for reference. I cannot guarantee that every letter matches.", index)
 
     def test_formal_gate_fixture_preserves_bilingual_findings_and_notice(self):
         audit = json.loads((REPO / "examples" / "library-gap" / "audit.json").read_text(encoding="utf-8"))
@@ -478,9 +792,93 @@ class FeedContractTests(unittest.TestCase):
     def test_empty_seed_renders_valid_empty_feeds(self):
         with tempfile.TemporaryDirectory() as directory:
             dist = prepare_dist(Path(directory), dataset(), dataset())
-            left, right = build_feeds.build(dist, BASE)
+            left, right = build_feeds.build(dist, BASE, require_verifier_provenance=False)
             self.assertEqual(len(ET.fromstring(left).findall("./channel/item")), 0)
             self.assertEqual(len(ET.fromstring(right).findall("./channel/item")), 0)
+
+    def test_check_mode_does_not_mutate_downloadable_package(self):
+        en = dataset([audited_item("en", {})])
+        he = dataset([audited_item("he", {})])
+        local_tmp = REPO / "local" / "tmp"
+        with tempfile.TemporaryDirectory(dir=local_tmp) as directory:
+            dist = prepare_dist(Path(directory), en, he)
+            english, hebrew = build_feeds.build(dist, BASE, require_verifier_provenance=False)
+            (dist / "feed.xml").write_bytes(english)
+            (dist / "feed-he.xml").write_bytes(hebrew)
+
+            archive = dist / "packages" / "fixture-only-logic.zip"
+            before_bytes = archive.read_bytes()
+            before_stat = archive.stat()
+            with mock.patch.object(
+                sys,
+                "argv",
+                [
+                    "build_feeds.py",
+                    "--base-url",
+                    BASE,
+                    "--dist",
+                    str(dist),
+                    "--check",
+                ],
+            ):
+                self.assertEqual(build_feeds.main(), 0)
+
+            after_stat = archive.stat()
+            self.assertEqual(archive.read_bytes(), before_bytes)
+            self.assertEqual(after_stat.st_ino, before_stat.st_ino)
+            self.assertEqual(after_stat.st_mtime_ns, before_stat.st_mtime_ns)
+            self.assertEqual(after_stat.st_size, before_stat.st_size)
+
+    def test_empty_default_analyzer_registry_blocks_self_consistent_public_feed(self):
+        en_item = audited_item("en", {})
+        he_item = audited_item("he", {})
+        with tempfile.TemporaryDirectory(dir=REPO / "local" / "tmp") as directory:
+            dist = prepare_dist(Path(directory), dataset([en_item]), dataset([he_item]))
+            archive = dist / "packages" / "fixture-only-logic.zip"
+            with zipfile.ZipFile(archive) as package:
+                audit = json.loads(package.read("audit.json"))
+                claims = [
+                    json.loads(package.read(name))
+                    for name in package.namelist()
+                    if name.startswith("claims/") and name.endswith(".json")
+                ]
+            input_digest, output_digest = build_feeds.source_analysis_digests(audit, claims)
+            self.assertEqual(audit["source_analysis"]["input_sha256"], input_digest)
+            self.assertEqual(audit["source_analysis"]["output_sha256"], output_digest)
+
+            with mock.patch.object(
+                build_feeds, "ANALYZER_REGISTRY", REPO / "config" / "approved-analyzers.json"
+            ), self.assertRaisesRegex(ValueError, "source analyzer is not approved for public publication"):
+                build_feeds.build(dist, BASE, require_verifier_provenance=False)
+
+    def test_exact_test_only_analyzer_approval_passes_internal_validation(self):
+        item = audited_item("en", {})
+        self.assertIsNone(
+            build_feeds.validate_source_analysis(
+                item["source_analysis"],
+                item["id"],
+                build_feeds.parse_time(item["published_at"]),
+            )
+        )
+
+    def test_tampered_analyzer_evaluation_record_blocks_validation(self):
+        item = audited_item("en", {})
+        self.evaluation_record_path.write_text(
+            '{"fixture":"changed after approval"}\n', encoding="utf-8"
+        )
+        with self.assertRaisesRegex(ValueError, "evaluation_record SHA-256 does not match its file"):
+            build_feeds.validate_source_analysis(
+                item["source_analysis"],
+                item["id"],
+                build_feeds.parse_time(item["published_at"]),
+            )
+
+    def test_hebrew_personal_database_notice_keeps_letter_match_caveat(self):
+        notice = build_feeds.SOURCE_NOTICE["he"]
+        self.assertEqual(
+            notice,
+            "הציטוטים לקוחים ממסד הנתונים האישי שלי. קישורים לספריא מובאים לעיון. איני יכול להבטיח התאמה של כל אות ואות.",
+        )
 
     def test_published_audit_must_match_an_audited_queue_unit(self):
         en = dataset([audited_item("en", {})])
@@ -492,7 +890,7 @@ class FeedContractTests(unittest.TestCase):
             queue["issues"][0]["units"][1]["audit_id"] = "another-audit"
             queue_path.write_text(json.dumps(queue), encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "queue unit must be marked audited"):
-                build_feeds.build(dist, BASE)
+                build_feeds.build(dist, BASE, require_verifier_provenance=False)
 
     def test_published_coverage_must_match_every_queue_unit(self):
         en = dataset([audited_item("en", {})])
@@ -505,29 +903,114 @@ class FeedContractTests(unittest.TestCase):
             mutations = (
                 lambda units: units[0].update(status="excluded"),
                 lambda units: units[0]["title"].update(en="Renamed sibling chapter"),
-                lambda units: units[0].update(kind="whole_work"),
+                lambda units: units[0].update(kind="research_essay"),
                 lambda units: units.pop(0),
                 lambda units: units.reverse(),
             )
             for mutate in mutations:
-                with self.subTest(mutate=mutate), self.assertRaisesRegex(ValueError, "coverage unit"):
+                with self.subTest(mutate=mutate), self.assertRaisesRegex(ValueError, "coverage unit|queue parent"):
                     changed = json.loads(json.dumps(queue))
                     mutate(changed["issues"][0]["units"])
                     build_feeds.validate_queue_reconciliation(en, changed)
+
+    def test_coverage_boundary_must_match_queue_exactly(self):
+        en_item = audited_item("en", {})
+        he_item = audited_item("he", {})
+        with tempfile.TemporaryDirectory() as directory:
+            dist = prepare_dist(Path(directory), dataset([en_item]), dataset([he_item]))
+            queue_path = dist / "review-queue.json"
+            queue = json.loads(queue_path.read_text(encoding="utf-8"))
+            queue["issues"][0]["units"][1]["boundary"]["description"]["en"] = "Changed boundary text."
+            queue_path.write_text(json.dumps(queue), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "boundary does not match queue inventory"):
+                build_feeds.build(dist, BASE, require_verifier_provenance=False)
+
+    def test_coverage_source_id_joins_through_citation_queue_source_id(self):
+        en_item = audited_item("en", {})
+        he_item = audited_item("he", {})
+        with tempfile.TemporaryDirectory() as directory:
+            dist = prepare_dist(Path(directory), dataset([en_item]), dataset([he_item]))
+            for lang in ("en", "he"):
+                path = dist / f"audits-{lang}.json"
+                record = json.loads(path.read_text(encoding="utf-8"))
+                record["items"][0]["sources"][0]["queue_source_id"] = "different-publisher-id"
+                path.write_text(json.dumps(record), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "coverage source ID does not resolve to a source citation queue_source_id"):
+                build_feeds.build(dist, BASE, require_verifier_provenance=False)
+
+    def test_queue_source_id_must_match_exactly_one_citation(self):
+        item = audited_item("en", {})
+        queue_item = audited_item("he", {})
+        with tempfile.TemporaryDirectory() as directory:
+            dist = prepare_dist(Path(directory), dataset([item]), dataset([queue_item]))
+            queue = json.loads((dist / "review-queue.json").read_text(encoding="utf-8"))
+            duplicate = json.loads(json.dumps(item["sources"][0]))
+            duplicate["id"] = "fixture-second-citation"
+            english = dataset([item])
+            english["items"][0]["sources"].append(duplicate)
+            with self.assertRaisesRegex(ValueError, "must resolve to exactly one audit citation"):
+                build_feeds.validate_queue_reconciliation(english, queue)
+
+    def test_source_text_provider_role_is_checked_and_rendered_bilingually(self):
+        en = dataset([audited_item("en", {})])
+        he = dataset([audited_item("he", {})])
+        with tempfile.TemporaryDirectory() as directory:
+            dist = prepare_dist(Path(directory), en, he)
+            english, hebrew = build_feeds.build(dist, BASE, require_verifier_provenance=False)
+        en_description = ET.fromstring(english).findtext("./channel/item/description")
+        he_description = ET.fromstring(hebrew).findtext("./channel/item/description")
+        self.assertIn("source-text provider", en_description)
+        self.assertIn("ספק הטקסט המקורי", he_description)
+
+    def test_browser_search_matches_all_terms_in_any_order(self):
+        script = Path(__file__).with_name("test_search_contract.js")
+        completed = subprocess.run(["node", str(script)], capture_output=True, text=True, check=False)
+        self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
+
+    def test_typed_citation_contributors_must_match_queue_evidence(self):
+        en = dataset([audited_item("en", {})])
+        he = dataset([audited_item("he", {})])
+        with tempfile.TemporaryDirectory() as directory:
+            dist = prepare_dist(Path(directory), en, he)
+            queue_path = dist / "review-queue.json"
+            queue = json.loads(queue_path.read_text(encoding="utf-8"))
+            queue["issues"][0]["units"][1]["contributors"][0]["byline_evidence"] = "Different publisher evidence."
+            queue_path.write_text(json.dumps(queue), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "typed citation contributors do not match queue evidence"):
+                build_feeds.build(dist, BASE, require_verifier_provenance=False)
 
     def test_audited_queue_unit_must_resolve_to_a_public_audit(self):
         with tempfile.TemporaryDirectory() as directory:
             dist = prepare_dist(Path(directory), dataset(), dataset())
             queue = {
-                "schema_version": 1,
+                "schema_version": 2,
                 "issues": [{
                     "id": "fixture-book",
-                    "units": [{"id": "chapter-two", "status": "audited", "audit_id": "missing-audit"}],
+                    "title": {"en": "Fixture publication", "he": "פרסום בדיקה"},
+                    "publisher": {"en": "Fixture publisher", "he": "מו״ל בדיקה"},
+                    "issue_date_label": {"en": "Fixture date", "he": "תאריך בדיקה"},
+                    "gregorian_publication_date": None,
+                    "contents_url": "https://example.invalid/fixture-contents",
+                    "inventory_basis": {"en": "Synthetic test inventory.", "he": "מלאי בדיקה סינתטי."},
+                    "inventory_complete": True,
+                    "queue_notice": {"en": "Synthetic queue fixture.", "he": "תור בדיקה סינתטי."},
+                    "units": [{
+                        "id": "chapter-two",
+                        "source_id": "fixture-publisher-id",
+                        "kind": "self_contained_chapter",
+                        "title": {"en": "Chapter two", "he": "פרק שני"},
+                        "contributors": [{"name": "Fixture data", "role": "author", "entity_kind": "human", "evidence_url": "https://example.invalid/byline", "byline_evidence": "Synthetic publisher byline.", "state": "publisher_page_checked"}],
+                        "boundary": {"kind": "section_heading", "description": {"en": "Synthetic boundary.", "he": "גבול סינתטי."}, "evidence_url": "https://example.invalid/contents", "state": "publisher_page_checked"},
+                        "source_url": "https://example.invalid/fixture?id=fixture-publisher-id",
+                        "status": "audited",
+                        "reason": {"en": "Synthetic test unit.", "he": "יחידת בדיקה סינתטית."},
+                        "audit_id": "missing-audit",
+                    }],
                 }],
             }
             (dist / "review-queue.json").write_text(json.dumps(queue), encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "has no published audit record"):
-                build_feeds.build(dist, BASE)
+                build_feeds.build(dist, BASE, require_verifier_provenance=False)
 
     def test_formal_checker_failure_blocks_feed_publication(self):
         en = dataset([audited_item("en", {})])
@@ -540,14 +1023,14 @@ class FeedContractTests(unittest.TestCase):
                 side_effect=ValueError("formal proof checker rejected the package: Lean error"),
             ):
                 with self.assertRaisesRegex(ValueError, "formal proof checker rejected the package"):
-                    build_feeds.build(dist, BASE)
+                    build_feeds.build(dist, BASE, require_verifier_provenance=False)
 
     def test_formal_report_rejects_duplicate_malformed_or_extra_findings(self):
         item = audited_item("en", {})
         claim = claim_document(item["findings"][0])
         expected_finding = {"id": CLAIM_ID, "status": "supported"}
         base_report = {
-            "schema_version": 4,
+            "schema_version": build_feeds.FORMAL_REPORT_SCHEMA_VERSION,
             "material_claim_inventory_complete": True,
             "audit_sha256": "a" * 64,
             "claims_checked": 1,
@@ -582,14 +1065,15 @@ class FeedContractTests(unittest.TestCase):
                     ValueError, "formal proof report findings do not match"
                 ):
                     real_run_formal_verifier(
-                        Path("package.zip"), "a" * 64, item, [claim]
+                        Path("package.zip"), "a" * 64, item, [claim],
+                        require_verifier_provenance=False,
                     )
 
     def test_formal_report_rejects_boolean_claim_count(self):
         item = audited_item("en", {})
         claim = claim_document(item["findings"][0])
         report = {
-            "schema_version": 4,
+            "schema_version": build_feeds.FORMAL_REPORT_SCHEMA_VERSION,
             "material_claim_inventory_complete": True,
             "audit_sha256": "a" * 64,
             "claims_checked": True,
@@ -612,7 +1096,7 @@ class FeedContractTests(unittest.TestCase):
         completed = mock.Mock(returncode=0, stdout=json.dumps(report), stderr="")
         with mock.patch.object(build_feeds.subprocess, "run", return_value=completed):
             with self.assertRaisesRegex(ValueError, "does not cover every published claim"):
-                real_run_formal_verifier(Path("package.zip"), "a" * 64, item, [claim])
+                real_run_formal_verifier(Path("package.zip"), "a" * 64, item, [claim], require_verifier_provenance=False)
 
     def test_formal_report_rejects_a_substituted_cvc5_binary(self):
         item = audited_item("en", {})
@@ -624,7 +1108,7 @@ class FeedContractTests(unittest.TestCase):
         completed = mock.Mock(returncode=0, stdout=json.dumps(report), stderr="")
         with mock.patch.object(build_feeds.subprocess, "run", return_value=completed):
             with self.assertRaisesRegex(ValueError, "does not identify the pinned cvc5 binary"):
-                real_run_formal_verifier(Path("package.zip"), "a" * 64, item, [claim])
+                real_run_formal_verifier(Path("package.zip"), "a" * 64, item, [claim], require_verifier_provenance=False)
 
     def test_formal_report_must_count_every_proposition_mapping(self):
         item = audited_item("en", {})
@@ -636,7 +1120,7 @@ class FeedContractTests(unittest.TestCase):
         completed = mock.Mock(returncode=0, stdout=json.dumps(report), stderr="")
         with mock.patch.object(build_feeds.subprocess, "run", return_value=completed):
             with self.assertRaisesRegex(ValueError, "does not cover every proposition-to-formula mapping"):
-                real_run_formal_verifier(Path("package.zip"), "a" * 64, item, [claim])
+                real_run_formal_verifier(Path("package.zip"), "a" * 64, item, [claim], require_verifier_provenance=False)
 
     def test_formal_report_must_count_every_atom_formalization(self):
         item = audited_item("en", {})
@@ -655,7 +1139,7 @@ class FeedContractTests(unittest.TestCase):
         completed = mock.Mock(returncode=0, stdout=json.dumps(report), stderr="")
         with mock.patch.object(build_feeds.subprocess, "run", return_value=completed):
             with self.assertRaisesRegex(ValueError, "does not cover every formal atom meaning"):
-                real_run_formal_verifier(Path("package.zip"), "a" * 64, item, [claim])
+                real_run_formal_verifier(Path("package.zip"), "a" * 64, item, [claim], require_verifier_provenance=False)
 
     def test_proposition_formalization_is_required_and_cannot_be_unresolved(self):
         finding = audited_item("en", {})["findings"][0]
@@ -692,6 +1176,16 @@ class FeedContractTests(unittest.TestCase):
         reason_input, reason_output = build_feeds.source_analysis_digests(audit, [changed_reason])
         self.assertEqual(input_before, reason_input)
         self.assertNotEqual(output_before, reason_output)
+
+    def test_source_analysis_input_digest_binds_queue_source_mapping(self):
+        audit = {"sources": audited_item("en", {})["sources"]}
+        claim = claim_document(audited_item("en", {})["findings"][0])
+        input_before, output_before = build_feeds.source_analysis_digests(audit, [claim])
+        changed_audit = json.loads(json.dumps(audit))
+        changed_audit["sources"][0]["queue_source_id"] = "another-publisher-id"
+        input_after, output_after = build_feeds.source_analysis_digests(changed_audit, [claim])
+        self.assertNotEqual(input_before, input_after)
+        self.assertEqual(output_before, output_after)
 
     def test_atom_glosses_must_cover_and_bind_formula_occurrences(self):
         item = audited_item("en", {})
@@ -742,7 +1236,7 @@ class FeedContractTests(unittest.TestCase):
         row = {
             "claim_id": claim["id"],
             "step_id": "final-link",
-            "checker": "mm0-c-pinned-kernel-sandboxed",
+            "checker": "mm0-c-pinned-reference-checker-sandboxed",
             "inputs": {
                 claim_path: hashlib.sha256(files[claim_path]).hexdigest(),
                 mm0_path: hashlib.sha256(files[mm0_path]).hexdigest(),
@@ -778,7 +1272,7 @@ class FeedContractTests(unittest.TestCase):
         item = audited_item("en", {})
         claim = claim_document(item["findings"][0])
         report = {
-            "schema_version": 4,
+            "schema_version": build_feeds.FORMAL_REPORT_SCHEMA_VERSION,
             "material_claim_inventory_complete": True,
             "audit_sha256": "a" * 64,
             "claims_checked": 1,
@@ -804,13 +1298,16 @@ class FeedContractTests(unittest.TestCase):
             build_feeds.subprocess, "run", return_value=completed
         ) as checker:
             first = real_run_formal_verifier(
-                Path("package.zip"), "a" * 64, item, [claim], cache
+                Path("package.zip"), "a" * 64, item, [claim], cache,
+                require_verifier_provenance=False,
             )
             second = real_run_formal_verifier(
-                Path("package.zip"), "a" * 64, item, [claim], cache
+                Path("package.zip"), "a" * 64, item, [claim], cache,
+                require_verifier_provenance=False,
             )
-        self.assertEqual(first, report)
-        self.assertEqual(second, report)
+        self.assertEqual(first, second)
+        self.assertEqual({key: value for key, value in first.items() if key != "_verified_checker_sha256"}, report)
+        self.assertRegex(first["_verified_checker_sha256"], r"^[a-f0-9]{64}$")
         checker.assert_called_once()
 
     def test_checked_record_has_same_claim_and_attachment_in_both_feeds(self):
@@ -818,7 +1315,7 @@ class FeedContractTests(unittest.TestCase):
         he = dataset([audited_item("he", {})])
         with tempfile.TemporaryDirectory() as directory:
             dist = prepare_dist(Path(directory), en, he)
-            left, right = build_feeds.build(dist, BASE)
+            left, right = build_feeds.build(dist, BASE, require_verifier_provenance=False)
             expected_size = str((dist / "packages/fixture-only-logic.zip").stat().st_size)
             for feed, lang, type_label in ((left, "en", "Interpretive"), (right, "he", "פרשני")):
                 item = ET.fromstring(feed).find("./channel/item")
@@ -839,7 +1336,7 @@ class FeedContractTests(unittest.TestCase):
         he = dataset([audited_item("he", {}, status="logical_gap", first_issue=FIRST_ISSUE)])
         with tempfile.TemporaryDirectory() as directory:
             dist = prepare_dist(Path(directory), en, he)
-            left, right = build_feeds.build(dist, BASE)
+            left, right = build_feeds.build(dist, BASE, require_verifier_provenance=False)
         english = ET.fromstring(left).findtext("./channel/item/description")
         hebrew = ET.fromstring(right).findtext("./channel/item/description")
         self.assertIn("[First logical gap · gap-link] This step adds a premise", english)
@@ -852,7 +1349,7 @@ class FeedContractTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             dist = prepare_dist(Path(directory), en, he)
             with self.assertRaisesRegex(ValueError, "unsupported finding status"):
-                build_feeds.build(dist, BASE)
+                build_feeds.build(dist, BASE, require_verifier_provenance=False)
 
     def test_claim_type_is_required_and_restricted(self):
         en = dataset([audited_item("en", {})])
@@ -861,7 +1358,7 @@ class FeedContractTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             dist = prepare_dist(Path(directory), en, he)
             with self.assertRaisesRegex(ValueError, "unsupported claim type"):
-                build_feeds.build(dist, BASE)
+                build_feeds.build(dist, BASE, require_verifier_provenance=False)
 
     def test_issue_status_requires_link_id_and_bilingual_summary(self):
         en = dataset([audited_item("en", {}, status="contradiction", first_issue=FIRST_ISSUE)])
@@ -873,7 +1370,7 @@ class FeedContractTests(unittest.TestCase):
             del record["items"][0]["findings"][0]["first_issue_summary"]
             path.write_text(json.dumps(record), encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "bilingual first_issue_summary"):
-                build_feeds.build(dist, BASE)
+                build_feeds.build(dist, BASE, require_verifier_provenance=False)
 
     def test_first_issue_link_id_uses_link_slug_format(self):
         invalid_issue = {"id": "1not-a-link", "summary": FIRST_ISSUE["summary"]}
@@ -882,7 +1379,7 @@ class FeedContractTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             dist = prepare_dist(Path(directory), en, he)
             with self.assertRaisesRegex(ValueError, "valid first_issue_link_id"):
-                build_feeds.build(dist, BASE)
+                build_feeds.build(dist, BASE, require_verifier_provenance=False)
 
     def test_supported_or_conditional_finding_rejects_first_issue_fields(self):
         for status in ("supported", "conditional"):
@@ -893,7 +1390,7 @@ class FeedContractTests(unittest.TestCase):
                 with tempfile.TemporaryDirectory() as directory:
                     dist = prepare_dist(Path(directory), en, he)
                     with self.assertRaisesRegex(ValueError, "must not name a first issue"):
-                        build_feeds.build(dist, BASE)
+                        build_feeds.build(dist, BASE, require_verifier_provenance=False)
 
     def test_first_issue_must_match_earliest_package_link(self):
         en = dataset([audited_item("en", {}, status="logical_gap", first_issue=FIRST_ISSUE)])
@@ -929,7 +1426,7 @@ class FeedContractTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             dist = prepare_dist(Path(directory), en, he, claim_files=claim_files)
             with self.assertRaisesRegex(ValueError, "does not match the earliest issue"):
-                build_feeds.build(dist, BASE)
+                build_feeds.build(dist, BASE, require_verifier_provenance=False)
 
     def test_package_requires_both_json_claim_and_lean_source(self):
         en = dataset([audited_item("en", {})])
@@ -937,13 +1434,13 @@ class FeedContractTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             dist = prepare_dist(Path(directory), en, he, claim_files={f"claims/{CLAIM_ID}.lean": "theorem fixture : True := by trivial"})
             with self.assertRaisesRegex(ValueError, "missing claims/toy-if-a-then-b.json"):
-                build_feeds.build(dist, BASE)
+                build_feeds.build(dist, BASE, require_verifier_provenance=False)
         en = dataset([audited_item("en", {})])
         he = dataset([audited_item("he", {})])
         with tempfile.TemporaryDirectory() as directory:
             dist = prepare_dist(Path(directory), en, he, claim_files={f"claims/{CLAIM_ID}.json": json.dumps(claim_document(en["items"][0]["findings"][0]))})
             with self.assertRaisesRegex(ValueError, "missing claims/toy-if-a-then-b.lean"):
-                build_feeds.build(dist, BASE)
+                build_feeds.build(dist, BASE, require_verifier_provenance=False)
 
     def test_archive_digest_and_size_are_checked_against_the_file(self):
         en = dataset([audited_item("en", {})])
@@ -953,7 +1450,7 @@ class FeedContractTests(unittest.TestCase):
             with (dist / "packages/fixture-only-logic.zip").open("ab") as archive:
                 archive.write(b"changed after digest")
             with self.assertRaisesRegex(ValueError, "size or SHA-256"):
-                build_feeds.build(dist, BASE)
+                build_feeds.build(dist, BASE, require_verifier_provenance=False)
 
     def test_localized_package_digests_must_match(self):
         en = dataset([audited_item("en", {})])
@@ -962,9 +1459,26 @@ class FeedContractTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "package differs"):
             build_feeds.parity(en, he)
 
+    def test_bilingual_feeds_must_share_build_timestamp(self):
+        en = dataset()
+        he = dataset()
+        he["generated_at"] = "2026-12-21T17:44:00Z"
+        with self.assertRaisesRegex(ValueError, "different build timestamps"):
+            build_feeds.parity(en, he)
+
+    def test_item_publication_time_cannot_follow_feed_build_time(self):
+        en = dataset([audited_item("en", {})])
+        he = dataset([audited_item("he", {})])
+        for record in (en, he):
+            record["generated_at"] = "2026-12-21T11:00:00Z"
+        with tempfile.TemporaryDirectory() as directory:
+            dist = prepare_dist(Path(directory), en, he)
+            with self.assertRaisesRegex(ValueError, "publication time is later than the feed build time"):
+                build_feeds.build(dist, BASE, require_verifier_provenance=False)
+
     def test_site_origin_must_use_clean_https_origin(self):
         with self.assertRaisesRegex(ValueError, "site-root HTTPS"):
-            build_feeds.build(Path("."), "http://not-https.example.site")
+            build_feeds.build(Path("."), "http://not-https.example.site", require_verifier_provenance=False)
 
 
 if __name__ == "__main__":

@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "id": "etzion-orach-chaim-siman-217",
   "publication": {
     "title": {
@@ -35,12 +35,54 @@
         "en": "Siman 217 | On Which Pleasant Smells Does One Not Make a Bracha?",
         "he": "סימן רי״ז | על אילו ריחות טובים אין מברכים?"
       },
-      "author": "Amitai Bar-Tikva",
       "source_url": "https://www.etzion.org.il/sites/default/files/2026-12/Orach%20Chaim%20217%20-%20with%20Shulchan%20Arukh%20KiPshuto.pdf",
       "status": "queued",
       "reason": {
         "en": "The institution labels the linked lesson a short dvar Torah and identifies Amitai Bar-Tikva and the date. The official PDF covers se'ifim 1–8, giving a complete siman boundary. The PDF includes third-party AlHaTorah text, Shulchan Arukh KiPshuto commentary, and a Claude translation; it is linked only and is not copied into this repository.",
         "he": "המוסד מציין שהשיעור המקושר הוא דבר תורה קצר ומזהה את אמיתי בר־תקוה ואת התאריך. קובץ ה־PDF הרשמי כולל סעיפים א–ח ומגדיר גבול של סימן שלם. הקובץ כולל טקסט מצד שלישי מאתר על התורה, פירוש שולחן ערוך כפשוטו ותרגום של Claude; הוא מקושר בלבד ואינו מועתק למאגר זה."
+      },
+      "contributors": [
+        {
+          "name": "Amitai Bar-Tikva",
+          "role": "author",
+          "entity_kind": "human",
+          "evidence_url": "https://www.etzion.org.il/en/halakha/orach-chaim/topics-orach-chaim/siman-217-which-pleasant-smells-does-one-not-make-bracha",
+          "byline_evidence": "The Etzion lesson page identifies Amitai Bar-Tikva as the lesson author.",
+          "state": "publisher_page_checked"
+        },
+        {
+          "name": "AlHaTorah",
+          "role": "source_text_provider",
+          "entity_kind": "institution",
+          "evidence_url": "https://www.etzion.org.il/sites/default/files/2026-12/Orach%20Chaim%20217%20-%20with%20Shulchan%20Arukh%20KiPshuto.pdf",
+          "byline_evidence": "The linked PDF credits the Hebrew source as 'from AlHaTorah.org'; this identifies the source-text provider, not the author.",
+          "state": "publisher_page_checked"
+        },
+        {
+          "name": "Rabbi Shaul David Botschko",
+          "role": "commentator",
+          "entity_kind": "human",
+          "evidence_url": "https://www.etzion.org.il/sites/default/files/2026-12/Orach%20Chaim%20217%20-%20with%20Shulchan%20Arukh%20KiPshuto.pdf",
+          "byline_evidence": "The linked PDF credits the Shulchan Arukh KiPshuto commentary to Rabbi Shaul David Botschko.",
+          "state": "publisher_page_checked"
+        },
+        {
+          "name": "Claude",
+          "role": "translator",
+          "entity_kind": "system",
+          "evidence_url": "https://www.etzion.org.il/sites/default/files/2026-12/Orach%20Chaim%20217%20-%20with%20Shulchan%20Arukh%20KiPshuto.pdf",
+          "byline_evidence": "The linked PDF identifies Claude as the English translator.",
+          "state": "publisher_page_checked"
+        }
+      ],
+      "boundary": {
+        "kind": "page_range",
+        "description": {
+          "en": "The linked PDF includes Orach Chaim 217, se’ifim 1–8 (all eight se’ifim). This records the selected siman boundary; the surrounding lesson and its other credits are distinct.",
+          "he": "קובץ ה־PDF המקושר כולל את אורח חיים רי״ז, סעיפים א–ח (כל שמונת הסעיפים). זהו גבול הסימן שנבחר; השיעור שסביבו ושאר הקרדיטים שבו הם יחידות נפרדות."
+        },
+        "evidence_url": "https://www.etzion.org.il/sites/default/files/2026-12/Orach%20Chaim%20217%20-%20with%20Shulchan%20Arukh%20KiPshuto.pdf",
+        "state": "publisher_page_checked"
       }
     }
   ]

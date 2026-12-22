@@ -29,7 +29,7 @@ enum Command {
         #[arg(long)]
         json: bool,
     },
-    /// Replay Lean proofs, formula-derived cvc5 checks and any attached MM0 kernel checks in a ZIP or directory.
+    /// Replay Lean proofs, formula-derived cvc5 checks and any attached MM0 reference-checker checks in a ZIP or directory.
     Verify {
         package: PathBuf,
         #[arg(long)]
@@ -91,18 +91,24 @@ fn print_report(report: &VerificationReport, json: bool) -> Result<(), Box<dyn s
     println!("SHA-256: {}", report.audit_sha256);
     println!("Claims: {}", report.claims_checked);
     println!(
-        "Formula atom meanings checked: {}",
+        "Formula atoms with a structured definition: {}",
         report.atom_formalizations_checked
     );
     println!(
-        "Source mappings checked: {}",
+        "Source mapping records structurally checked: {}",
         report.source_mappings_checked
     );
-    println!("Argument links checked by Lean: {}", report.lean_checks);
+    println!(
+        "Formal argument links replayed by Lean: {}",
+        report.lean_checks
+    );
     println!("cvc5 runs: {}", report.solver_checks);
-    println!("MM0 kernel checks: {}", report.mm0_checks);
+    println!("MM0 reference-checker checks: {}", report.mm0_checks);
     println!("Files hashed: {}", report.files_checked);
     println!("Sandboxed: {}", report.sandboxed);
+    println!(
+        "Boundary: replay does not prove that a source reading, translation, attribution, or formula meaning is correct."
+    );
     for finding in &report.findings {
         println!("{}: {}", finding.id, finding.status.label());
     }

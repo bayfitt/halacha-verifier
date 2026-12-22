@@ -14,14 +14,16 @@ use zip::{DateTime, ZipArchive, ZipWriter, write::SimpleFileOptions};
 
 mod mm0;
 
-pub const AUDIT_SCHEMA_VERSION: u16 = 4;
+pub const AUDIT_SCHEMA_VERSION: u16 = 6;
 pub const CLAIM_SCHEMA_VERSION: u16 = 6;
+const INTEGRITY_SCHEMA_VERSION: u16 = 2;
 const MAX_ARCHIVE_BYTES: u64 = 512 * 1024 * 1024;
 const MAX_ARCHIVE_ENTRIES: usize = 4096;
 const MAX_ENTRY_BYTES: u64 = 64 * 1024 * 1024;
 const CVC5_LINUX_X86_64_SHA256: &str =
     "f8ddc08a292b0d21ff0ec68371c742c14abe09df3a118ba913ec7e47459b602c";
 pub const SOURCE_NOTICE_EN: &str = "Quotations come from my personal database. Sefaria links are provided for reference. I cannot guarantee that every letter matches.";
+pub const SOURCE_NOTICE_HE: &str = "הציטוטים לקוחים ממסד הנתונים האישי שלי. קישורים לספריא מובאים לעיון. איני יכול להבטיח התאמה של כל אות ואות.";
 
 #[derive(Debug, Error)]
 pub enum VerifyError {
@@ -104,10 +106,79 @@ pub struct Citation {
     pub id: String,
     pub title: String,
     pub url: String,
+    /// Stable intake-queue source identity. This remains separate from `id`,
+    /// which is the alpha-leading identifier used by claim source mappings.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub author: Option<String>,
+    pub queue_source_id: Option<String>,
+    /// Editorially recorded contributor and byline evidence. This is not a
+    /// machine-verified claim about authorship or source authenticity.
+    pub contributors: Vec<Contributor>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reference: Option<String>,
+}
+
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Contributor {
+    pub name: String,
+    pub role: ContributorRole,
+    pub entity_kind: ContributorEntityKind,
+    pub evidence_url: String,
+    /// The exact byline/credit text or a concise note describing what the
+    /// linked publisher page shows. Its state remains an editorial record.
+    pub byline_evidence: String,
+    pub state: ContributorEvidenceState,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ContributorRole {
+    Author,
+    Publisher,
+    Editor,
+    Translator,
+    Commentator,
+    SourceTextAuthor,
+    SourceTextProvider,
+    Unknown,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ContributorEntityKind {
+    Human,
+    Institution,
+    System,
+    Unknown,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ContributorEvidenceState {
+    PublisherPageChecked,
+    FeedObserved,
+    Unverified,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CoverageBoundaryKind {
+    PublisherContentsEntry,
+    PageRange,
+    SectionHeading,
+    ReplyLetter,
+    WholeDocument,
+    EditorialBoundary,
+    Other,
+}
+
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct CoverageBoundary {
+    pub kind: CoverageBoundaryKind,
+    pub description: LocalizedText,
+    pub evidence_url: String,
+    pub state: ContributorEvidenceState,
 }
 
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
@@ -142,12 +213,18 @@ pub struct SourceAnalysisRun {
     /// Exact analysis adapter build. Its binary or container digest is recorded below.
     pub engine_id: String,
     pub engine_version: String,
+    /// Explicit row identifier from the repository's reviewed analyzer registry.
+    pub approval_id: String,
     pub adapter_sha256: String,
     /// Exact model identifier and weights or served-image digest.
     pub model_id: String,
     pub model_sha256: String,
     /// The prompt/rule bundle is pinned independently of the adapter.
     pub prompt_sha256: String,
+    /// Digest of the pinned runtime and solver/toolchain bundle.
+    pub runtime_toolchain_sha256: String,
+    /// Digest of the versioned held-out evaluation record for this approval.
+    pub evaluation_record_sha256: String,
     /// Digests bind source passages, proposition and atom formalizations, and their assessments.
     pub input_sha256: String,
     pub output_sha256: String,
@@ -165,6 +242,16 @@ pub struct CoverageUnit {
     pub kind: CoverageUnitKind,
     pub title: LocalizedText,
     pub status: CoverageUnitStatus,
+    /// Stable source identifier shared with the editorial intake queue. This
+    /// may be numeric because some publishers use article IDs as identities.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub parent_id: Option<String>,
+    /// Publisher evidence for the selected work-unit boundary. Complete
+    /// units must carry this record; its state is still editorial evidence.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub boundary: Option<CoverageBoundary>,
 }
 
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
@@ -554,6 +641,11 @@ pub struct CheckResult {
     pub context_output_sha256: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub model: Option<BTreeMap<String, bool>>,
+    /// For a logical-gap result, a second model satisfying the same premises
+    /// and the conclusion. Together with `model` (which falsifies the
+    /// conclusion), this proves that the premises entail neither polarity.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub positive_model: Option<BTreeMap<String, bool>>,
     pub output_sha256: String,
     pub sandboxed: bool,
 }
@@ -619,6 +711,15 @@ fn valid_id(id: &str) -> bool {
         && id.as_bytes()[0].is_ascii_lowercase()
 }
 
+fn valid_source_id(id: &str) -> bool {
+    !id.is_empty()
+        && id.len() <= 80
+        && id.bytes().all(|byte| {
+            byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-' || byte == b'_'
+        })
+        && id.as_bytes()[0].is_ascii_alphanumeric()
+}
+
 fn validate_url(url: &str) -> Result<(), VerifyError> {
     let Some(authority) = url
         .strip_prefix("https://")
@@ -634,6 +735,20 @@ fn validate_url(url: &str) -> Result<(), VerifyError> {
         )));
     }
     Ok(())
+}
+
+fn validate_contributor(contributor: &Contributor) -> Result<(), VerifyError> {
+    if contributor.name.trim().is_empty() || contributor.name.len() > 512 {
+        return Err(VerifyError::Invalid(
+            "contributor name must be nonempty and within the size limit".into(),
+        ));
+    }
+    if contributor.byline_evidence.trim().is_empty() || contributor.byline_evidence.len() > 8192 {
+        return Err(VerifyError::Invalid(
+            "contributor byline evidence must be nonempty and within the size limit".into(),
+        ));
+    }
+    validate_url(&contributor.evidence_url)
 }
 
 fn parse_rfc3339_shape(value: &str) -> bool {
@@ -787,9 +902,9 @@ pub fn parse_audit(root: &Path) -> Result<AuditRecord, VerifyError> {
     require_bilingual("title", &audit.title)?;
     require_bilingual("summary", &audit.summary)?;
     require_bilingual("source_notice", &audit.source_notice)?;
-    if audit.source_notice.en != SOURCE_NOTICE_EN {
+    if audit.source_notice.en != SOURCE_NOTICE_EN || audit.source_notice.he != SOURCE_NOTICE_HE {
         return Err(VerifyError::Invalid(
-            "source_notice.en must use the approved concise personal-database notice".into(),
+            "source_notice must use the approved bilingual personal-database notice".into(),
         ));
     }
     if audit.author.trim().is_empty() || audit.work.trim().is_empty() {
@@ -839,6 +954,7 @@ pub fn parse_audit(root: &Path) -> Result<AuditRecord, VerifyError> {
         }
     }
     let mut source_ids = BTreeSet::new();
+    let mut queue_source_ids = BTreeSet::new();
     for source in &audit.sources {
         if !valid_id(&source.id) || !source_ids.insert(source.id.clone()) {
             return Err(VerifyError::Invalid(
@@ -851,9 +967,26 @@ pub fn parse_audit(root: &Path) -> Result<AuditRecord, VerifyError> {
             ));
         }
         validate_url(&source.url)?;
+        if let Some(queue_source_id) = &source.queue_source_id {
+            if !valid_source_id(queue_source_id)
+                || !queue_source_ids.insert(queue_source_id.clone())
+            {
+                return Err(VerifyError::Invalid(
+                    "queue source ids must be valid and unique across citation records".into(),
+                ));
+            }
+        }
+        if source.contributors.is_empty() {
+            return Err(VerifyError::Invalid(
+                "every citation must carry at least one typed contributor record".into(),
+            ));
+        }
+        for contributor in &source.contributors {
+            validate_contributor(contributor)?;
+        }
     }
     validate_source_analysis_run(&audit.source_analysis, &audit.published_at)?;
-    validate_work_coverage(&audit.coverage, &source_ids)?;
+    validate_work_coverage(&audit.coverage, &source_ids, &queue_source_ids)?;
     Ok(audit)
 }
 
@@ -876,10 +1009,17 @@ fn validate_source_analysis_run(
             "source analysis must identify its engine, engine version and model".into(),
         ));
     }
+    if !valid_id(&run.approval_id) {
+        return Err(VerifyError::Invalid(
+            "source analysis approval_id must be a lowercase slug".into(),
+        ));
+    }
     for (field, digest) in [
         ("adapter_sha256", &run.adapter_sha256),
         ("model_sha256", &run.model_sha256),
         ("prompt_sha256", &run.prompt_sha256),
+        ("runtime_toolchain_sha256", &run.runtime_toolchain_sha256),
+        ("evaluation_record_sha256", &run.evaluation_record_sha256),
         ("input_sha256", &run.input_sha256),
         ("output_sha256", &run.output_sha256),
     ] {
@@ -943,6 +1083,7 @@ fn validate_source_mapping(mapping: &SourceMapping) -> Result<(), VerifyError> {
 fn validate_work_coverage(
     coverage: &WorkCoverage,
     source_ids: &BTreeSet<String>,
+    queue_source_ids: &BTreeSet<String>,
 ) -> Result<(), VerifyError> {
     if !valid_id(&coverage.work_id) || !valid_id(&coverage.current_unit_id) {
         return Err(VerifyError::Invalid(
@@ -1000,6 +1141,46 @@ fn validate_work_coverage(
             ));
         }
         require_bilingual("coverage unit title", &unit.title)?;
+        let complete_boundary_required = matches!(
+            unit.kind,
+            CoverageUnitKind::WholeWork
+                | CoverageUnitKind::CompleteSiman
+                | CoverageUnitKind::CompleteTeshuvah
+                | CoverageUnitKind::SelfContainedChapter
+                | CoverageUnitKind::StandaloneEssay
+        );
+        if let Some(source_id) = &unit.source_id {
+            if !valid_source_id(source_id) {
+                return Err(VerifyError::Invalid(format!(
+                    "coverage unit {} has an invalid stable source id",
+                    unit.id
+                )));
+            }
+        }
+        if complete_boundary_required && unit.source_id.is_none() {
+            return Err(VerifyError::Invalid(format!(
+                "complete coverage unit {} needs a stable source id",
+                unit.id
+            )));
+        }
+        if complete_boundary_required && unit.boundary.is_none() {
+            return Err(VerifyError::Invalid(format!(
+                "complete coverage unit {} needs an explicit boundary record",
+                unit.id
+            )));
+        }
+        if let Some(parent_id) = &unit.parent_id {
+            if !valid_id(parent_id) {
+                return Err(VerifyError::Invalid(format!(
+                    "coverage unit {} has an invalid parent id",
+                    unit.id
+                )));
+            }
+        }
+        if let Some(boundary) = &unit.boundary {
+            require_bilingual("coverage unit boundary description", &boundary.description)?;
+            validate_url(&boundary.evidence_url)?;
+        }
         if unit.id == coverage.current_unit_id {
             if current_unit_seen || unit.status != CoverageUnitStatus::Audited {
                 return Err(VerifyError::Invalid(
@@ -1009,9 +1190,62 @@ fn validate_work_coverage(
             current_unit_seen = true;
         }
     }
+    let units_by_id = coverage
+        .units
+        .iter()
+        .map(|unit| (unit.id.as_str(), unit))
+        .collect::<BTreeMap<_, _>>();
+    for unit in &coverage.units {
+        if let Some(parent_id) = &unit.parent_id {
+            let Some(parent) = units_by_id.get(parent_id.as_str()) else {
+                return Err(VerifyError::Invalid(format!(
+                    "coverage unit {} refers to missing parent {parent_id}",
+                    unit.id
+                )));
+            };
+            if parent.id == unit.id
+                || unit.source_id.is_none()
+                || parent.source_id.is_none()
+                || unit.source_id != parent.source_id
+            {
+                return Err(VerifyError::Invalid(format!(
+                    "coverage unit {} must share a source id with a distinct parent",
+                    unit.id
+                )));
+            }
+        }
+        let mut ancestors = BTreeSet::new();
+        let mut cursor = Some(unit);
+        while let Some(current) = cursor {
+            if !ancestors.insert(current.id.as_str()) {
+                return Err(VerifyError::Invalid(
+                    "coverage parent relationships must not contain cycles".into(),
+                ));
+            }
+            cursor = current
+                .parent_id
+                .as_deref()
+                .and_then(|parent_id| units_by_id.get(parent_id).copied());
+        }
+    }
     if !current_unit_seen {
         return Err(VerifyError::Invalid(
             "current_unit_id must identify a listed coverage unit".into(),
+        ));
+    }
+    let current_unit = coverage
+        .units
+        .iter()
+        .find(|unit| unit.id == coverage.current_unit_id)
+        .expect("current unit was checked above");
+    if current_unit
+        .source_id
+        .as_ref()
+        .is_none_or(|source_id| !queue_source_ids.contains(source_id))
+    {
+        return Err(VerifyError::Invalid(
+            "current coverage unit source id must match exactly one citation queue_source_id"
+                .into(),
         ));
     }
     Ok(())
@@ -1149,7 +1383,7 @@ pub fn check_integrity(root: &Path) -> Result<(usize, String), VerifyError> {
     let integrity_bytes =
         fs::read(&integrity_path).map_err(|error| io_error(&integrity_path, error))?;
     let integrity: IntegrityFile = serde_json::from_slice(&integrity_bytes)?;
-    if integrity.schema_version != AUDIT_SCHEMA_VERSION || integrity.algorithm != "sha256" {
+    if integrity.schema_version != INTEGRITY_SCHEMA_VERSION || integrity.algorithm != "sha256" {
         return Err(VerifyError::Invalid(
             "integrity manifest must use schema 2 and sha256".into(),
         ));
@@ -1675,13 +1909,13 @@ fn source_analysis_digests(
         }
     }
     let input = serde_json::json!({
-        "schema_version": 3,
+        "schema_version": 4,
         "mappings": input_rows,
         "formalizations": formalization_inputs,
         "atom_formalizations": atom_formalization_inputs,
     });
     let output = serde_json::json!({
-        "schema_version": 3,
+        "schema_version": 4,
         "mappings": output_rows,
         "formalizations": formalization_outputs,
         "atom_formalizations": atom_formalization_outputs,
@@ -1882,13 +2116,17 @@ fn link_theorem_name(link: &ArgumentLink) -> String {
 fn lean_result_type(status: FindingStatus, premises_name: &str, conclusion_name: &str) -> String {
     match status {
         FindingStatus::Supported | FindingStatus::Conditional => {
-            format!("HalachaVerifier.Entails {premises_name} {conclusion_name}")
+            format!(
+                "HalachaVerifier.HasModel {premises_name} ∧ HalachaVerifier.Entails {premises_name} {conclusion_name}"
+            )
         }
         FindingStatus::LogicalGap => {
-            format!("HalachaVerifier.Counterexample {premises_name} {conclusion_name}")
+            format!("HalachaVerifier.UnderDetermined {premises_name} {conclusion_name}")
         }
         FindingStatus::Contradiction => {
-            format!("HalachaVerifier.Refutes {premises_name} {conclusion_name}")
+            format!(
+                "HalachaVerifier.HasModel {premises_name} ∧ HalachaVerifier.Refutes {premises_name} {conclusion_name}"
+            )
         }
         FindingStatus::InternalInconsistency => {
             format!("¬ HalachaVerifier.HasModel {premises_name}")
@@ -2145,6 +2383,65 @@ fn parse_solver_model(
     Ok(model)
 }
 
+fn validate_model_polarity(
+    premises: &[&Formula],
+    conclusion: &Formula,
+    model: &BTreeMap<AtomKey, bool>,
+    conclusion_holds: bool,
+    claim_id: &str,
+    step_id: &str,
+    polarity_name: &str,
+) -> Result<(), VerifyError> {
+    let premises_hold = premises
+        .iter()
+        .all(|formula| formula.evaluate(model).unwrap_or(false));
+    let observed_conclusion = conclusion.evaluate(model)?;
+    if !premises_hold || observed_conclusion != conclusion_holds {
+        return Err(VerifyError::Tool(format!(
+            "cvc5 {polarity_name} witness for claim {claim_id}, step {step_id} failed independent evaluation"
+        )));
+    }
+    Ok(())
+}
+
+fn validate_logical_gap_witnesses(
+    premises: &[&Formula],
+    conclusion: &Formula,
+    negative_model: &BTreeMap<AtomKey, bool>,
+    positive_model: &BTreeMap<AtomKey, bool>,
+    claim_id: &str,
+    step_id: &str,
+) -> Result<(), VerifyError> {
+    validate_model_polarity(
+        premises,
+        conclusion,
+        negative_model,
+        false,
+        claim_id,
+        step_id,
+        "negative-polarity logical-gap",
+    )?;
+    validate_model_polarity(
+        premises,
+        conclusion,
+        positive_model,
+        true,
+        claim_id,
+        step_id,
+        "positive-polarity logical-gap",
+    )
+}
+
+fn combined_logical_gap_output_sha256(negative: &str, positive: &str) -> String {
+    let mut digest = Sha256::new();
+    digest.update(b"halacha-verifier/logical-gap-models/v1\0");
+    digest.update((negative.len() as u64).to_be_bytes());
+    digest.update(negative.as_bytes());
+    digest.update((positive.len() as u64).to_be_bytes());
+    digest.update(positive.as_bytes());
+    hex::encode(digest.finalize())
+}
+
 fn execute_smt(query: &str, claim_id: &str, step_id: &str) -> Result<String, VerifyError> {
     let staging = create_staging_dir()?;
     let input = staging.path().join(format!("{step_id}.smt2"));
@@ -2199,6 +2496,7 @@ fn run_solver(
         String,
         BTreeMap<String, String>,
         Option<BTreeMap<String, bool>>,
+        Option<BTreeMap<String, bool>>,
         usize,
         Option<String>,
         Option<String>,
@@ -2245,55 +2543,102 @@ fn run_solver(
     } else {
         (None, None)
     };
+    if link.status == FindingStatus::LogicalGap {
+        // A missing derivation is not the same as a contradiction. Require a
+        // model with the conclusion false and another model with it true,
+        // both satisfying every premise. One negative-polarity witness alone
+        // also exists whenever the premises entail the negation of the
+        // conclusion, which must be reported as a contradiction.
+        let (negative_query, names) =
+            render_solver_query(&premises, conclusion, FindingStatus::LogicalGap, true);
+        let negative_output = execute_smt(&negative_query, &claim.id, &link.id)?;
+        runs += 1;
+        let negative_result = parse_satisfiability_result(
+            &negative_output,
+            &claim.id,
+            &link.id,
+            "negative-polarity logical-gap check",
+        )?;
+        if negative_result != "sat" {
+            return Err(VerifyError::Tool(format!(
+                "claim {} expected a counterexample model for logical gap {}, got {}",
+                claim.id, link.id, negative_result
+            )));
+        }
+        let negative_model = parse_solver_model(&negative_output, &names)?;
+
+        let (positive_query, positive_names) =
+            render_solver_query(&premises, conclusion, FindingStatus::Contradiction, true);
+        let positive_output = execute_smt(&positive_query, &claim.id, &link.id)?;
+        runs += 1;
+        let positive_result = parse_satisfiability_result(
+            &positive_output,
+            &claim.id,
+            &link.id,
+            "positive-polarity logical-gap check",
+        )?;
+        if positive_result != "sat" {
+            return Err(VerifyError::Tool(format!(
+                "claim {} has no model satisfying the conclusion under the premises; classify logical gap {} as a contradiction",
+                claim.id, link.id
+            )));
+        }
+        let positive_model = parse_solver_model(&positive_output, &positive_names)?;
+        validate_logical_gap_witnesses(
+            &premises,
+            conclusion,
+            &negative_model,
+            &positive_model,
+            &claim.id,
+            &link.id,
+        )?;
+
+        inputs.insert(
+            format!("generated/{}.negative.smt2", link.id),
+            sha256(negative_query.as_bytes()),
+        );
+        inputs.insert(
+            format!("generated/{}.positive.smt2", link.id),
+            sha256(positive_query.as_bytes()),
+        );
+        let serialize_model = |model: BTreeMap<AtomKey, bool>| {
+            model
+                .into_iter()
+                .map(|((id, modality), value)| (atom_name((id, modality)), value))
+                .collect()
+        };
+        return Ok((
+            "sat_both_polarities".into(),
+            combined_logical_gap_output_sha256(&negative_output, &positive_output),
+            inputs,
+            Some(serialize_model(negative_model)),
+            Some(serialize_model(positive_model)),
+            runs,
+            context_result,
+            context_output_sha256,
+        ));
+    }
+
     let (query, _) = render_solver_query(&premises, conclusion, link.status, false);
     let stdout = execute_smt(&query, &claim.id, &link.id)?;
     runs += 1;
     let actual = parse_satisfiability_result(&stdout, &claim.id, &link.id, "argument check")?;
-    let expected = if link.status == FindingStatus::LogicalGap {
-        "sat"
-    } else {
-        "unsat"
-    };
-    if actual == "unknown" || actual != expected {
+    if actual == "unknown" || actual != "unsat" {
         return Err(VerifyError::Tool(format!(
-            "claim {} expected cvc5 {}, got {}",
-            claim.id, expected, actual
+            "claim {} expected cvc5 unsat, got {}",
+            claim.id, actual
         )));
     }
-    let (final_stdout, model, final_query) = if link.status == FindingStatus::LogicalGap {
-        let (model_query, names) = render_solver_query(&premises, conclusion, link.status, true);
-        let model_output = execute_smt(&model_query, &claim.id, &link.id)?;
-        runs += 1;
-        let model = parse_solver_model(&model_output, &names)?;
-        let premises_hold = premises
-            .iter()
-            .all(|formula| formula.evaluate(&model).unwrap_or(false));
-        let conclusion_holds = conclusion.evaluate(&model)?;
-        if !premises_hold || conclusion_holds {
-            return Err(VerifyError::Tool(format!(
-                "cvc5 witness for logical gap {}, step {} failed independent evaluation",
-                claim.id, link.id
-            )));
-        }
-        (model_output, Some(model), model_query)
-    } else {
-        (stdout, None, query)
-    };
     inputs.insert(
         format!("generated/{}.smt2", link.id),
-        sha256(final_query.as_bytes()),
+        sha256(query.as_bytes()),
     );
-    let model = model.map(|model| {
-        model
-            .into_iter()
-            .map(|((id, modality), value)| (atom_name((id, modality)), value))
-            .collect()
-    });
     Ok((
         actual,
-        sha256(final_stdout.as_bytes()),
+        sha256(stdout.as_bytes()),
         inputs,
-        model,
+        None,
+        None,
         runs,
         context_result,
         context_output_sha256,
@@ -2643,10 +2988,10 @@ fn run_mm0_checks(
             sandboxed_mm0_command(&mm0_c, [mmb_path.clone()], None, Some(staging.path()))?;
         check.stdin(Stdio::from(spec));
         let check_output =
-            run_process_bounded(check, "MM0 reference kernel", Duration::from_secs(5 * 60))?;
+            run_process_bounded(check, "MM0 reference checker", Duration::from_secs(5 * 60))?;
         if !check_output.status.success() {
             return Err(VerifyError::Tool(format!(
-                "MM0 kernel rejected claim {}, link {}: stdout: {}; stderr: {}",
+                "MM0 reference checker rejected claim {}, link {}: stdout: {}; stderr: {}",
                 attachment.claim_id,
                 attachment.link_id,
                 String::from_utf8_lossy(&check_output.stdout),
@@ -2670,12 +3015,13 @@ fn run_mm0_checks(
         results.push(CheckResult {
             claim_id: attachment.claim_id.clone(),
             step_id: attachment.link_id.clone(),
-            checker: "mm0-c-pinned-kernel-sandboxed".into(),
+            checker: "mm0-c-pinned-reference-checker-sandboxed".into(),
             inputs,
             result: "accepted".into(),
             context_result: None,
             context_output_sha256: None,
             model: None,
+            positive_model: None,
             output_sha256: sha256(&check_output.stdout),
             sandboxed: true,
         });
@@ -2724,6 +3070,7 @@ fn verify_package(
                 context_result: None,
                 context_output_sha256: None,
                 model: None,
+                positive_model: None,
                 output_sha256: sha256(output.as_bytes()),
                 sandboxed: in_sandbox,
             });
@@ -2732,6 +3079,7 @@ fn verify_package(
                 output_sha256,
                 solver_inputs,
                 model,
+                positive_model,
                 runs,
                 context_result,
                 context_output_sha256,
@@ -2746,6 +3094,7 @@ fn verify_package(
                 context_result,
                 context_output_sha256,
                 model,
+                positive_model,
                 output_sha256,
                 sandboxed: true,
             });
@@ -2894,7 +3243,7 @@ pub fn package_directory(source: &Path, destination: &Path) -> Result<String, Ve
         ));
     }
     let integrity = IntegrityFile {
-        schema_version: AUDIT_SCHEMA_VERSION,
+        schema_version: INTEGRITY_SCHEMA_VERSION,
         algorithm: "sha256".into(),
         files,
     };
@@ -2980,12 +3329,26 @@ mod tests {
         assert_ne!(original.0, changed_atom.0);
         assert_eq!(original.1, changed_atom.1);
 
-        let mut changed = claim;
+        let mut changed = claim.clone();
         changed.proposition.en = "The library must close Sunday.".into();
         let changed = source_analysis_digests(&audit, &[changed]).unwrap();
 
         assert_ne!(original.0, changed.0);
         assert_eq!(original.1, changed.1);
+
+        let mut changed_attribution = audit.clone();
+        changed_attribution.sources[0].contributors[0].name = "Different synthetic credit".into();
+        let changed_attribution =
+            source_analysis_digests(&changed_attribution, std::slice::from_ref(&claim)).unwrap();
+        assert_ne!(original.0, changed_attribution.0);
+        assert_eq!(original.1, changed_attribution.1);
+
+        let mut changed_queue_identity = audit;
+        changed_queue_identity.sources[0].queue_source_id = Some("fictional-library-rule-2".into());
+        let changed_queue_identity =
+            source_analysis_digests(&changed_queue_identity, std::slice::from_ref(&claim)).unwrap();
+        assert_ne!(original.0, changed_queue_identity.0);
+        assert_eq!(original.1, changed_queue_identity.1);
     }
 
     #[test]
@@ -3034,6 +3397,18 @@ mod tests {
                         he: "סימן א שלם".into(),
                     },
                     status: CoverageUnitStatus::Audited,
+                    source_id: Some("siman-source-1".into()),
+                    parent_id: None,
+                    boundary: Some(CoverageBoundary {
+                        kind: CoverageBoundaryKind::PublisherContentsEntry,
+                        description: LocalizedText {
+                            en: "The publisher's contents entry identifies the complete siman."
+                                .into(),
+                            he: "רשומת תוכן המו״ל מזהה את הסימן השלם.".into(),
+                        },
+                        evidence_url: "https://example.org/siman-1".into(),
+                        state: ContributorEvidenceState::PublisherPageChecked,
+                    }),
                 },
                 CoverageUnit {
                     id: "siman-2".into(),
@@ -3043,38 +3418,97 @@ mod tests {
                         he: "סימן ב שלם".into(),
                     },
                     status: CoverageUnitStatus::Queued,
+                    source_id: Some("3065".into()),
+                    parent_id: None,
+                    boundary: Some(CoverageBoundary {
+                        kind: CoverageBoundaryKind::PublisherContentsEntry,
+                        description: LocalizedText {
+                            en: "The publisher's contents entry identifies the complete siman."
+                                .into(),
+                            he: "רשומת תוכן המו״ל מזהה את הסימן השלם.".into(),
+                        },
+                        evidence_url: "https://example.org/siman-2".into(),
+                        state: ContributorEvidenceState::PublisherPageChecked,
+                    }),
                 },
             ],
         };
         let source_ids = BTreeSet::from(["contents-page".to_owned()]);
-        assert!(validate_work_coverage(&coverage, &source_ids).is_ok());
+        let queue_source_ids = BTreeSet::from(["siman-source-1".to_owned()]);
+        assert!(validate_work_coverage(&coverage, &source_ids, &queue_source_ids).is_ok());
+
+        let missing_queue_citation = BTreeSet::new();
+        assert!(validate_work_coverage(&coverage, &source_ids, &missing_queue_citation).is_err());
+
+        let wrong_queue_citation = BTreeSet::from(["3065".to_owned()]);
+        assert!(validate_work_coverage(&coverage, &source_ids, &wrong_queue_citation).is_err());
 
         let mut mismatched_queue_ref = coverage.clone();
         mismatched_queue_ref.queue_ref = Some(QueueUnitReference {
             inventory_id: "test-inventory".into(),
             unit_id: "siman-2".into(),
         });
-        assert!(validate_work_coverage(&mismatched_queue_ref, &source_ids).is_err());
+        assert!(
+            validate_work_coverage(&mismatched_queue_ref, &source_ids, &queue_source_ids).is_err()
+        );
 
         let mut not_audited = coverage.clone();
         not_audited.units[0].status = CoverageUnitStatus::Queued;
-        assert!(validate_work_coverage(&not_audited, &source_ids).is_err());
+        assert!(validate_work_coverage(&not_audited, &source_ids, &queue_source_ids).is_err());
 
         let mut incomplete_inventory = coverage.clone();
         incomplete_inventory.inventory_complete = false;
-        assert!(validate_work_coverage(&incomplete_inventory, &source_ids).is_err());
+        assert!(
+            validate_work_coverage(&incomplete_inventory, &source_ids, &queue_source_ids).is_err()
+        );
 
         let mut unknown_inventory_source = coverage.clone();
         unknown_inventory_source.inventory_source_ids = vec!["missing-source".into()];
-        assert!(validate_work_coverage(&unknown_inventory_source, &source_ids).is_err());
+        assert!(
+            validate_work_coverage(&unknown_inventory_source, &source_ids, &queue_source_ids)
+                .is_err()
+        );
 
         let mut missing_current = coverage.clone();
         missing_current.current_unit_id = "siman-3".into();
-        assert!(validate_work_coverage(&missing_current, &source_ids).is_err());
+        assert!(validate_work_coverage(&missing_current, &source_ids, &queue_source_ids).is_err());
 
         let mut duplicate = coverage;
         duplicate.units.push(duplicate.units[0].clone());
-        assert!(validate_work_coverage(&duplicate, &source_ids).is_err());
+        assert!(validate_work_coverage(&duplicate, &source_ids, &queue_source_ids).is_err());
+    }
+
+    #[test]
+    fn coverage_requires_valid_parent_source_and_boundary_records() {
+        let example = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/library-gap");
+        let audit: AuditRecord =
+            serde_json::from_slice(&fs::read(example.join("audit.json")).unwrap()).unwrap();
+        let source_ids = BTreeSet::from(["fictional-library-rule".to_owned()]);
+        let queue_source_ids = audit
+            .sources
+            .iter()
+            .filter_map(|source| source.queue_source_id.clone())
+            .collect::<BTreeSet<_>>();
+
+        let mut missing_source = audit.coverage.clone();
+        missing_source.units[0].source_id = None;
+        assert!(validate_work_coverage(&missing_source, &source_ids, &queue_source_ids).is_err());
+
+        let mut missing_boundary = audit.coverage.clone();
+        missing_boundary.units[0].boundary = None;
+        assert!(validate_work_coverage(&missing_boundary, &source_ids, &queue_source_ids).is_err());
+
+        let mut invalid_source = audit.coverage.clone();
+        invalid_source.units[0].source_id = Some("not a source ID".into());
+        assert!(validate_work_coverage(&invalid_source, &source_ids, &queue_source_ids).is_err());
+
+        let mut missing_parent = audit.coverage.clone();
+        missing_parent.units[0].parent_id = Some("missing-parent".into());
+        assert!(validate_work_coverage(&missing_parent, &source_ids, &queue_source_ids).is_err());
+
+        let mut self_parent = audit.coverage.clone();
+        self_parent.units[0].parent_id = Some(self_parent.units[0].id.clone());
+        assert!(validate_work_coverage(&self_parent, &source_ids, &queue_source_ids).is_err());
     }
 
     #[test]
@@ -3084,6 +3518,23 @@ mod tests {
         audit.material_claim_inventory_complete = false;
         let directory = tempfile::tempdir().expect("temporary audit directory");
         std::fs::write(
+            directory.path().join("audit.json"),
+            serde_json::to_vec(&audit).expect("audit serializes"),
+        )
+        .expect("temporary audit is written");
+        assert!(parse_audit(directory.path()).is_err());
+    }
+
+    #[test]
+    fn source_notice_requires_the_exact_approved_bilingual_text() {
+        let bytes = include_bytes!("../examples/library-gap/audit.json");
+        let mut audit: AuditRecord = serde_json::from_slice(bytes).expect("example audit parses");
+        assert_eq!(audit.source_notice.en, SOURCE_NOTICE_EN);
+        assert_eq!(audit.source_notice.he, SOURCE_NOTICE_HE);
+
+        audit.source_notice.he.push(' ');
+        let directory = tempfile::tempdir().expect("temporary audit directory");
+        fs::write(
             directory.path().join("audit.json"),
             serde_json::to_vec(&audit).expect("audit serializes"),
         )
@@ -3131,10 +3582,13 @@ mod tests {
         let run = SourceAnalysisRun {
             engine_id: "synthetic-example".into(),
             engine_version: "1".into(),
+            approval_id: "synthetic-example-approval".into(),
             adapter_sha256: digest.clone(),
             model_id: "fixture".into(),
             model_sha256: digest.clone(),
             prompt_sha256: digest.clone(),
+            runtime_toolchain_sha256: digest.clone(),
+            evaluation_record_sha256: digest.clone(),
             input_sha256: digest.clone(),
             output_sha256: digest,
             deterministic_decode: true,
@@ -3156,6 +3610,18 @@ mod tests {
         let mut invalid_digest = run.clone();
         invalid_digest.model_sha256 = "not-a-digest".into();
         assert!(validate_source_analysis_run(&invalid_digest, published_at).is_err());
+
+        let mut invalid_approval_id = run.clone();
+        invalid_approval_id.approval_id = "Not An ID".into();
+        assert!(validate_source_analysis_run(&invalid_approval_id, published_at).is_err());
+
+        let mut invalid_runtime_digest = run.clone();
+        invalid_runtime_digest.runtime_toolchain_sha256 = "not-a-digest".into();
+        assert!(validate_source_analysis_run(&invalid_runtime_digest, published_at).is_err());
+
+        let mut invalid_evaluation_digest = run.clone();
+        invalid_evaluation_digest.evaluation_record_sha256 = "not-a-digest".into();
+        assert!(validate_source_analysis_run(&invalid_evaluation_digest, published_at).is_err());
 
         let mut future_run = run;
         future_run.completed_at = "2026-12-21T12:00:00.000000001Z".into();
@@ -3230,6 +3696,97 @@ mod tests {
         assert_eq!(
             solver_condition(&[&falsehood], &truth, FindingStatus::InternalInconsistency),
             "false"
+        );
+    }
+
+    #[test]
+    fn logical_gap_requires_witnesses_for_both_conclusion_polarities() {
+        let premise = Formula::Atom {
+            id: 0,
+            modality: Modality::Factual,
+        };
+        let conclusion = Formula::Atom {
+            id: 1,
+            modality: Modality::Factual,
+        };
+        let negative_model = BTreeMap::from([
+            ((0, Modality::Factual), true),
+            ((1, Modality::Factual), false),
+        ]);
+        let positive_model = BTreeMap::from([
+            ((0, Modality::Factual), true),
+            ((1, Modality::Factual), true),
+        ]);
+        assert!(
+            validate_logical_gap_witnesses(
+                &[&premise],
+                &conclusion,
+                &negative_model,
+                &positive_model,
+                "example-claim",
+                "example-step",
+            )
+            .is_ok()
+        );
+
+        let negative_query =
+            render_solver_query(&[&premise], &conclusion, FindingStatus::LogicalGap, false).0;
+        let positive_query = render_solver_query(
+            &[&premise],
+            &conclusion,
+            FindingStatus::Contradiction,
+            false,
+        )
+        .0;
+        assert!(negative_query.contains("(assert (and a_0_factual (not a_1_factual)))"));
+        assert!(positive_query.contains("(assert (and a_0_factual a_1_factual))"));
+
+        // If the premise forces the conclusion false, a negative model exists,
+        // but no positive-polarity model can exist; that is a contradiction,
+        // not an underdetermined gap.
+        let forced_false_conclusion = Formula::Not {
+            value: Box::new(premise.clone()),
+        };
+        let only_negative_model = BTreeMap::from([((0, Modality::Factual), true)]);
+        assert!(
+            validate_model_polarity(
+                &[&premise],
+                &forced_false_conclusion,
+                &only_negative_model,
+                false,
+                "example-claim",
+                "example-step",
+                "negative-polarity logical-gap",
+            )
+            .is_ok()
+        );
+        assert!(
+            validate_model_polarity(
+                &[&premise],
+                &forced_false_conclusion,
+                &only_negative_model,
+                true,
+                "example-claim",
+                "example-step",
+                "positive-polarity logical-gap",
+            )
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn generated_lean_status_obligations_match_the_two_polarity_model() {
+        assert_eq!(
+            lean_result_type(FindingStatus::LogicalGap, "premises", "conclusion"),
+            "HalachaVerifier.UnderDetermined premises conclusion"
+        );
+        assert_eq!(
+            lean_result_type(FindingStatus::Supported, "premises", "conclusion"),
+            "HalachaVerifier.HasModel premises ∧ HalachaVerifier.Entails premises conclusion"
+        );
+        assert_eq!(
+            lean_result_type(FindingStatus::Contradiction, "premises", "conclusion"),
+            "HalachaVerifier.HasModel premises ∧ HalachaVerifier.Refutes premises conclusion"
         );
     }
 

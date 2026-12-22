@@ -48,6 +48,21 @@ fn curated_source_config_is_versioned_and_covers_feeds_and_public_indexes() {
         .expect("the public named-author essay source should remain watched");
     assert_eq!(lehrhaus.kind, halacha_source_discovery::SourceKind::Rss);
     assert_eq!(lehrhaus.url, "https://thelehrhaus.com/feed/");
+    let hamaayan = config
+        .sources
+        .iter()
+        .find(|source| source.id == "hamaayan-current-issue")
+        .expect("the HaMaayan issue index should remain watched");
+    assert!(
+        hamaayan
+            .eligibility_rule
+            .contains("substantial researched essay")
+    );
+    assert!(
+        hamaayan
+            .eligibility_rule
+            .contains("descriptive historical claims")
+    );
     let emunat_itecha = config
         .sources
         .iter()

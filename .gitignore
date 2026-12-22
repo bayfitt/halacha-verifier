@@ -17,4 +17,5 @@ __pycache__/
 /library-manifest.bin
 /shard-*.rkyv
 .audit-work/
+/evaluations/hsa-feed-evaluation-fixture-*/
 /tmp-build/

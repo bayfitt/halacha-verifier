@@ -4,21 +4,21 @@ Human Slop Audit publishes blunt, plain-language English and Hebrew reviews of s
 
 Read the [live bilingual digest](https://human-slop-audit.benfitty12.chatgpt.site). It has no real audit entries yet; published findings must first carry a checked automated source-analysis trace and replayable formal results.
 
-The companion `halacha-verifier` project makes each published argument chain downloadable and replayable. It identifies the earliest formally unsupported or conflicting step in the chain that the audit actually encoded. It does not establish a historical break from Chazal unless the source references, reading and translation supporting that chain have also been checked.
+The companion `halacha-verifier` project makes each published argument chain downloadable and replayable. It identifies the earliest checked issue in the submitted chain: a missing logical link, a contradiction, or an internal inconsistency. This does not establish where an author historically diverged from Chazal or a Rishon; it describes only the chain that was encoded and checked.
 
 ## What the checker proves
 
 The first release uses classical propositional formulas. Lean checks a proof of each encoded link. cvc5 checks the matching formula and, for a logical gap, returns a model that the Rust verifier evaluates again. The toolchain is Lean 4.37.1, Lake 5.0.0 and cvc5 1.5.0, with Bubblewrap sandboxing.
 
-The package builder also emits claim-bound MM0/MM1 attachments for positive links in a bounded fragment: a target already present among the inputs, or a conjunction assembled from them. The verifier regenerates the exact files from the claim JSON, compiles MM1 to MMB with the pinned `mm0-rs`, and rechecks MMB with the pinned `mm0-c` kernel. The report records this coverage separately. Gaps, contradictions and other formulas outside the fragment stay on the Lean/cvc5 path. See [the MM0 stack notes](docs/mm0-stack.md).
+The package builder also emits claim-bound MM0/MM1 attachments for positive links in a bounded fragment: a target already present among the inputs, or a conjunction assembled from them. The verifier regenerates the exact files from the claim JSON, compiles MM1 to MMB with the pinned `mm0-rs`, and rechecks MMB with the pinned C reference checker `mm0-c`. The report records this coverage separately. Gaps, contradictions and other formulas outside the fragment stay on the Lean/cvc5 path. See [the MM0 stack notes](docs/mm0-stack.md).
 
-This verifies relations among the propositions in the package. Each premise has an automated source-mapping record with an excerpt, locator, fingerprint and plain-language rationale. Claim schema version 6 also requires a bilingual meaning and assessed rationale for every formula atom, tied to its conclusion and premise occurrences. These automated assessments remain reviewable evidence, not theorems about translation or interpretation. Audit schema version 4 requires `material_claim_inventory_complete: true` as an editor's attestation that the submitted findings include every material claim. The checker verifies the field but cannot prove that no claim was omitted. It also does not prove that a Hebrew or Aramaic reading is faithful to the cited edition, implement a complete deontic logic, choose a halachic priority rule or issue a practical ruling. The modality tags keep facts, obligations, permissions and related claims distinct; they do not supply those rules. The current challenge configuration permits only `propext`, `Classical.choice` and `Quot.sound`; the paranoid comparator checks transitive axioms against that list.
+This verifies relations among the propositions in the package. Each premise has an automated source-mapping record with an excerpt, locator, fingerprint and plain-language rationale. Claim schema version 6 also requires a bilingual meaning and assessed rationale for every formula atom, tied to its conclusion and premise occurrences. These automated assessments remain reviewable evidence, not theorems about translation or interpretation. Audit schema version 6 requires `material_claim_inventory_complete: true` as an editor's attestation that the submitted findings include every material claim. The checker verifies the field but cannot prove that no claim was omitted. It also does not prove that a Hebrew or Aramaic reading is faithful to the cited edition, implement a complete deontic logic, choose a halachic priority rule or issue a practical ruling. The modality tags keep facts, obligations, permissions and related claims distinct; they do not supply those rules. The current challenge configuration permits only `propext`, `Classical.choice` and `Quot.sound`; the paranoid comparator checks transitive axioms against that list.
 
 Every material claim in a published item must have a checked formal result. Every premise/source pair and every formula atom must also have a pinned automated mapping assessment and bilingual reason. Missing, unsupported, conflicting or ambiguous mappings block publication. The package checker recomputes the analysis input and output hashes, but does not authenticate the analyzer or prove the reading is correct. See the [verification model](docs/verification-model.md) for the exact meanings of the formal results and the [release review](docs/release-review.md) for the publication gates.
 
 There is not yet a production Hebrew/Aramaic semantic analyzer. Candidate model evidence, the host-versus-Modal boundary, and the required benchmark before integration are documented in the [semantic analyzer evaluation](docs/semantic-analyzer-evaluation.md).
 
-Audit package schema version 4 records each covered unit separately and carries the full work-unit map with queued, in-review, audited and excluded states. An editor attests that the material-claim inventory is complete and separately cites the public contents or original source used to build the work-unit map. The checker requires both declarations and checks their source references; it cannot prove either inventory is complete or that unit statuses are accurate. A complete siman, teshuvah or self-contained chapter can therefore be identified without implying that the rest of its book was also audited.
+Audit package schema version 6 records each covered unit separately, including its stable queue source ID, optional parent ID and bilingual boundary evidence. Every citation carries typed contributor roles, entity kinds and public byline evidence, distinguishing a human or institutional author from an editor, publisher, translator, commentator or source-text author. These fields are editorial records that are bound into the package and analyzer input; they are not machine proofs of authorship or completeness. The package binds the automated run to its approval ID, runtime-toolchain digest and evaluation-record digest, and carries the full work-unit map with queued, in-review, audited and excluded states. The public Site gate checks every analyzer binding against `config/approved-analyzers.json`; the checked-in registry is empty, so it currently approves no analyzer and allows no public audit entry. A future approval must be added to that checked-in registry; an analyzer cannot approve itself. An editor attests that the material-claim inventory is complete and separately cites the public contents or original source used to build the work-unit map. The checker requires both declarations and checks their source references; it cannot prove either inventory is complete or that unit statuses are accurate. A complete siman, teshuvah, standalone essay or self-contained chapter can therefore be identified without implying that the rest of its book was also audited.
 
 ## Install and replay
 
@@ -32,7 +32,7 @@ sh /tmp/rustup-init.sh -y --default-toolchain 1.99.1 --profile minimal
 . "$HOME/.cargo/env"
 ```
 
-The checker installer verifies the Lean and cvc5 release archives before installing them under user-owned directories. The MM0 installer builds the pinned compiler and kernel from source and needs `cc`, Git, Rust 1.99.1 and Bubblewrap.
+The checker installer verifies the Lean and cvc5 release archives before installing them under user-owned directories. The MM0 installer builds the pinned compiler and C reference checker from source and needs `cc`, Git, Rust 1.99.1 and Bubblewrap.
 
 ```sh
 ./scripts/install-checkers.sh
@@ -56,9 +56,9 @@ halacha-verifier package path/to/audit --output audit.zip --json
 
 The command adds deterministic MM0 source attachments for eligible positive links and removes the output archive if any Lean, cvc5 or attached MM0 check fails. A package with eligible MM0 links requires the pinned MM0 tools on `PATH`; `verify` replays every attached MM0 file and refuses an incomplete attachment set. `verify` can also read an extracted package directory, which must contain its generated MM0 attachments. See [audit package format](docs/audit-package.md).
 
-`verify` replays every Lean proof and formula-derived cvc5 check, plus every attached MM0 kernel check that the package declares. MM0 is conditional: it covers only eligible positive links in the bounded fragment above. The report and JSON output identify which checks ran. A passing replay proves the packaged propositions and encoded relations pass these checkers; it does not prove the source reading or that the editor included every material claim.
+`verify` replays every Lean proof and formula-derived cvc5 check, plus every attached MM0 reference-checker check that the package declares. MM0 is conditional: it covers only eligible positive links in the bounded fragment above. The report and JSON output identify which checks ran. A passing replay proves the packaged propositions and encoded relations pass these checkers; it does not prove the source reading or that the editor included every material claim.
 
-The Lean/cvc5 replay runs locally on Linux x86_64. Modal is the default place for builds that need clean space or additional compute; use the shared Cargo cache described in `docs/build-toolchain.md`.
+The Lean/cvc5 replay runs locally on Linux x86_64. Modal is the default place for full builds that need clean space or additional compute. Run the repository-tracked pipeline from the repository root with `modal run scripts/modal_verify.py`; it uses the shared Cargo cache, saves command and checker provenance, and retrieves digest-checked artifacts. See `docs/build-toolchain.md`.
 
 ## Find review candidates
 
@@ -78,9 +78,11 @@ Research can consult Ben's personal Private Reader database. Its files, paths an
 
 > Quotations come from my personal database. Sefaria links are provided for reference. I cannot guarantee that every letter matches.
 
+Audit records distinguish human and institutional authors from publishers, editors, translators, commentators, source-text authors and source-text providers. They retain byline evidence and its review state, but these are editorial records rather than formal proofs of identity. Public eligibility still requires checked evidence for a named human or institutional author.
+
 This project links to Ben's [existing Meqorist research guidance](https://github.com/bayfitt/halacha). It is not an independent psak.
 
-The library example is fictional and demonstrates only how an added premise can create a logical gap. It is not a halachic audit, does not name a real author or Rishon, and is not listed on the Site.
+The library example is fictional and demonstrates only how an added premise can create a logical gap. Its downloadable package is a proof-replay demonstration, not a halachic audit, and it does not name a real author or Rishon.
 
 ## Code and contribution
 

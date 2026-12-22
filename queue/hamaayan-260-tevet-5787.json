@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "id": "hamaayan-260-tevet-5787",
   "publication": {
     "title": {
@@ -7,7 +7,7 @@
       "he": "המעין — טבת תשפ״ז, גיליון 260"
     },
     "publisher": {
-      "en": "Machon Shlomo Omen",
+      "en": "The Shlomo Aumann Institute",
       "he": "מכון שלמה אומן"
     },
     "issue_date_label": {
@@ -34,14 +34,23 @@
         "en": "For a gift, prayer, and war — editor's note",
         "he": "לדורון, לתפילה ולמלחמה — דבר העורך"
       },
-      "author": null,
       "source_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3064",
       "status": "excluded",
       "reason": {
         "en": "Editorial introduction; not identified as a self-contained halachic analysis or responsum.",
         "he": "דברי פתיחה מערכתיים; לא זוהו כתשובה או כניתוח הלכתי עצמאי."
       },
-      "source_id": "3064"
+      "source_id": "3064",
+      "contributors": [],
+      "boundary": {
+        "kind": "editorial_boundary",
+        "description": {
+          "en": "This unit is the issue’s editorial introduction only.",
+          "he": "יחידה זו היא דברי הפתיחה המערכתיים של הגיליון בלבד."
+        },
+        "evidence_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3064",
+        "state": "publisher_page_checked"
+      }
     },
     {
       "id": "hamaayan-3065",
@@ -50,14 +59,32 @@
         "en": "Can a deaf-mute who is not a halakhic shoteh be converted? A newly published responsum from manuscript",
         "he": "האם ניתן לגייר חרש-אילם שאינו שוטה? תשובה חדשה מכתב יד"
       },
-      "author": "Rabbi Ovadia Yosef",
       "source_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3065",
       "status": "queued",
       "reason": {
-        "en": "The publisher identifies this as a complete responsum by a named author. The online text dates the letter to 21 Adar I 5733 and explicitly defers one argument based on Tosafot; queue status does not mean the reasoning is complete.",
-        "he": "המו״ל מציג תשובה שלמה מאת מחבר מזוהה. הנוסח המקוון מתוארך לכ״א באדר א׳ תשל״ג, ובו נדחה במפורש לדיון מאוחר יותר טיעון המבוסס על תוספות; מצב התור אינו מעיד שהנימוק הושלם."
+        "en": "The publisher reproduces a complete signed reply letter by Rabbi Ovadia Yosef, dated 21 Adar I 5733. The incoming question is not included, and one Tosafot argument is deferred; this is the published reply, not the full correspondence or a complete analysis.",
+        "he": "המו״ל מפרסם מכתב תשובה שלם וחתום מאת הרב עובדיה יוסף, המתוארך לכ״א באדר א׳ תשל״ג. השאלה המקורית אינה כלולה, וטיעון אחד המבוסס על תוספות נדחה להמשך; זו התשובה שפורסמה, ולא ההתכתבות המלאה או ניתוח שהושלם."
       },
-      "source_id": "3065"
+      "source_id": "3065",
+      "contributors": [
+        {
+          "name": "Rabbi Ovadia Yosef",
+          "role": "author",
+          "entity_kind": "human",
+          "evidence_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3065",
+          "byline_evidence": "The publisher's page identifies Rabbi Ovadia Yosef as the author of this item.",
+          "state": "publisher_page_checked"
+        }
+      ],
+      "boundary": {
+        "kind": "reply_letter",
+        "description": {
+          "en": "The complete published unit is the signed reply letter on this page. The incoming question is absent, so this does not represent the full exchange.",
+          "he": "היחידה השלמה שפורסמה היא מכתב התשובה החתום שבעמוד זה. השאלה המקורית חסרה, ולכן אין כאן ייצוג של ההתכתבות המלאה."
+        },
+        "evidence_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3065",
+        "state": "publisher_page_checked"
+      }
     },
     {
       "id": "hamaayan-3066",
@@ -66,17 +93,40 @@
         "en": "Using modern innovations in Temple service",
         "he": "שימוש בחידושים מודרניים בעבודת המקדש"
       },
-      "authors": [
-        "Rabbi Avraham Borstein",
-        "Rabbi Yohanan Lubin"
-      ],
       "source_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3066",
       "status": "queued",
       "reason": {
         "en": "Substantial halachic essay with separate questions about Temple practice and cited primary sources.",
         "he": "מאמר הלכתי מקיף הכולל שאלות נפרדות על עבודת המקדש ומפנה למקורות ראשוניים."
       },
-      "source_id": "3066"
+      "source_id": "3066",
+      "contributors": [
+        {
+          "name": "Rabbi Avraham Borstein",
+          "role": "author",
+          "entity_kind": "human",
+          "evidence_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3066",
+          "byline_evidence": "The publisher's page identifies Rabbi Avraham Borstein as the author of this item.",
+          "state": "publisher_page_checked"
+        },
+        {
+          "name": "Rabbi Yohanan Lubin",
+          "role": "author",
+          "entity_kind": "human",
+          "evidence_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3066",
+          "byline_evidence": "The publisher's page identifies Rabbi Yohanan Lubin as the author of this item.",
+          "state": "publisher_page_checked"
+        }
+      ],
+      "boundary": {
+        "kind": "whole_document",
+        "description": {
+          "en": "The linked publisher page presents one separately titled article; this queue unit covers that article only, not the whole issue or book.",
+          "he": "עמוד המו״ל המקושר מציג מאמר אחד בעל כותרת נפרדת; יחידה זו מכסה את המאמר בלבד, ולא את הגיליון או הספר כולו."
+        },
+        "evidence_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3066",
+        "state": "publisher_page_checked"
+      }
     },
     {
       "id": "hamaayan-3067",
@@ -85,14 +135,32 @@
         "en": "Must an adopted son try to find his biological parents?",
         "he": "האם חייב בן מאומץ להשתדל לגלות את הוריו הטבעיים?"
       },
-      "author": "Rabbi Dr. Itamar Warhaftig",
       "source_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3067",
       "status": "queued",
       "reason": {
         "en": "Named-author halachic question presented as a standalone article.",
         "he": "שאלה הלכתית מאת מחבר מזוהה, המוצגת כמאמר עצמאי."
       },
-      "source_id": "3067"
+      "source_id": "3067",
+      "contributors": [
+        {
+          "name": "Rabbi Dr. Itamar Warhaftig",
+          "role": "author",
+          "entity_kind": "human",
+          "evidence_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3067",
+          "byline_evidence": "The publisher's page identifies Rabbi Dr. Itamar Warhaftig as the author of this item.",
+          "state": "publisher_page_checked"
+        }
+      ],
+      "boundary": {
+        "kind": "whole_document",
+        "description": {
+          "en": "The linked publisher page presents one separately titled article; this queue unit covers that article only, not the whole issue or book.",
+          "he": "עמוד המו״ל המקושר מציג מאמר אחד בעל כותרת נפרדת; יחידה זו מכסה את המאמר בלבד, ולא את הגיליון או הספר כולו."
+        },
+        "evidence_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3067",
+        "state": "publisher_page_checked"
+      }
     },
     {
       "id": "hamaayan-3068",
@@ -101,14 +169,32 @@
         "en": "Precedents for conceptual analysis in Responsa Sho'el u-Meshiv",
         "he": "תקדימים ללמדנות המושגית בשו״ת ׳שואל ומשיב׳"
       },
-      "author": "Asaf Brown",
       "source_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3068",
       "status": "queued",
       "reason": {
         "en": "Named-author research essay about reasoning in a halachic responsa work.",
         "he": "מאמר מחקרי מאת מחבר מזוהה על מהלך עיוני בספר תשובות הלכתי."
       },
-      "source_id": "3068"
+      "source_id": "3068",
+      "contributors": [
+        {
+          "name": "Asaf Brown",
+          "role": "author",
+          "entity_kind": "human",
+          "evidence_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3068",
+          "byline_evidence": "The publisher's page identifies Asaf Brown as the author of this item.",
+          "state": "publisher_page_checked"
+        }
+      ],
+      "boundary": {
+        "kind": "whole_document",
+        "description": {
+          "en": "The linked publisher page presents one separately titled article; this queue unit covers that article only, not the whole issue or book.",
+          "he": "עמוד המו״ל המקושר מציג מאמר אחד בעל כותרת נפרדת; יחידה זו מכסה את המאמר בלבד, ולא את הגיליון או הספר כולו."
+        },
+        "evidence_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3068",
+        "state": "publisher_page_checked"
+      }
     },
     {
       "id": "hamaayan-3069",
@@ -117,14 +203,40 @@
         "en": "Another layer in halachic transmission: notes on Rabbi Chaim of Brisk's claim about prioritizing a mitzvah",
         "he": "נדבך נוסף במסירת הלכה — תוספת דברים לחידושו של הגר״ח מבריסק בעניין קדימה בקיום מצוה"
       },
-      "author": "Rabbi Professor Shlomo Zalman Havlin",
       "source_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3069",
       "status": "queued",
       "reason": {
         "en": "Named-author essay directly examines a halachic argument and its transmission.",
         "he": "מאמר מאת מחבר מזוהה הבוחן טיעון הלכתי ואת מסירתו."
       },
-      "source_id": "3069"
+      "source_id": "3069",
+      "contributors": [
+        {
+          "name": "Rabbi Professor Shlomo Zalman Havlin",
+          "role": "author",
+          "entity_kind": "human",
+          "evidence_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3069",
+          "byline_evidence": "The publisher's page identifies Rabbi Professor Shlomo Zalman Havlin as the author of this item.",
+          "state": "publisher_page_checked"
+        },
+        {
+          "name": "Don-Yachya",
+          "role": "source_text_author",
+          "entity_kind": "unknown",
+          "evidence_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3069",
+          "byline_evidence": "The article attributes a reproduced historical letter to Don-Yachya.",
+          "state": "publisher_page_checked"
+        }
+      ],
+      "boundary": {
+        "kind": "whole_document",
+        "description": {
+          "en": "The linked publisher page presents one separately titled article; this queue unit covers that article only, not the whole issue or book.",
+          "he": "עמוד המו״ל המקושר מציג מאמר אחד בעל כותרת נפרדת; יחידה זו מכסה את המאמר בלבד, ולא את הגיליון או הספר כולו."
+        },
+        "evidence_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3069",
+        "state": "publisher_page_checked"
+      }
     },
     {
       "id": "hamaayan-3070",
@@ -133,14 +245,32 @@
         "en": "Did German immigrants leave a mark on the Torah world in the Land of Israel?",
         "he": "האם הצליחו עולי גרמניה להטביע חותם על עולם התורה הארצישראלי?"
       },
-      "author": "Rabbi Professor Neriah Guttel",
       "source_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3070",
       "status": "in_review",
       "reason": {
         "en": "Named research essay; inspect whether it contains material halachic claims or is historical context only.",
         "he": "מאמר מחקרי מאת מחבר מזוהה; יש לבדוק אם הוא כולל טענות הלכתיות מהותיות או עוסק בהקשר היסטורי בלבד."
       },
-      "source_id": "3070"
+      "source_id": "3070",
+      "contributors": [
+        {
+          "name": "Rabbi Professor Neriah Guttel",
+          "role": "author",
+          "entity_kind": "human",
+          "evidence_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3070",
+          "byline_evidence": "The publisher's page identifies Rabbi Professor Neriah Guttel as the author of this item.",
+          "state": "publisher_page_checked"
+        }
+      ],
+      "boundary": {
+        "kind": "whole_document",
+        "description": {
+          "en": "The linked publisher page presents one separately titled article; this queue unit covers that article only, not the whole issue or book.",
+          "he": "עמוד המו״ל המקושר מציג מאמר אחד בעל כותרת נפרדת; יחידה זו מכסה את המאמר בלבד, ולא את הגיליון או הספר כולו."
+        },
+        "evidence_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3070",
+        "state": "publisher_page_checked"
+      }
     },
     {
       "id": "hamaayan-3071",
@@ -149,14 +279,32 @@
         "en": "The attitude of Chazal toward work",
         "he": "יחס חז״ל לעבודה"
       },
-      "author": "Rabbi Oshri Warhaftig",
       "source_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3071",
       "status": "queued",
       "reason": {
         "en": "Named-author research essay directly concerning claims attributed to Chazal.",
         "he": "מאמר מחקרי מאת מחבר מזוהה העוסק במישרין בטענות המיוחסות לחז״ל."
       },
-      "source_id": "3071"
+      "source_id": "3071",
+      "contributors": [
+        {
+          "name": "Rabbi Oshri Warhaftig",
+          "role": "author",
+          "entity_kind": "human",
+          "evidence_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3071",
+          "byline_evidence": "The publisher's page identifies Rabbi Oshri Warhaftig as the author of this item.",
+          "state": "publisher_page_checked"
+        }
+      ],
+      "boundary": {
+        "kind": "whole_document",
+        "description": {
+          "en": "The linked publisher page presents one separately titled article; this queue unit covers that article only, not the whole issue or book.",
+          "he": "עמוד המו״ל המקושר מציג מאמר אחד בעל כותרת נפרדת; יחידה זו מכסה את המאמר בלבד, ולא את הגיליון או הספר כולו."
+        },
+        "evidence_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3071",
+        "state": "publisher_page_checked"
+      }
     },
     {
       "id": "hamaayan-3072",
@@ -165,14 +313,32 @@
         "en": "The first Novhardok yeshiva in the Land of Israel",
         "he": "ישיבת נובהרדוק הראשונה בארץ"
       },
-      "author": "Rabbi Shmaryah Gershuni",
       "source_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3072",
-      "status": "excluded",
+      "status": "in_review",
       "reason": {
-        "en": "The contents title identifies a history article, with no halachic argument indicated.",
-        "he": "כותרת תוכן העניינים מזהה מאמר היסטורי ואינה מצביעה על טיעון הלכתי."
+        "en": "A substantial historical research essay by Rabbi Shmaryah Gershuni, with numbered references to archival and published sources. It is included for researched-essay review; its descriptive historical claims are not represented as halachic arguments.",
+        "he": "מאמר מחקר היסטורי מקיף מאת הרב שמריה גרשוני, ובו הפניות ממוספרות למקורות ארכיוניים ולפרסומים. הוא נכלל לבדיקת מאמרים מחקריים; הטענות ההיסטוריות התיאוריות שבו אינן מוצגות כטיעונים הלכתיים."
       },
-      "source_id": "3072"
+      "source_id": "3072",
+      "contributors": [
+        {
+          "name": "Rabbi Shmaryah Gershuni",
+          "role": "author",
+          "entity_kind": "human",
+          "evidence_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3072",
+          "byline_evidence": "The publisher's page identifies Rabbi Shmaryah Gershuni as the author of this item.",
+          "state": "publisher_page_checked"
+        }
+      ],
+      "boundary": {
+        "kind": "whole_document",
+        "description": {
+          "en": "The linked publisher page presents the complete separately titled essay, from its title and byline through its numbered references. This is a historical-research unit, not a claim that every passage is a halachic argument.",
+          "he": "עמוד המו״ל המקושר מציג את המאמר השלם בעל הכותרת והייחוס הנפרדים, מכותרתו ושם מחברו ועד להפניותיו הממוספרות. זו יחידת מחקר היסטורי, ולא טענה שכל פסקה היא טיעון הלכתי."
+        },
+        "evidence_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3072",
+        "state": "publisher_page_checked"
+      }
     },
     {
       "id": "hamaayan-3073-ofir",
@@ -182,12 +348,30 @@
         "en": "Further on Maimonides' omissions",
         "he": "עוד בעניין השמטות הרמב״ם"
       },
-      "author": "Aharon Ofir",
       "source_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3073",
       "status": "queued",
       "reason": {
-        "en": "Named, self-contained research note that adds several examples and states a methodological conclusion about what can be inferred from Maimonides' omissions.",
-        "he": "הערת מחקר עצמאית מאת מחבר מזוהה, המוסיפה דוגמאות אחדות ומנסחת מסקנה מתודולוגית על מה שניתן להסיק מהשמטות הרמב״ם."
+        "en": "Named, self-contained research note that adds several examples and states a methodological conclusion about what can be inferred from Maimonides' omissions. It is a supplement to an earlier essay, not a whole-work audit.",
+        "he": "הערת מחקר עצמאית מאת מחבר מזוהה, המוסיפה דוגמאות אחדות ומנסחת מסקנה מתודולוגית על מה שניתן להסיק מהשמטות הרמב״ם. זהו נספח למאמר קודם, ולא ביקורת על חיבור שלם."
+      },
+      "contributors": [
+        {
+          "name": "Aharon Ofir",
+          "role": "author",
+          "entity_kind": "human",
+          "evidence_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3073",
+          "byline_evidence": "The publisher's page identifies Aharon Ofir as the author of this item.",
+          "state": "publisher_page_checked"
+        }
+      ],
+      "boundary": {
+        "kind": "publisher_contents_entry",
+        "description": {
+          "en": "This unit is the separately titled item by Aharon Ofir under the issue's ‘Responses and notes’ entry; other items from that entry are separate queue units.",
+          "he": "יחידה זו היא הפריט הנפרד מאת Aharon Ofir תחת הערך ״תגובות והערות״ בגיליון; יתר הפריטים בערך זה הם יחידות נפרדות בתור."
+        },
+        "evidence_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3073",
+        "state": "publisher_page_checked"
       }
     },
     {
@@ -198,12 +382,30 @@
         "en": "Further on 'They lit lamps in the courtyards of Your holiness'",
         "he": "עוד על ׳והדליקו נרות בחצרות קודשך׳"
       },
-      "author": "Avraham Nachshon",
       "source_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3073",
       "status": "queued",
       "reason": {
         "en": "Named, self-contained halachic argument that examines the Temple menorah and develops a claim about the phrase in Al Hanissim.",
         "he": "טיעון הלכתי עצמאי מאת מחבר מזוהה, הבוחן את מנורת המקדש ומפתח טענה על הביטוי שבתפילת על הניסים."
+      },
+      "contributors": [
+        {
+          "name": "Avraham Nachshon",
+          "role": "author",
+          "entity_kind": "human",
+          "evidence_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3073",
+          "byline_evidence": "The publisher's page identifies Avraham Nachshon as the author of this item.",
+          "state": "publisher_page_checked"
+        }
+      ],
+      "boundary": {
+        "kind": "publisher_contents_entry",
+        "description": {
+          "en": "This unit is the separately titled item by Avraham Nachshon under the issue's ‘Responses and notes’ entry; other items from that entry are separate queue units.",
+          "he": "יחידה זו היא הפריט הנפרד מאת Avraham Nachshon תחת הערך ״תגובות והערות״ בגיליון; יתר הפריטים בערך זה הם יחידות נפרדות בתור."
+        },
+        "evidence_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3073",
+        "state": "publisher_page_checked"
       }
     },
     {
@@ -214,12 +416,30 @@
         "en": "Apology and clarification about ‘Ad Radata shel Shabbat’",
         "he": "התנצלות והבהרה בעניין ׳עד רדתה של השבת׳"
       },
-      "author": "Yehoshua Ben-Meir",
       "source_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3073",
-      "status": "in_review",
+      "status": "excluded",
       "reason": {
-        "en": "The publisher lists this as a signed response to a prior halachic essay. Review whether it contains a substantial argument that merits a separate audit unit.",
-        "he": "המו״ל מציג זאת כתגובה חתומה למאמר הלכתי קודם. יש לבדוק אם יש בה טיעון מהותי המצדיק יחידת ביקורת נפרדת."
+        "en": "A short apology and clarification about a prior essay; the published item does not present a substantial halachic argument for this audit queue.",
+        "he": "התנצלות והבהרה קצרה על מאמר קודם; הפרסום אינו מציג טיעון הלכתי מהותי המתאים לתור ביקורת זה."
+      },
+      "contributors": [
+        {
+          "name": "Yehoshua Ben-Meir",
+          "role": "author",
+          "entity_kind": "human",
+          "evidence_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3073",
+          "byline_evidence": "The publisher's page identifies Yehoshua Ben-Meir as the author of this item.",
+          "state": "publisher_page_checked"
+        }
+      ],
+      "boundary": {
+        "kind": "publisher_contents_entry",
+        "description": {
+          "en": "This unit is the separately titled item by Yehoshua Ben-Meir under the issue's ‘Responses and notes’ entry; other items from that entry are separate queue units.",
+          "he": "יחידה זו היא הפריט הנפרד מאת Yehoshua Ben-Meir תחת הערך ״תגובות והערות״ בגיליון; יתר הפריטים בערך זה הם יחידות נפרדות בתור."
+        },
+        "evidence_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3073",
+        "state": "publisher_page_checked"
       }
     },
     {
@@ -230,12 +450,30 @@
         "en": "Correction about the book ‘Etz Chaim’",
         "he": "תיקון דברים בעניינו של ספר ׳עץ חיים׳"
       },
-      "author": "Yosef Avivi",
       "source_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3073",
-      "status": "in_review",
+      "status": "excluded",
       "reason": {
-        "en": "The publisher lists a named author's correction about the textual history of ‘Etz Chaim’. Review its relevance to the halachic-audit scope before queueing it for a formal audit.",
-        "he": "המו״ל מציג תיקון מאת מחבר מזוהה על תולדות נוסח ׳עץ חיים׳. יש לבדוק את התאמתו להיקף הביקורת ההלכתית לפני העברתו לתור ביקורת פורמלית."
+        "en": "A textual-history correction about Etz Chaim, not a substantial halachic argument for this audit queue.",
+        "he": "תיקון הנוגע לתולדות הנוסח של עץ חיים, ולא טיעון הלכתי מהותי המתאים לתור ביקורת זה."
+      },
+      "contributors": [
+        {
+          "name": "Yosef Avivi",
+          "role": "author",
+          "entity_kind": "human",
+          "evidence_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3073",
+          "byline_evidence": "The publisher's page identifies Yosef Avivi as the author of this item.",
+          "state": "publisher_page_checked"
+        }
+      ],
+      "boundary": {
+        "kind": "publisher_contents_entry",
+        "description": {
+          "en": "This unit is the separately titled item by Yosef Avivi under the issue's ‘Responses and notes’ entry; other items from that entry are separate queue units.",
+          "he": "יחידה זו היא הפריט הנפרד מאת Yosef Avivi תחת הערך ״תגובות והערות״ בגיליון; יתר הפריטים בערך זה הם יחידות נפרדות בתור."
+        },
+        "evidence_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3073",
+        "state": "publisher_page_checked"
       }
     },
     {
@@ -246,12 +484,30 @@
         "en": "Response to the review of ‘Noyo shel Olam’",
         "he": "על סקירת הספר ׳נויו של עולם׳"
       },
-      "author": "Amichai Baruch Eliash",
       "source_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3073",
-      "status": "in_review",
+      "status": "excluded",
       "reason": {
-        "en": "The publisher lists this named response and a reply from editor Yoel Katan about a book concerning the Temple Mount. Review its claims and unit boundary before formal audit.",
-        "he": "המו״ל מציג תגובה מאת מחבר מזוהה ותשובה מאת העורך יואל קטן על ספר העוסק במקום המקדש. יש לבדוק את טענותיה ואת גבולות היחידה לפני ביקורת פורמלית."
+        "en": "A short response to a review and its characterization of intent; the published item does not present a substantial halachic argument for this audit queue.",
+        "he": "תגובה קצרה לביקורת ולאופן שבו הוצגה כוונת הדברים; הפרסום אינו מציג טיעון הלכתי מהותי המתאים לתור ביקורת זה."
+      },
+      "contributors": [
+        {
+          "name": "Amichai Baruch Eliash",
+          "role": "author",
+          "entity_kind": "human",
+          "evidence_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3073",
+          "byline_evidence": "The publisher's page identifies Amichai Baruch Eliash as the author of this item.",
+          "state": "publisher_page_checked"
+        }
+      ],
+      "boundary": {
+        "kind": "publisher_contents_entry",
+        "description": {
+          "en": "This unit is the separately titled item by Amichai Baruch Eliash under the issue's ‘Responses and notes’ entry; other items from that entry are separate queue units.",
+          "he": "יחידה זו היא הפריט הנפרד מאת Amichai Baruch Eliash תחת הערך ״תגובות והערות״ בגיליון; יתר הפריטים בערך זה הם יחידות נפרדות בתור."
+        },
+        "evidence_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3073",
+        "state": "publisher_page_checked"
       }
     },
     {
@@ -261,14 +517,32 @@
         "en": "Eulogy for Rabbi Chaim Meir Druckman",
         "he": "הספד על מורנו הרב חיים מאיר דרוקמן זצ״ל"
       },
-      "author": "Rabbi Yoel Amitai",
       "source_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3074",
       "status": "excluded",
       "reason": {
         "en": "Eulogy, not a halachic argument or researched source essay.",
         "he": "הספד, ולא טיעון הלכתי או מאמר מחקרי על מקורות."
       },
-      "source_id": "3074"
+      "source_id": "3074",
+      "contributors": [
+        {
+          "name": "Rabbi Yoel Amitai",
+          "role": "author",
+          "entity_kind": "human",
+          "evidence_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3074",
+          "byline_evidence": "The publisher's page identifies Rabbi Yoel Amitai as the author of this item.",
+          "state": "publisher_page_checked"
+        }
+      ],
+      "boundary": {
+        "kind": "publisher_contents_entry",
+        "description": {
+          "en": "The linked publisher entry identifies this separate publication unit; it is kept distinct from the other entries in the issue.",
+          "he": "ערך המו״ל המקושר מזהה יחידת פרסום נפרדת זו; היא נשמרת בנפרד משאר הערכים בגיליון."
+        },
+        "evidence_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3074",
+        "state": "publisher_page_checked"
+      }
     },
     {
       "id": "hamaayan-3075",
@@ -277,14 +551,32 @@
         "en": "This book will be a memorial: the life and work of Rabbi Yaakov Kappel Reinitz",
         "he": "׳יד ושם יהא לי זה הספר׳ — סיפור חייו, תורתו ומפעליו של הרב יעקב קאפל רייניץ זצ״ל"
       },
-      "author": "Shmuel Meir Reinitz",
       "source_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3075",
       "status": "excluded",
       "reason": {
         "en": "Biographical history, with no halachic argument indicated by the contents title.",
         "he": "מאמר ביוגרפי-היסטורי; כותרת תוכן העניינים אינה מצביעה על טיעון הלכתי."
       },
-      "source_id": "3075"
+      "source_id": "3075",
+      "contributors": [
+        {
+          "name": "Shmuel Meir Reinitz",
+          "role": "author",
+          "entity_kind": "human",
+          "evidence_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3075",
+          "byline_evidence": "The publisher's page identifies Shmuel Meir Reinitz as the author of this item.",
+          "state": "publisher_page_checked"
+        }
+      ],
+      "boundary": {
+        "kind": "publisher_contents_entry",
+        "description": {
+          "en": "The linked publisher entry identifies this separate publication unit; it is kept distinct from the other entries in the issue.",
+          "he": "ערך המו״ל המקושר מזהה יחידת פרסום נפרדת זו; היא נשמרת בנפרד משאר הערכים בגיליון."
+        },
+        "evidence_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3075",
+        "state": "publisher_page_checked"
+      }
     },
     {
       "id": "hamaayan-3076",
@@ -293,14 +585,40 @@
         "en": "Glosses by Rabbi Yaakov Shor on the Chida's Avodat HaKodesh",
         "he": "הגהות ׳עבודת עבודה׳ מאת רבי יעקב שור על ספר ׳עבודת הקודש׳ לחיד״א"
       },
-      "author": "Moshe Shohat",
       "source_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3076",
       "status": "in_review",
       "reason": {
         "en": "Named textual study on a halachic work; determine whether the published unit contains substantive argument to audit or is primarily an edition of glosses.",
         "he": "מחקר טקסטואלי מאת מחבר מזוהה על ספר הלכתי; יש לקבוע אם היחידה כוללת טיעון מהותי לבדיקה או שהיא בעיקר פרסום הגהות."
       },
-      "source_id": "3076"
+      "source_id": "3076",
+      "contributors": [
+        {
+          "name": "Moshe Shohat",
+          "role": "author",
+          "entity_kind": "human",
+          "evidence_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3076",
+          "byline_evidence": "The publisher's page identifies Moshe Shohat as the author of this item.",
+          "state": "publisher_page_checked"
+        },
+        {
+          "name": "Rabbi Yaakov Shor",
+          "role": "source_text_author",
+          "entity_kind": "human",
+          "evidence_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3076",
+          "byline_evidence": "The article identifies Rabbi Yaakov Shor as the author of the reproduced glosses.",
+          "state": "publisher_page_checked"
+        }
+      ],
+      "boundary": {
+        "kind": "whole_document",
+        "description": {
+          "en": "The linked publisher page presents one separately titled article; this queue unit covers that article only, not the whole issue or book.",
+          "he": "עמוד המו״ל המקושר מציג מאמר אחד בעל כותרת נפרדת; יחידה זו מכסה את המאמר בלבד, ולא את הגיליון או הספר כולו."
+        },
+        "evidence_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3076",
+        "state": "publisher_page_checked"
+      }
     },
     {
       "id": "hamaayan-3077",
@@ -309,14 +627,32 @@
         "en": "Rabbi Hanoch Hacohen Ehrentreu and the Munich community, one hundred years after his death",
         "he": "׳ברך בתורה תחילה׳ — הרב חנוך הכהן ארנטרוי וקהילת מינכן, מאה שנים לפטירתו"
       },
-      "author": "Avraham Frankel",
       "source_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3077",
-      "status": "excluded",
+      "status": "in_review",
       "reason": {
-        "en": "Biographical and community history, with no halachic argument indicated by the contents title.",
-        "he": "מאמר ביוגרפי והיסטורי על קהילה; כותרת תוכן העניינים אינה מצביעה על טיעון הלכתי."
+        "en": "A substantial biographical and community-history research essay by Avraham Frankel, with numbered references. It is included for researched-essay review; its historical claims are not represented as halachic arguments.",
+        "he": "מאמר מחקר מקיף בתולדות חיים וקהילה מאת אברהם פרנקל, ובו הפניות ממוספרות. הוא נכלל לבדיקת מאמרים מחקריים; הטענות ההיסטוריות שבו אינן מוצגות כטיעונים הלכתיים."
       },
-      "source_id": "3077"
+      "source_id": "3077",
+      "contributors": [
+        {
+          "name": "Avraham Frankel",
+          "role": "author",
+          "entity_kind": "human",
+          "evidence_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3077",
+          "byline_evidence": "The publisher's page identifies Avraham Frankel as the author of this item.",
+          "state": "publisher_page_checked"
+        }
+      ],
+      "boundary": {
+        "kind": "whole_document",
+        "description": {
+          "en": "The linked publisher page presents the complete separately titled essay, from its title and byline through its numbered references. This is a biographical and community-history unit, not a claim that every passage is a halachic argument.",
+          "he": "עמוד המו״ל המקושר מציג את המאמר השלם בעל הכותרת והייחוס הנפרדים, מכותרתו ושם מחברו ועד להפניותיו הממוספרות. זו יחידה בתולדות חיים וקהילה, ולא טענה שכל פסקה היא טיעון הלכתי."
+        },
+        "evidence_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3077",
+        "state": "publisher_page_checked"
+      }
     },
     {
       "id": "hamaayan-3078",
@@ -325,14 +661,32 @@
         "en": "Received by the editorial office",
         "he": "נתקבלו במערכת"
       },
-      "author": "Rabbi Yoel Katan",
       "source_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3078",
       "status": "excluded",
       "reason": {
         "en": "Editorial notices, not a standalone halachic work.",
         "he": "הודעות מערכת, ולא חיבור הלכתי עצמאי."
       },
-      "source_id": "3078"
+      "source_id": "3078",
+      "contributors": [
+        {
+          "name": "Rabbi Yoel Katan",
+          "role": "editor",
+          "entity_kind": "human",
+          "evidence_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3078",
+          "byline_evidence": "The publisher's page identifies Rabbi Yoel Katan as the editor of this item.",
+          "state": "publisher_page_checked"
+        }
+      ],
+      "boundary": {
+        "kind": "publisher_contents_entry",
+        "description": {
+          "en": "The linked publisher entry identifies this separate publication unit; it is kept distinct from the other entries in the issue.",
+          "he": "ערך המו״ל המקושר מזהה יחידת פרסום נפרדת זו; היא נשמרת בנפרד משאר הערכים בגיליון."
+        },
+        "evidence_url": "https://www.machonso.org/hamaayan/?gilayon=84&id=3078",
+        "state": "publisher_page_checked"
+      }
     }
   ],
   "scan_false_positives": [

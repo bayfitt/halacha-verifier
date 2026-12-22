@@ -1,0 +1,342 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/bayfitt/halacha-verifier/blob/main/schema/approved-analyzers.schema.json",
+  "title": "Semantic analyzer approvals and evaluation records",
+  "description": "The approval list is empty by default. Each referenced evaluation record must meet the structured held-out benchmark, repeatability, metrics, error-analysis and review contract.",
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "approvalId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,79}$"
+    },
+    "stableId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+    },
+    "repoJsonPath": {
+      "type": "string",
+      "pattern": "^(?!.*(?:^|/)\\.{1,2}(?:/|$))evaluations/[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*\\.json$"
+    },
+    "repoEvidencePath": {
+      "type": "string",
+      "pattern": "^(?!.*(?:^|/)\\.{1,2}(?:/|$))evaluations/[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*$"
+    },
+    "evidenceFile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256"],
+      "properties": {
+        "path": { "$ref": "#/$defs/repoEvidencePath" },
+        "sha256": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "binding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "engine_id",
+        "engine_version",
+        "adapter_sha256",
+        "model_id",
+        "model_sha256",
+        "prompt_sha256",
+        "runtime_toolchain_sha256"
+      ],
+      "properties": {
+        "engine_id": { "type": "string", "minLength": 1 },
+        "engine_version": { "type": "string", "minLength": 1 },
+        "adapter_sha256": { "$ref": "#/$defs/sha256" },
+        "model_id": { "type": "string", "minLength": 1 },
+        "model_sha256": { "$ref": "#/$defs/sha256" },
+        "prompt_sha256": { "$ref": "#/$defs/sha256" },
+        "runtime_toolchain_sha256": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "approvedAnalyzer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "approval_id",
+        "engine_id",
+        "engine_version",
+        "adapter_sha256",
+        "model_id",
+        "model_sha256",
+        "prompt_sha256",
+        "runtime_toolchain_sha256",
+        "evaluation_record"
+      ],
+      "properties": {
+        "approval_id": { "$ref": "#/$defs/approvalId" },
+        "engine_id": { "type": "string", "minLength": 1 },
+        "engine_version": { "type": "string", "minLength": 1 },
+        "adapter_sha256": { "$ref": "#/$defs/sha256" },
+        "model_id": { "type": "string", "minLength": 1 },
+        "model_sha256": { "$ref": "#/$defs/sha256" },
+        "prompt_sha256": { "$ref": "#/$defs/sha256" },
+        "runtime_toolchain_sha256": { "$ref": "#/$defs/sha256" },
+        "evaluation_record": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["path", "sha256"],
+          "properties": {
+            "path": { "$ref": "#/$defs/repoJsonPath" },
+            "sha256": { "$ref": "#/$defs/sha256" }
+          }
+        }
+      }
+    },
+    "confidenceInterval95": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "prefixItems": [
+        { "type": "number", "minimum": 0, "maximum": 1 },
+        { "type": "number", "minimum": 0, "maximum": 1 }
+      ],
+      "items": false
+    },
+    "ciMetadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["method", "unit", "seed", "replicates"],
+      "properties": {
+        "method": { "const": "cluster_bootstrap" },
+        "unit": { "const": "source_work" },
+        "seed": { "type": "integer", "minimum": 0, "maximum": 4294967295 },
+        "replicates": { "type": "integer", "minimum": 1000 }
+      }
+    },
+    "acceptanceThresholds": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "minimum_precision_lcb95",
+        "minimum_recall_lcb95",
+        "minimum_exact_match_lcb95",
+        "maximum_false_supported",
+        "maximum_false_contradiction",
+        "maximum_false_gap",
+        "maximum_misattributed_source",
+        "maximum_missing_material_claim",
+        "maximum_wrong_source_span"
+      ],
+      "properties": {
+        "minimum_precision_lcb95": { "type": "number", "minimum": 0, "maximum": 1 },
+        "minimum_recall_lcb95": { "type": "number", "minimum": 0, "maximum": 1 },
+        "minimum_exact_match_lcb95": { "type": "number", "minimum": 0, "maximum": 1 },
+        "maximum_false_supported": { "type": "integer", "minimum": 0 },
+        "maximum_false_contradiction": { "type": "integer", "minimum": 0 },
+        "maximum_false_gap": { "type": "integer", "minimum": 0 },
+        "maximum_misattributed_source": { "type": "integer", "minimum": 0 },
+        "maximum_missing_material_claim": { "type": "integer", "minimum": 0 },
+        "maximum_wrong_source_span": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "errorAnalysis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "total_errors",
+        "false_supported",
+        "false_contradiction",
+        "false_gap",
+        "misattributed_source",
+        "missing_material_claim",
+        "wrong_source_span",
+        "summary",
+        "report"
+      ],
+      "properties": {
+        "total_errors": { "type": "integer", "minimum": 0 },
+        "false_supported": { "type": "integer", "minimum": 0 },
+        "false_contradiction": { "type": "integer", "minimum": 0 },
+        "false_gap": { "type": "integer", "minimum": 0 },
+        "misattributed_source": { "type": "integer", "minimum": 0 },
+        "missing_material_claim": { "type": "integer", "minimum": 0 },
+        "wrong_source_span": { "type": "integer", "minimum": 0 },
+        "summary": { "type": "string", "minLength": 1 },
+        "report": { "$ref": "#/$defs/evidenceFile" }
+      }
+    },
+    "taskResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "task_id",
+        "sample_count",
+        "true_positive",
+        "false_positive",
+        "false_negative",
+        "exact_match_count",
+        "precision_ci95",
+        "recall_ci95",
+        "exact_match_ci95",
+        "acceptance_thresholds",
+        "error_analysis"
+      ],
+      "properties": {
+        "task_id": {
+          "enum": [
+            "source_span_locator",
+            "attribution_historical_layer",
+            "premise_role",
+            "proposition_formalization",
+            "atom_meaning",
+            "material_claim_coverage",
+            "first_issue_classification"
+          ]
+        },
+        "sample_count": { "type": "integer", "minimum": 1 },
+        "true_positive": { "type": "integer", "minimum": 0 },
+        "false_positive": { "type": "integer", "minimum": 0 },
+        "false_negative": { "type": "integer", "minimum": 0 },
+        "exact_match_count": { "type": "integer", "minimum": 0 },
+        "precision_ci95": { "$ref": "#/$defs/confidenceInterval95" },
+        "recall_ci95": { "$ref": "#/$defs/confidenceInterval95" },
+        "exact_match_ci95": { "$ref": "#/$defs/confidenceInterval95" },
+        "acceptance_thresholds": { "$ref": "#/$defs/acceptanceThresholds" },
+        "error_analysis": { "$ref": "#/$defs/errorAnalysis" }
+      }
+    },
+    "reviewer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "role", "qualification", "date", "decision"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "role": { "enum": ["source_language_reader", "formal_methods_reviewer"] },
+        "qualification": { "type": "string", "minLength": 1 },
+        "date": { "type": "string", "format": "date" },
+        "decision": { "enum": ["approved", "rejected"] }
+      }
+    },
+    "evaluationRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "evaluation_id",
+        "acceptance_policy_id",
+        "ci_metadata",
+        "analyzer_binding",
+        "held_out_corpus",
+        "run_profile",
+        "task_results",
+        "review"
+      ],
+      "properties": {
+        "schema_version": { "const": 1 },
+        "evaluation_id": { "$ref": "#/$defs/approvalId" },
+        "acceptance_policy_id": { "const": "hsa-semantic-v1" },
+        "ci_metadata": { "$ref": "#/$defs/ciMetadata" },
+        "analyzer_binding": { "$ref": "#/$defs/binding" },
+        "held_out_corpus": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "corpus_manifest",
+            "held_out_manifest",
+            "split_manifest",
+            "source_work_ids",
+            "annotation_manifest",
+            "adjudicated_labels",
+            "source_work_count",
+            "source_edition_count",
+            "sample_count",
+            "languages",
+            "split_dimensions",
+            "used_for_model_prompt_or_threshold_selection"
+          ],
+          "properties": {
+            "corpus_manifest": { "$ref": "#/$defs/evidenceFile" },
+            "held_out_manifest": { "$ref": "#/$defs/evidenceFile" },
+            "split_manifest": { "$ref": "#/$defs/evidenceFile" },
+            "source_work_ids": { "$ref": "#/$defs/evidenceFile" },
+            "annotation_manifest": { "$ref": "#/$defs/evidenceFile" },
+            "adjudicated_labels": { "$ref": "#/$defs/evidenceFile" },
+            "source_work_count": { "type": "integer", "minimum": 1 },
+            "source_edition_count": { "type": "integer", "minimum": 1 },
+            "sample_count": { "type": "integer", "minimum": 1 },
+            "languages": {
+              "type": "array",
+              "uniqueItems": true,
+              "contains": { "const": "hebrew" },
+              "allOf": [{ "contains": { "const": "aramaic" } }],
+              "items": { "enum": ["hebrew", "aramaic", "english", "other"] }
+            },
+            "split_dimensions": {
+              "type": "array",
+              "uniqueItems": true,
+              "contains": { "const": "source_work" },
+              "allOf": [
+                { "contains": { "const": "author" } },
+                { "contains": { "const": "historical_period" } }
+              ],
+              "items": { "enum": ["source_work", "author", "historical_period"] }
+            },
+            "used_for_model_prompt_or_threshold_selection": { "const": false }
+          }
+        },
+        "run_profile": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "output_protocol_version",
+            "decoder_settings",
+            "raw_output_manifest",
+            "hardware_profile",
+            "repeated_run_count",
+            "compared_item_count",
+            "stable_item_count"
+          ],
+          "properties": {
+            "output_protocol_version": { "const": 3 },
+            "decoder_settings": { "$ref": "#/$defs/evidenceFile" },
+            "raw_output_manifest": { "$ref": "#/$defs/evidenceFile" },
+            "hardware_profile": { "$ref": "#/$defs/evidenceFile" },
+            "repeated_run_count": { "type": "integer", "minimum": 2 },
+            "compared_item_count": { "type": "integer", "minimum": 1 },
+            "stable_item_count": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "task_results": {
+          "type": "array",
+          "minItems": 7,
+          "maxItems": 7,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/taskResult" }
+        },
+        "review": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["decision", "date", "rationale", "reviewers"],
+          "properties": {
+            "decision": { "enum": ["approved", "rejected"] },
+            "date": { "type": "string", "format": "date" },
+            "rationale": { "type": "string", "minLength": 1 },
+            "reviewers": {
+              "type": "array",
+              "minItems": 2,
+              "items": { "$ref": "#/$defs/reviewer" }
+            }
+          }
+        }
+      }
+    }
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "approved_analyzers"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "approved_analyzers": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/approvedAnalyzer" }
+    }
+  }
+}

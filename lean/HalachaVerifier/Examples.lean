@@ -71,7 +71,7 @@ theorem permissionDoesNotByItselfProveObligation :
 def principalInference : HalachaVerifier.ArgumentStep where
   id := "monday-does-not-imply-tuesday"
   plainLanguage :=
-    "Opening Monday alone does not entail an obligation to open Tuesday."
+    "Opening Monday alone does not entail that the library opens Tuesday."
   premises := [libraryOpensMonday]
   conclusion := libraryOpensBothDays
   sourceClaimIds := ["hypothetical-rule", "hypothetical-rishon-extension"]

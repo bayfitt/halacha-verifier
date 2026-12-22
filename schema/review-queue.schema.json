@@ -1,0 +1,188 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/bayfitt/halacha-verifier/blob/main/schema/review-queue.schema.json",
+  "title": "Halacha Verifier publication review inventory",
+  "description": "Versioned editorial metadata for one publication inventory. Contributor and boundary records document human-reviewed publisher evidence; they are not machine proofs of authorship or completeness.",
+  "$ref": "#/$defs/inventory",
+  "$defs": {
+    "localizedText": {
+      "type": "object",
+      "properties": {
+        "en": { "type": "string", "minLength": 1, "pattern": "\\S" },
+        "he": { "type": "string", "minLength": 1, "pattern": "\\S" }
+      },
+      "required": ["en", "he"],
+      "additionalProperties": false
+    },
+    "httpsUrl": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^https://"
+    },
+    "contributor": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "pattern": "\\S" },
+        "role": {
+          "enum": ["author", "publisher", "editor", "translator", "commentator", "source_text_author", "source_text_provider", "unknown"]
+        },
+        "entity_kind": { "enum": ["human", "institution", "system", "unknown"] },
+        "evidence_url": { "$ref": "#/$defs/httpsUrl" },
+        "byline_evidence": { "type": "string", "minLength": 1, "pattern": "\\S" },
+        "state": { "enum": ["publisher_page_checked", "feed_observed", "unverified"] }
+      },
+      "required": ["name", "role", "entity_kind", "evidence_url", "byline_evidence", "state"],
+      "additionalProperties": false
+    },
+    "checkedAuthor": {
+      "type": "object",
+      "properties": {
+        "role": { "const": "author" },
+        "entity_kind": { "enum": ["human", "institution"] },
+        "state": { "const": "publisher_page_checked" }
+      },
+      "required": ["role", "entity_kind", "state"]
+    },
+    "boundary": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": ["publisher_contents_entry", "page_range", "section_heading", "reply_letter", "whole_document", "editorial_boundary", "other"]
+        },
+        "description": { "$ref": "#/$defs/localizedText" },
+        "evidence_url": { "$ref": "#/$defs/httpsUrl" },
+        "state": { "enum": ["publisher_page_checked", "feed_observed", "unverified"] }
+      },
+      "required": ["kind", "description", "evidence_url", "state"],
+      "additionalProperties": false
+    },
+    "unit": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z][a-z0-9_-]{0,79}$" },
+        "source_id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$" },
+        "parent_id": { "type": "string", "pattern": "^[a-z][a-z0-9_-]{0,79}$" },
+        "kind": {
+          "enum": ["biographical_essay", "complete_siman", "complete_teshuvah", "correction", "editorial", "editorial_notices", "eulogy", "historical_essay", "research_essay", "response", "self_contained_chapter", "standalone_essay", "textual_study", "whole_work"]
+        },
+        "title": { "$ref": "#/$defs/localizedText" },
+        "contributors": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/contributor" }
+        },
+        "boundary": { "$ref": "#/$defs/boundary" },
+        "source_url": { "$ref": "#/$defs/httpsUrl" },
+        "status": { "enum": ["queued", "in_review", "audited", "excluded"] },
+        "reason": { "$ref": "#/$defs/localizedText" },
+        "audit_id": { "type": "string", "pattern": "^[a-z][a-z0-9_-]{0,79}$" }
+      },
+      "required": ["id", "kind", "title", "contributors", "source_url", "status", "reason"],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": { "enum": ["complete_siman", "complete_teshuvah", "self_contained_chapter", "standalone_essay", "whole_work"] }
+            },
+            "required": ["kind"]
+          },
+          "then": {
+            "required": ["source_id", "boundary"],
+            "properties": {
+              "boundary": {
+                "properties": { "state": { "const": "publisher_page_checked" } }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "status": { "enum": ["queued", "audited"] } },
+            "required": ["status"]
+          },
+          "then": {
+            "properties": {
+              "contributors": {
+                "contains": { "$ref": "#/$defs/checkedAuthor" },
+                "minContains": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "contributors": {
+                "contains": {
+                  "properties": { "state": { "const": "feed_observed" } },
+                  "required": ["state"]
+                }
+              }
+            },
+            "required": ["contributors"]
+          },
+          "then": { "properties": { "status": { "const": "in_review" } } }
+        },
+        {
+          "if": {
+            "properties": { "status": { "const": "audited" } },
+            "required": ["status"]
+          },
+          "then": { "required": ["audit_id"] },
+          "else": {
+            "properties": { "audit_id": false }
+          }
+        }
+      ],
+      "additionalProperties": false
+    },
+    "falsePositive": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "pattern": "\\S" },
+        "title": { "type": "string", "minLength": 1, "pattern": "\\S" },
+        "url": { "$ref": "#/$defs/httpsUrl" },
+        "reason": { "type": "string", "minLength": 1, "pattern": "\\S" }
+      },
+      "required": ["id", "url", "reason"],
+      "additionalProperties": false
+    },
+    "inventory": {
+      "type": "object",
+      "properties": {
+        "schema_version": { "const": 2 },
+        "id": { "type": "string", "pattern": "^[a-z][a-z0-9_-]{0,79}$" },
+        "publication": {
+          "type": "object",
+          "properties": {
+            "title": { "$ref": "#/$defs/localizedText" },
+            "publisher": { "$ref": "#/$defs/localizedText" },
+            "issue_date_label": { "$ref": "#/$defs/localizedText" },
+            "gregorian_publication_date": {
+              "oneOf": [
+                { "type": "string", "format": "date" },
+                { "type": "null" }
+              ]
+            },
+            "contents_url": { "$ref": "#/$defs/httpsUrl" },
+            "inventory_basis": { "$ref": "#/$defs/localizedText" },
+            "inventory_complete": { "const": true }
+          },
+          "required": ["title", "publisher", "issue_date_label", "gregorian_publication_date", "contents_url", "inventory_basis", "inventory_complete"],
+          "additionalProperties": false
+        },
+        "queue_notice": { "$ref": "#/$defs/localizedText" },
+        "units": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/unit" }
+        },
+        "scan_false_positives": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/falsePositive" }
+        }
+      },
+      "required": ["schema_version", "id", "publication", "queue_notice", "units"],
+      "additionalProperties": false
+    }
+  }
+}

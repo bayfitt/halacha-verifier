@@ -23,8 +23,18 @@ TMPDIR=/vol/cargo/halacha-verifier/tmp
 
 Transfer the source into the container separately from these caches. Reload the volume before using another job's output and commit after cache writes. Do not run concurrent Cargo writers in the same cache path. Record the source tree and Cargo.lock SHA-256 values, `rustc -Vv`, `cargo -V`, image/OS, architecture, exact commands and artifact digests. See the user-scope `$modal-build-cache` skill for the full lifecycle and retention rules.
 
+From the repository root, run the checked build and replay pipeline with:
+
+```sh
+modal run scripts/modal_verify.py
+```
+
+The `modal` CLI must already be installed and authenticated to the workspace that owns `snixos-build-vol`.
+
+The script verifies that the transferred source tree and runner match their local SHA-256 values, then records the verifier, MM0, checker, test, feed, queue, Lean and package replay results, plus the actual installed Debian package versions, under the shared Volume's `cargo/halacha-verifier/artifacts/<source-hash>/<run-id>/` directory. Each invocation gets a fresh evidence directory and regenerates its archives; only Cargo and tool caches are reused. Its source-tree digest covers relative paths, file modes and contents, and refuses non-regular source files. It downloads the artifacts to the ignored local path `local/tmp/modal-artifacts/<source-hash>/<run-id>/` and checks every downloaded file against the returned digest and size. The Modal base image and Debian package repository are mutable; the run records their observed release and installed versions, but does not claim an immutable image snapshot. This local folder is generated output and is not part of the public source tree.
+
 ## Experimental MM0 second checker
 
-The repository has a small MM0/MM1 fixture under `formal/mm0/` and emits claim-bound MM0/MM1 sources for a bounded positive-link fragment. The upstream is pinned to `digama0/mm0` commit `d2ba6e7d019bdd6134dd89b477becb7fc6e71e43`. MM1 authors each proof; `mm0-rs compile` emits MMB; the C `mm0-c` kernel rechecks MMB against the generated MM0 specification. `scripts/install-mm0-experimental.sh` builds this separate toolchain and writes a local provenance record. Replay checks the binary hashes against that record. Run `scripts/check_mm0_demo.sh` with those tools on `PATH` to check the standalone smoke fixture.
+The repository has a small MM0/MM1 fixture under `formal/mm0/` and emits claim-bound MM0/MM1 sources for a bounded positive-link fragment. The upstream is pinned to `digama0/mm0` commit `d2ba6e7d019bdd6134dd89b477becb7fc6e71e43`. MM1 authors each proof; `mm0-rs compile` emits MMB; the C `mm0-c` reference checker checks MMB against the generated MM0 specification. `scripts/install-mm0-experimental.sh` builds this separate toolchain and writes a local provenance record. Replay checks the binary hashes against that record. This project does not formally prove the correctness of `mm0-c`. Run `scripts/check_mm0_demo.sh` with those tools on `PATH` to check the standalone smoke fixture.
 
 This is an experimental second proof path. The current MM0 specification describes itself as unstable, so Lean/cvc5 remain the package's primary checkers. MMC is for verified-program compilation; it is not a halachic argument prover, and the upstream compiler proof currently has an admitted axiom. MMC is not part of the package trust base.

@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#000000">
   <title>Human Slop Audit</title>
-  <meta name="description" content="A bilingual weekly review of new halachic writing. Read the argument, follow the sources and download its proof package.">
+  <meta name="description" content="Bilingual audits of halachic arguments, with downloadable proof packages when audits are published.">
   <link rel="alternate" hreflang="en" href="/?lang=en">
   <link rel="alternate" hreflang="he" href="/?lang=he">
   <link rel="alternate" type="application/rss+xml" title="Human Slop Audit · English" href="/feed.xml">
@@ -43,10 +43,10 @@
           <a class="action-link primary" href="#audit-list"><span data-en>Explore the audits</span><span data-he lang="he" hidden>לעיון בבדיקות</span></a>
           <a class="action-link secondary" id="weekly-feed-link" href="/feed.xml" type="application/rss+xml"><span data-en>Follow the RSS feed</span><span data-he lang="he" hidden>מעקב אחר עדכון RSS</span></a>
         </div>
-        <p class="hero-note" data-en>When an argument adds a new premise, the audit names where it first appears. A missing reason and a contradiction receive different findings.</p>
-        <p class="hero-note" data-he lang="he" hidden>כאשר טיעון מוסיף הנחה חדשה, הבדיקה מצביעה על המקום הראשון שבו היא מופיעה. חוסר נימוק וסתירה מתועדים כממצאים שונים.</p>
-        <p class="hero-note scope-note" data-en>Scope: substantial published works, or a complete siman, teshuvah, self-contained chapter, or researched essay by a named author or institution.</p>
-        <p class="hero-note scope-note" data-he lang="he" hidden>היקף: חיבורים שפורסמו בהיקף משמעותי, או סימן שלם, תשובה, פרק עצמאי או מאמר מחקרי מאת מחבר או מוסד מזוהים.</p>
+        <p class="hero-note" data-en>The audit marks where the submitted analysis says a new premise enters its chain. It does not prove this was the first historical divergence from Chazal or a Rishon; an earlier link may exist. A missing reason is not a contradiction.</p>
+        <p class="hero-note" data-he lang="he" hidden>הבדיקה מסמנת היכן הניתוח שהוגש מציין שהנחה חדשה נכנסת לשרשרת שלו. אין בכך הוכחה שזו הסטייה ההיסטורית הראשונה מדברי חז״ל או אחד הראשונים; ייתכן שקיים קשר מוקדם יותר. חוסר נימוק אינו סתירה.</p>
+        <p class="hero-note scope-note" data-en>Scope: serious newly published works; complete simanim, teshuvot, and self-contained chapters; substantial standalone responsa; and researched essays published online by named authors or institutions.</p>
+        <p class="hero-note scope-note" data-he lang="he" hidden>היקף: חיבורים הלכתיים חדשים ומשמעותיים שפורסמו; סימנים ותשובות שלמים ופרקים עצמאיים; תשובות עצמאיות משמעותיות; ומאמרי מחקר שפורסמו ברשת מאת מחברים או מוסדות מזוהים.</p>
       </div>
       <figure class="hero-fruit">
         <img class="hero-pomegranate" src="./pomegranate.svg" width="480" height="460" alt="An illustrated pomegranate with a cut face and visible ruby seeds">
@@ -55,7 +55,7 @@
       <div class="hero-bottom" aria-label="Editorial scope">
         <span data-en>NEW BOOKS AND ESSAYS</span><span data-he lang="he" hidden>ספרים ומאמרים חדשים</span>
         <span class="bottom-divider" aria-hidden="true"></span>
-        <span data-en>TRACE THE FIRST NEW STEP</span><span data-he lang="he" hidden>איתור השלב החדש הראשון</span>
+        <span data-en>TRACE THE FIRST ISSUE IN THE SUBMITTED CHAIN</span><span data-he lang="he" hidden>מאתרים את הבעיה הראשונה בשרשרת שהוגשה לבדיקה</span>
         <span class="bottom-divider" aria-hidden="true"></span>
         <span data-en>DOWNLOADABLE CHECKS</span><span data-he lang="he" hidden>בדיקות להורדה</span>
       </div>
@@ -68,7 +68,7 @@
       </div>
       <p class="section-description" data-en>The target is one digest each week. Editors decide whether the material-claim inventory is complete; the verifier checks every claim submitted, including its formal result and source mappings. Scheduled metadata scans do not publish audits.</p>
       <p class="section-description" data-he lang="he" hidden>יעד הפרסום הוא מהדורה אחת בכל שבוע. העורכים מחליטים אם מלאי הטענות המהותיות שלם; המאמת בודק כל טענה שהוגשה, לרבות התוצאה הפורמלית ומיפויי המקורות שלה. סריקות מטא־נתונים מתוזמנות אינן מפרסמות בדיקות.</p>
-      <form class="filters" id="filters" role="search">
+      <form class="filters" id="filters" role="search" aria-labelledby="audits-heading">
         <div class="search-field">
           <label for="query"><span data-en>Search titles, authors and subjects</span><span data-he lang="he" hidden>חיפוש לפי כותרת, מחבר או נושא</span></label>
           <input id="query" name="q" type="search" autocomplete="off" placeholder="Search the checked library" aria-controls="audit-cards">
@@ -86,11 +86,15 @@
         <img class="empty-fruit" src="./pomegranate.svg" width="116" height="116" alt="">
         <div><p class="empty-label"><span data-en>NO VERIFIED AUDITS PUBLISHED YET</span><span data-he lang="he" hidden>עדיין לא פורסמו בדיקות מאומתות</span></p>
           <h3><span data-en>A checked audit package comes first.</span><span data-he lang="he" hidden>תחילה נדרשת חבילת ביקורת שנבדקה.</span></h3>
-          <p data-en>An audit appears only after the editor marks its claim inventory complete and the verifier checks every submitted claim and source mapping. The software cannot prove that no material claim was left out.</p>
-          <p data-he lang="he" hidden>בדיקה תופיע רק לאחר שהעורך מסמן שמלאי הטענות שלם והמאמת בודק כל טענה ומיפוי מקור שהוגשו. התוכנה אינה יכולה להוכיח שלא הושמטה טענה מהותית.</p>
+          <p data-en>The audit library is currently empty: no audited items have been published. The separate queue below lists works for review, not findings. The production analyzer allowlist is empty, so no real analyzer can currently pass the public release gate. An audit appears only after the editor marks its claim inventory complete and the verifier checks every submitted claim and source mapping. The software cannot prove that no material claim was left out.</p>
+          <p data-he lang="he" hidden>ספריית הביקורות ריקה כרגע: טרם פורסמו פריטים שנבדקו. התור הנפרד שלהלן מציג חיבורים לבדיקה, לא ממצאים. רשימת המנתחים המאושרים לפרסום ריקה, ולכן בשלב זה אף מנתח אמיתי אינו יכול לעבור את שער הפרסום הציבורי. ביקורת תופיע רק לאחר שהעורך יסמן שמלאי הטענות שלם והמאמת יבדוק כל טענה ומיפוי מקור שהוגשו. התוכנה אינה יכולה להוכיח שלא הושמטה טענה מהותית.</p>
         </div>
       </div>
       <div class="empty-state error-state" id="error-state" role="alert" hidden></div>
+      <noscript class="queue-noscript">
+        <p>JavaScript is needed for the interactive audit list and language switch. Read the <a href="./audits-en.json">English audit data</a> or <a href="./audits-he.json">Hebrew audit data</a>, or subscribe to the feeds above.</p>
+        <p lang="he" dir="rtl">נדרשת הפעלת JavaScript כדי להשתמש ברשימת הביקורות האינטראקטיבית ולעבור בין השפות. אפשר לעיין ב<a href="./audits-en.json">נתוני הביקורות באנגלית</a> או ב<a href="./audits-he.json">נתוני הביקורות בעברית</a>, או להירשם לעדכוני ה־RSS שלמעלה.</p>
+      </noscript>
     </section>
 
     <section class="queue-section" id="review-queue" aria-labelledby="queue-heading">
@@ -100,7 +104,7 @@
       </div>
       <p class="section-description" data-en>These are publication units selected for review, not audit findings. “Queued” and “in review” make no claim about whether an argument is right or wrong. “Published audit” links to the checked record and downloadable package. Only fully checked audits appear in the RSS feeds.</p>
       <p class="section-description" data-he lang="he" hidden>אלה יחידות פרסום שנבחרו לבדיקה, לא ממצאי ביקורת. המצבים „בתור” ו„בבדיקה” אינם קובעים אם טיעון נכון או שגוי. „ביקורת שפורסמה” מקשרת לרשומה שנבדקה ולחבילת ההוכחה להורדה. רק ביקורות שנבדקו במלואן מופיעות בעדכוני ה־RSS.</p>
-      <form class="filters queue-filters" id="queue-filters" role="search">
+      <form class="filters queue-filters" id="queue-filters" role="search" aria-labelledby="queue-heading">
         <div class="search-field">
           <label for="queue-query"><span data-en>Search works, authors and subjects</span><span data-he lang="he" hidden>חיפוש לפי חיבור, מחבר או נושא</span></label>
           <input id="queue-query" name="q" type="search" autocomplete="off" aria-controls="queue-cards">
@@ -123,8 +127,8 @@
       <div class="method-intro">
         <p class="eyebrow"><span data-en>HOW TO READ A FINDING</span><span data-he lang="he" hidden>איך לקרוא ממצא</span></p>
         <h2 id="method-heading"><span data-en>Find the step that changes the argument.</span><span data-he lang="he" hidden>מאתרים את השלב שמשנה את הטיעון.</span></h2>
-        <p data-en>For every premise, the source analyzer records the cited passage, edition-specific locator, exact excerpt fingerprint, mapping result and a plain-language reason. It also records the analyzer, model and prompt digests. Unsupported, conflicting, ambiguous or unresolved mappings block release. The package checker verifies the trace and its hashes; this does not prove that an automated reading of Hebrew or Aramaic is correct. The package also lists ordered logical links and formulas. For a gap or conflict, it identifies the earliest affected link and explains it.</p>
-        <p data-he lang="he" hidden>לכל הנחה, מנתח המקורות מתעד את הקטע המצוטט, מראה מקום לפי מהדורה, טביעת אצבע של הקטע המדויק, תוצאת המיפוי ונימוק בשפה פשוטה. הוא מתעד גם את מזהי המנתח, המודל והנחיית הניתוח. מיפוי לא מבוסס, סותר, עמום או לא מוכרע חוסם פרסום. בודק החבילה מאמת את עקבת הניתוח ואת הגיבובים שלה; אין בכך הוכחה שקריאה אוטומטית בעברית או בארמית נכונה. החבילה מציגה גם חוליות לוגיות לפי סדרן ואת הנוסחאות. במקרה של פער או סתירה, היא מציינת ומסבירה את החוליה המוקדמת ביותר שנפגעה.</p>
+        <p data-en>Every audit package submitted for publication must show, for each premise, the cited passage and edition-specific locator, a fingerprint of the exact excerpt, whether the passage supports the premise, and a plain-language reason. It must also identify the analyzer, model and prompt by digest. Unsupported, conflicting, ambiguous or unresolved mappings block release. The package checker checks the recorded trace and hashes; it cannot prove that an automated reading of Hebrew or Aramaic is correct. The package also lists ordered logical links and formulas. For a gap or conflict, it identifies the earliest affected link in the submitted chain and explains it. This does not establish the earliest historical divergence from Chazal or a Rishon, or rule out an earlier link.</p>
+        <p data-he lang="he" hidden>כל חבילת ביקורת שמוגשת לפרסום חייבת להציג, לכל הנחה, את הקטע המצוטט ואת מראה המקום לפי המהדורה, טביעת אצבע של הקטע המדויק, האם הקטע תומך בהנחה ונימוק בשפה פשוטה. עליה לזהות גם את המנתח, המודל וההנחיה באמצעות גיבוב. מיפוי לא מבוסס, סותר, עמום או לא מוכרע חוסם פרסום. בודק החבילה בודק את עקבת הניתוח ואת הגיבובים; אין בכך הוכחה שקריאה אוטומטית בעברית או בארמית נכונה. החבילה מציגה גם חוליות לוגיות לפי סדרן ואת הנוסחאות. במקרה של פער או סתירה, היא מציינת ומסבירה את החוליה המוקדמת ביותר שנפגעה בשרשרת שהוגשה לבדיקה. אין בכך קביעה שזו הסטייה ההיסטורית המוקדמת ביותר מדברי חז״ל או אחד הראשונים, או שלילת קשר מוקדם יותר.</p>
         <p data-en>Lean and cvc5 check the encoded logical relations. They do not authenticate the cited edition or prove the source-to-premise interpretation as a mathematical theorem.</p>
         <p data-he lang="he" hidden>Lean ו־cvc5 בודקים את היחסים הלוגיים שנוסחו. הם אינם מאמתים את המהדורה המצוטטת ואינם מוכיחים את פרשנות המקור וההנחה כמשפט מתמטי.</p>
         <p class="claim-classes" data-en><strong>Claim type:</strong> descriptive says what a text or source records; interpretive explains how it is read; deontic states what is required, permitted or forbidden.</p>
@@ -135,19 +139,35 @@
         <p class="limit-note" data-he lang="he" hidden>הפרויקט בודק טיעונים ומקורות, ואינו פוסק הלכה למעשה.</p>
       </div>
       <ul class="finding-list">
-        <li><span class="finding-index">A</span><span><strong data-en>Supported</strong><strong data-he lang="he" hidden>נתמך</strong><span data-en>The conclusion follows from the listed premises.</span><span data-he lang="he" hidden>המסקנה נובעת מהנחות היסוד הרשומות.</span></span></li>
-        <li><span class="finding-index">B</span><span><strong data-en>Conditional</strong><strong data-he lang="he" hidden>מותנה</strong><span data-en>The conclusion needs an additional named premise.</span><span data-he lang="he" hidden>המסקנה תלויה בהנחה נוספת שמצוינת במפורש.</span></span></li>
-        <li><span class="finding-index">C</span><span><strong data-en>Logical gap</strong><strong data-he lang="he" hidden>פער לוגי</strong><span data-en>A counterexample shows that the premise alone does not yield the conclusion.</span><span data-he lang="he" hidden>דוגמה נגדית מראה שההנחה לבדה אינה גוררת את המסקנה.</span></span></li>
-        <li><span class="finding-index">D</span><span><strong data-en>Contradiction</strong><strong data-he lang="he" hidden>סתירה</strong><span data-en>The premises and conclusion cannot all hold together.</span><span data-he lang="he" hidden>הנחות היסוד והמסקנה אינן יכולות להתקיים יחד.</span></span></li>
-        <li><span class="finding-index">E</span><span><strong data-en>Internal inconsistency</strong><strong data-he lang="he" hidden>חוסר עקביות פנימי</strong><span data-en>Two or more claims in the same argument conflict.</span><span data-he lang="he" hidden>שתי טענות או יותר באותו טיעון מתנגשות זו בזו.</span></span></li>
+        <li><span class="finding-index">A</span><span><strong data-en>Supported</strong><strong data-he lang="he" hidden>נתמך</strong><span data-en>Under the submitted formulas, the conclusion follows from the listed premises.</span><span data-he lang="he" hidden>לפי הנוסחאות שהוגשו, המסקנה נובעת מהנחות היסוד הרשומות.</span></span></li>
+        <li><span class="finding-index">B</span><span><strong data-en>Conditional</strong><strong data-he lang="he" hidden>מותנה</strong><span data-en>The submitted analysis marks this link as relying on an additional named premise.</span><span data-he lang="he" hidden>הניתוח שהוגש מציין שחוליה זו נשענת על הנחה נוספת שצוינה במפורש.</span></span></li>
+        <li><span class="finding-index">C</span><span><strong data-en>Logical gap</strong><strong data-he lang="he" hidden>פער לוגי</strong><span data-en>A counterexample shows that the listed premises do not establish the conclusion. This is a missing step, not a contradiction, and it does not by itself show that the conclusion is false.</span><span data-he lang="he" hidden>דוגמה נגדית מראה שהנחות היסוד הרשומות אינן מבססות את המסקנה. זו חוליה חסרה, לא סתירה, ואין בכך כשלעצמו הוכחה שהמסקנה שגויה.</span></span></li>
+        <li><span class="finding-index">D</span><span><strong data-en>Contradiction</strong><strong data-he lang="he" hidden>סתירה</strong><span data-en>Under the submitted formulas, the premises can hold together, but the conclusion conflicts with them.</span><span data-he lang="he" hidden>לפי הנוסחאות שהוגשו, הנחות היסוד יכולות להתקיים יחד, אך המסקנה סותרת אותן.</span></span></li>
+        <li><span class="finding-index">E</span><span><strong data-en>Internal inconsistency</strong><strong data-he lang="he" hidden>חוסר עקביות פנימי</strong><span data-en>Under the encoded formulas, no assignment makes all listed premises true at once.</span><span data-he lang="he" hidden>לפי הנוסחאות המקודדות, אין השמה שמקיימת את כל הנחות היסוד הרשומות יחד.</span></span></li>
       </ul>
+    </section>
+
+    <section class="proof-demo" id="proof-demo" aria-labelledby="proof-demo-heading">
+      <p class="eyebrow"><span data-en>DOWNLOADABLE VERIFICATION EXAMPLE</span><span data-he lang="he" hidden>דוגמה להורדה ולבדיקה</span></p>
+      <h2 id="proof-demo-heading"><span data-en>Try the proof bundle.</span><span data-he lang="he" hidden>נסו את חבילת ההוכחה.</span></h2>
+      <p data-en>This is a fictional library-hours example built to demonstrate the proof format. It is not an audit of a real halachic work or author, and it is not counted as a checked audit.</p>
+      <p data-he lang="he" hidden>זוהי דוגמה בדיונית על שעות פתיחה של ספרייה, שנועדה להדגים את פורמט ההוכחה. אין זו בדיקה של חיבור הלכתי או של מחבר אמיתיים, ואין היא נחשבת לבדיקה מאומתת.</p>
+      <a class="action-link primary demo-download" href="./packages/library-gap-demo-synthetic-v1.zip" download aria-label="Download synthetic proof bundle ZIP">
+        <span data-en>Download the synthetic proof bundle</span><span data-he lang="he" hidden>הורדת חבילת ההוכחה הבדיונית</span>
+      </a>
+      <p class="demo-replay" data-en>After installing the verifier, replay the attached checks with <code>halacha-verifier verify ./library-gap-demo-synthetic-v1.zip --json</code>.</p>
+      <p class="demo-replay" data-he lang="he" hidden>לאחר התקנת המאמת, אפשר להריץ מחדש את הבדיקות שבחבילה בעזרת <code>halacha-verifier verify ./library-gap-demo-synthetic-v1.zip --json</code>.</p>
+      <dl class="demo-integrity">
+        <div><dt><span data-en>Archive SHA-256</span><span data-he lang="he" hidden>גיבוב SHA-256 של הארכיון</span></dt><dd><code>8b8939dfbe70c2dc1bb0996712ac2e513d867b3d7c0add76754a055c87e70a02</code></dd></div>
+        <div><dt><span data-en>Archive size</span><span data-he lang="he" hidden>גודל הארכיון</span></dt><dd>7,483 bytes</dd></div>
+      </dl>
     </section>
 
     <aside class="source-note">
       <span class="source-note-symbol" aria-hidden="true">✳</span>
       <div><h2><span data-en>About the text</span><span data-he lang="he" hidden>על נוסח הטקסט</span></h2>
         <p data-en>Quotations come from my personal database. Sefaria links are provided for reference. I cannot guarantee that every letter matches.</p>
-        <p data-he lang="he" hidden>הציטוטים לקוחים ממסד הנתונים האישי שלי. קישורים לספריא מובאים לעיון. איני יכול להבטיח התאמה של כל אות ואות.</p>
+        <p data-he lang="he" hidden>הציטוטים לקוחים ממסד הנתונים האישי שלי. הדפים הציבוריים מקשרים לספריא לעיון. איני יכול להבטיח התאמה של כל אות ואות.</p>
       </div>
     </aside>
   </main>

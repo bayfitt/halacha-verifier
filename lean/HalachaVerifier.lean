@@ -1,3 +1,4 @@
 import HalachaVerifier.Model
+import HalachaVerifier.ModelClassificationExamples
 import HalachaVerifier.Examples
 import HalachaVerifier.AxiomAudit

@@ -61,6 +61,13 @@ def HasModel (context : List Formula) : Prop :=
 def Refutes (context : List Formula) (conclusion : Formula) : Prop :=
   Entails context (.neg conclusion)
 
+/-- A genuine logical gap has models on both sides: the premises permit the
+    conclusion and also permit its negation. A single counterexample proves
+    only non-entailment; it does not show that the premises leave the matter
+    undecided. -/
+def UnderDetermined (context : List Formula) (conclusion : Formula) : Prop :=
+  Counterexample context conclusion ∧ Counterexample context (.neg conclusion)
+
 theorem modusPonens (p q : Formula) :
     Entails [p, .imp p q] q := by
   intro v h
@@ -155,12 +162,15 @@ structure ClaimRelation where
   source : Option SourceReference := none
   deriving Repr
 
-/-- A proof object or an explicitly checked counterexample is required to name
-    a logical result. Search non-results do not construct this type. -/
+/-- A logical result about the supplied formulas. Support and conflict require
+    satisfiable premises, so vacuous entailment from inconsistent premises is
+    not mislabeled as either. A gap requires models for both the conclusion
+    and its negation. These constructors do not certify that formulas faithfully
+    transcribe a source; that remains a separate evidence-review question. -/
 inductive CheckedResult (premises : List Formula) (conclusion : Formula) where
-  | supported : Entails premises conclusion → CheckedResult premises conclusion
-  | gap : Counterexample premises conclusion → CheckedResult premises conclusion
-  | conflict : Refutes premises conclusion → CheckedResult premises conclusion
+  | supported : HasModel premises → Entails premises conclusion → CheckedResult premises conclusion
+  | gap : UnderDetermined premises conclusion → CheckedResult premises conclusion
+  | conflict : HasModel premises → Refutes premises conclusion → CheckedResult premises conclusion
   | inconsistent : ¬ HasModel premises → CheckedResult premises conclusion
 
 /-- Fidelity is an evidence-review question. A theorem about `Formula` cannot

@@ -56,15 +56,49 @@ jobs:
           cargo +1.99.1 run --locked -- doctor --json
           cargo +1.99.1 run --locked -- package examples/library-gap --output target/library-gap-verified.zip --json
           cargo +1.99.1 run --locked -- verify target/library-gap-verified.zip --json
-          HALACHA_VERIFIER=target/debug/halacha-verifier python3 scripts/check_site_formal_gate.py target/library-gap-verified.zip
+
+      - name: Record verifier binary digest for feeds
+        run: |
+          sha256sum target/debug/halacha-verifier | cut -d' ' -f1 > target/debug/halacha-verifier.sha256
+
+      - name: Check synthetic Site formal gate
+        run: python3 scripts/check_site_formal_gate.py target/library-gap-verified.zip
 
       - name: Replay every proof package linked from the Site
         run: |
-          if [ -d sites/human-slop-audit/dist/packages ]; then
-            while IFS= read -r -d '' package; do
-              cargo +1.99.1 run --locked -- verify "$package" --json
-            done < <(find sites/human-slop-audit/dist/packages -type f -name '*.zip' -print0)
+          package_dir=sites/human-slop-audit/dist/packages
+          if [ ! -d "$package_dir" ] || [ -L "$package_dir" ]; then
+            echo "Site proof-package directory is missing: $package_dir" >&2
+            exit 1
           fi
+
+          shopt -s nullglob
+          demo_packages=("$package_dir"/library-gap-demo-*.zip)
+          if [ "${#demo_packages[@]}" -ne 1 ]; then
+            echo "Expected exactly one checked-in library-gap-demo-*.zip, found ${#demo_packages[@]}" >&2
+            exit 1
+          fi
+          if [ ! -f "${demo_packages[0]}" ] || [ -L "${demo_packages[0]}" ]; then
+            echo "Site demo package must be a regular file: ${demo_packages[0]}" >&2
+            exit 1
+          fi
+          site_dist=sites/human-slop-audit/dist
+          demo_basename=$(basename "${demo_packages[0]}")
+          if ! grep -F -q -- "/packages/$demo_basename" \
+              "$site_dist/index.html" "$site_dist/app.js" \
+              "$site_dist/audits-en.json" "$site_dist/audits-he.json"; then
+            echo "Site does not expose its demo package URL: /packages/$demo_basename" >&2
+            exit 1
+          fi
+
+          mapfile -d '' packages < <(find "$package_dir" -maxdepth 1 -type f -name '*.zip' -print0)
+          if [ "${#packages[@]}" -eq 0 ]; then
+            echo "Site proof-package directory contains no replayable ZIPs" >&2
+            exit 1
+          fi
+          for package in "${packages[@]}"; do
+            cargo +1.99.1 run --locked -- verify "$package" --json
+          done
 
       - name: Check Lean core and paranoid comparator
         working-directory: lean
@@ -82,10 +116,12 @@ jobs:
         run: |
           python3 -m json.tool schema/audit.schema.json > /dev/null
           python3 -m json.tool schema/claim.schema.json > /dev/null
+          python3 -m json.tool schema/approved-analyzers.schema.json > /dev/null
+          python3 -m json.tool config/approved-analyzers.json > /dev/null
           python3 -m unittest discover -s scripts -p 'test_*.py' -v
           python3 -m unittest discover -s sites/human-slop-audit/tests -v
           node --check sites/human-slop-audit/dist/app.js
-          HALACHA_VERIFIER=target/debug/halacha-verifier python3 sites/human-slop-audit/build_feeds.py --base-url https://human-slop-audit.benfitty12.chatgpt.site --check
+          python3 sites/human-slop-audit/build_feeds.py --base-url https://human-slop-audit.benfitty12.chatgpt.site --check
 
       - name: Check publication review queue manifests
         run: |
