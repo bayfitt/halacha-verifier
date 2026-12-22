@@ -909,12 +909,14 @@ def validate_queue_reconciliation(english: dict, queue_data: object) -> None:
     if not isinstance(queue_data, dict) or queue_data.get("schema_version") != 1 or not isinstance(queue_data.get("issues"), list):
         raise ValueError("review queue data has an incompatible schema")
     queue_units: dict[tuple[str, str], dict] = {}
+    queue_inventories: dict[str, list[dict]] = {}
     issue_ids: set[str] = set()
     for issue in queue_data["issues"]:
         if not isinstance(issue, dict) or not isinstance(issue.get("id"), str) or not AUDIT_ID.fullmatch(issue["id"]) or issue["id"] in issue_ids or not isinstance(issue.get("units"), list):
             raise ValueError("review queue data contains an invalid or duplicate inventory")
         issue_ids.add(issue["id"])
         unit_ids: set[str] = set()
+        inventory_units: list[dict] = []
         for unit in issue["units"]:
             if not isinstance(unit, dict) or not isinstance(unit.get("id"), str) or not AUDIT_ID.fullmatch(unit["id"]) or unit["id"] in unit_ids:
                 raise ValueError(f"{issue['id']}: review queue contains an invalid or duplicate unit")
@@ -928,15 +930,28 @@ def validate_queue_reconciliation(english: dict, queue_data: object) -> None:
             elif audit_id is not None:
                 raise ValueError(f"{issue['id']}/{unit['id']}: non-audited queue unit must not claim an audit ID")
             queue_units[(issue["id"], unit["id"])] = unit
+            inventory_units.append(unit)
+        queue_inventories[issue["id"]] = inventory_units
 
     published = {item["id"]: item for item in english["items"]}
     referenced_units: set[tuple[str, str]] = set()
     for audit_id, item in published.items():
         reference = item["coverage"]["queue_ref"]
-        key = (reference["inventory_id"], reference["unit_id"])
+        inventory_id = reference["inventory_id"]
+        key = (inventory_id, reference["unit_id"])
         unit = queue_units.get(key)
         if unit is None:
             raise ValueError(f"{audit_id}: queue reference does not resolve to a reviewed inventory unit")
+        inventory_units = queue_inventories.get(inventory_id)
+        coverage_units = item["coverage"]["units"]
+        if inventory_units is None or [candidate["id"] for candidate in coverage_units] != [candidate["id"] for candidate in inventory_units]:
+            raise ValueError(f"{audit_id}: coverage unit inventory does not match queue inventory {inventory_id}")
+        for coverage_unit, queue_unit in zip(coverage_units, inventory_units, strict=True):
+            for field in ("kind", "title", "status"):
+                if coverage_unit[field] != queue_unit.get(field):
+                    raise ValueError(
+                        f"{audit_id}: coverage unit {coverage_unit['id']} {field} does not match queue inventory {inventory_id}"
+                    )
         if unit["status"] != "audited" or unit.get("audit_id") != audit_id:
             raise ValueError(f"{audit_id}: the queue unit must be marked audited and name this audit")
         if key in referenced_units:

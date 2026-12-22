@@ -489,11 +489,31 @@ class FeedContractTests(unittest.TestCase):
             dist = prepare_dist(Path(directory), en, he)
             queue_path = dist / "review-queue.json"
             queue = json.loads(queue_path.read_text(encoding="utf-8"))
-            queue["issues"][0]["units"][1]["status"] = "queued"
-            queue["issues"][0]["units"][1].pop("audit_id")
+            queue["issues"][0]["units"][1]["audit_id"] = "another-audit"
             queue_path.write_text(json.dumps(queue), encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "queue unit must be marked audited"):
                 build_feeds.build(dist, BASE)
+
+    def test_published_coverage_must_match_every_queue_unit(self):
+        en = dataset([audited_item("en", {})])
+        he = dataset([audited_item("he", {})])
+        with tempfile.TemporaryDirectory() as directory:
+            dist = prepare_dist(Path(directory), en, he)
+            queue = json.loads((dist / "review-queue.json").read_text(encoding="utf-8"))
+            build_feeds.validate_queue_reconciliation(en, queue)
+
+            mutations = (
+                lambda units: units[0].update(status="excluded"),
+                lambda units: units[0]["title"].update(en="Renamed sibling chapter"),
+                lambda units: units[0].update(kind="whole_work"),
+                lambda units: units.pop(0),
+                lambda units: units.reverse(),
+            )
+            for mutate in mutations:
+                with self.subTest(mutate=mutate), self.assertRaisesRegex(ValueError, "coverage unit"):
+                    changed = json.loads(json.dumps(queue))
+                    mutate(changed["issues"][0]["units"])
+                    build_feeds.validate_queue_reconciliation(en, changed)
 
     def test_audited_queue_unit_must_resolve_to_a_public_audit(self):
         with tempfile.TemporaryDirectory() as directory:
