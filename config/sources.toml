@@ -76,6 +76,39 @@ scope = "The publisher's public new-arrivals catalog"
 eligibility_rule = "Confirm that the item is a newly released, substantial halakhic work or self-contained researched essay by an identified author. The catalog date is not a publication date; verify release timing and authorship on the publisher's product page before queueing it for audit. Exclude unrelated Jewish thought, children's books, promotions, and pre-orders until released."
 publication_date_from_feed = false
 
+# Chabad.org is a manual-review source. Its RSS directory limits feeds to
+# personal, non-commercial standard-reader use and asks application builders
+# to contact the publisher. Do not fetch these pages from the weekly scanner.
+[[sources]]
+id = "chabad-ask-rabbi-y-archive"
+name = "Chabad.org Ask ‘Rabbi Y’ archive"
+kind = "manual_review"
+url = "https://www.chabad.org/library/article_cdo/aid/2925471/sortcolumn/publishdate/page/1/jewish/"
+language = "en"
+scope = "Manual review only: the selected sorted archive page is a discovery signal for this named-author series, not a census of Chabad.org or even all archive pages"
+eligibility_rule = "No items are discovered automatically. Manually check the complete first-party article, named author, displayed publication date, substantial source-based reasoning, and exact article boundary. Queue only substantial responsa or researched essays; exclude short practical guidance, notices, promotions, unsigned Q&A, and resurfaced older items. Do not ingest Chabad.org RSS without first contacting the publisher."
+publication_date_from_feed = false
+
+[[sources]]
+id = "chabad-mishneh-torah-online-update"
+name = "Chabad.org online Mishneh Torah update"
+kind = "manual_review"
+url = "https://www.chabad.org/blogs/blog_cdo/aid/7507375/jewish/The-Most-Accurate-Online-English-Rambam-Yet-Is-Here.htm"
+language = "en"
+scope = "Manual review only: the 2026 announcement describes digitized remaining notes for the Touger English online edition; map selected book sections and chapter pages from their official contents pages, not from this announcement alone"
+eligibility_rule = "No items are discovered automatically. For each selected section, verify the official contents page, exact complete chapter links, named author and translator, edition lineage, and all page boundaries. Keep the 2026 announcement date conflict explicit (byline September 13, sidebar September 10). This is one section at a time, not a complete audit of Mishneh Torah. Do not ingest Chabad.org RSS without first contacting the publisher."
+publication_date_from_feed = false
+
+[[sources]]
+id = "koren-steinsaltz-rambam-volume-1"
+name = "Koren Steinsaltz Rambam Mishne Torah, Volume 1"
+kind = "manual_review"
+url = "https://korenpub.com/en-gb/collections/rambam/products/steinsaltz-rambam-mishne-torah-volume-1"
+language = "en"
+scope = "The complete hardcover Volume 1, covering Sefer HaMadda and Sefer Ahava; discovered through Chabad.org reporting and verified against Koren's product page"
+eligibility_rule = "Manually verify the publisher's complete volume boundary and contributors. Do not treat the six paperback product entries as chapters; split chapters only after checking a publisher contents map. Chabad.org's report date is discovery evidence, not a Koren publication date."
+publication_date_from_feed = false
+
 [[sources]]
 id = "judaicaplaza-new-halacha-seforim"
 name = "Judaica Plaza newest halacha books"

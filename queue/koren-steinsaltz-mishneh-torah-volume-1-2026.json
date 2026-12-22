@@ -1,0 +1,97 @@
+{
+  "schema_version": 2,
+  "id": "koren-steinsaltz-mishneh-torah-volume-1-2026",
+  "publication": {
+    "title": {
+      "en": "Steinsaltz Rambam Mishne Torah, Volume 1",
+      "he": "רמב״ם משנה תורה במהדורת שטיינזלץ, כרך א׳"
+    },
+    "publisher": {
+      "en": "Koren Publishers",
+      "he": "הוצאת קורן"
+    },
+    "issue_date_label": {
+      "en": "Reported available by Chabad.org on 2026-03-26; Koren product page does not give a publication date",
+      "he": "לפי Chabad.org זמין מ־26.3.2026; בעמוד המוצר של Koren לא מצוין תאריך פרסום"
+    },
+    "gregorian_publication_date": null,
+    "contents_url": "https://korenpub.com/en-gb/collections/rambam/products/steinsaltz-rambam-mishne-torah-volume-1",
+    "inventory_basis": {
+      "en": "Koren's direct product page identifies Volume 1, author, translation/commentary, format and scope (Sefer HaMadda and Sefer Ahava). Chabad.org's March 26, 2026 news report is the discovery evidence for recent release, not the publisher page. This inventory contains the complete hardcover as one whole-work unit. The six paperback booklet entries are not chapter boundaries; no chapter-level map is claimed.",
+      "he": "עמוד המוצר הישיר של Koren מזהה את כרך א׳, המחבר, התרגום והפירוש, הפורמט וההיקף (ספר המדע וספר אהבה). כתבת Chabad.org מ־26 במרץ 2026 משמשת ראיה לגילוי המהדורה החדשה, ולא כעמוד המו״ל. מלאי זה כולל את הכרך הקשיח המלא כיחידה אחת. ששת חוברות הכריכה הרכה אינן גבולות פרק; אין כאן טענה למיפוי פרקים."
+    },
+    "inventory_complete": true
+  },
+  "queue_notice": {
+    "en": "This is a publication inventory and editorial queue, not an audit. Queue status carries no halachic verdict.",
+    "he": "זוהי רשימת פרסום ותור עריכה, ולא ביקורת. מצב התור אינו קובע מסקנה הלכתית."
+  },
+  "units": [
+    {
+      "id": "steinsaltz-rambam-volume-1",
+      "source_id": "steinsaltz-rambam-mishne-torah-volume-1",
+      "kind": "whole_work",
+      "title": {
+        "en": "Steinsaltz Rambam Mishne Torah, Volume 1 — Sefer HaMadda and Sefer Ahava",
+        "he": "רמב״ם משנה תורה במהדורת שטיינזלץ, כרך א׳ — ספר המדע וספר אהבה"
+      },
+      "contributors": [
+        {
+          "name": "Rabbi Moshe ben Maimon (Maimonides)",
+          "role": "source_text_author",
+          "entity_kind": "human",
+          "evidence_url": "https://korenpub.com/en-gb/collections/rambam/products/steinsaltz-rambam-mishne-torah-volume-1",
+          "byline_evidence": "The publisher describes the volume as an edition of Maimonides' Mishneh Torah.",
+          "state": "publisher_page_checked"
+        },
+        {
+          "name": "Rabbi Adin Even-Israel Steinsaltz",
+          "role": "author",
+          "entity_kind": "human",
+          "evidence_url": "https://korenpub.com/en-gb/collections/rambam/products/steinsaltz-rambam-mishne-torah-volume-1",
+          "byline_evidence": "Koren's product page lists Rabbi Adin Even-Israel Steinsaltz as the author of the volume.",
+          "state": "publisher_page_checked"
+        },
+        {
+          "name": "Rabbi Adin Even-Israel Steinsaltz",
+          "role": "translator",
+          "entity_kind": "human",
+          "evidence_url": "https://korenpub.com/en-gb/collections/rambam/products/steinsaltz-rambam-mishne-torah-volume-1",
+          "byline_evidence": "The publisher says the volume presents English translation by Rabbi Adin Even-Israel Steinsaltz.",
+          "state": "publisher_page_checked"
+        },
+        {
+          "name": "Rabbi Adin Even-Israel Steinsaltz",
+          "role": "commentator",
+          "entity_kind": "human",
+          "evidence_url": "https://korenpub.com/en-gb/collections/rambam/products/steinsaltz-rambam-mishne-torah-volume-1",
+          "byline_evidence": "The publisher says the volume presents commentary by Rabbi Adin Even-Israel Steinsaltz.",
+          "state": "publisher_page_checked"
+        },
+        {
+          "name": "Koren Publishers",
+          "role": "publisher",
+          "entity_kind": "institution",
+          "evidence_url": "https://korenpub.com/en-gb/collections/rambam/products/steinsaltz-rambam-mishne-torah-volume-1",
+          "byline_evidence": "The volume is listed on Koren Publishers' product page.",
+          "state": "publisher_page_checked"
+        }
+      ],
+      "boundary": {
+        "kind": "whole_document",
+        "description": {
+          "en": "The publisher's product page identifies the complete 1,140-page Volume 1 and its scope: Sefer HaMadda and Sefer Ahava. No internal chapter boundary map is asserted here.",
+          "he": "עמוד המו״ל מזהה את כרך א׳ המלא, בן 1,140 עמודים, ואת היקפו: ספר המדע וספר אהבה. כאן לא נטען שיש מיפוי מלא של גבולות הפרקים."
+        },
+        "evidence_url": "https://korenpub.com/en-gb/collections/rambam/products/steinsaltz-rambam-mishne-torah-volume-1",
+        "state": "publisher_page_checked"
+      },
+      "source_url": "https://korenpub.com/en-gb/collections/rambam/products/steinsaltz-rambam-mishne-torah-volume-1",
+      "status": "in_review",
+      "reason": {
+        "en": "Chabad.org reported on March 26, 2026 that the first English Steinsaltz Rambam volume was available; Koren's product page identifies Volume 1 and its two-book scope. The queue retains the full volume as one work. Koren's six paperback product entries are not chapters, so they are not represented as chapter units; a verified internal contents map is still needed. No audit result is implied.",
+        "he": "Chabad.org דיווח ב־26 במרץ 2026 שהכרך האנגלי הראשון של רמב״ם שטיינזלץ זמין; עמוד המוצר של Koren מזהה את כרך א׳ ואת היקפו בשני ספרים. הכרך המלא נרשם כיחידה אחת. ששת פריטי הכריכה הרכה של Koren אינם פרקים ולכן אינם מוצגים כיחידות פרק; עדיין דרוש מיפוי תוכן פנימי בדוק. אין בכך תוצאת ביקורת."
+      }
+    }
+  ]
+}

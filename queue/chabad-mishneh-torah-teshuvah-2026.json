@@ -1,0 +1,591 @@
+{
+  "schema_version": 2,
+  "id": "chabad-mishneh-torah-teshuvah-2026",
+  "publication": {
+    "title": {
+      "en": "Chabad.org online Mishneh Torah — Hilchot Teshuvah (2026 notes update)",
+      "he": "משנה תורה המקוון ב־Chabad.org — הלכות תשובה (עדכון ההערות ב־2026)"
+    },
+    "publisher": {
+      "en": "Chabad.org",
+      "he": "Chabad.org"
+    },
+    "issue_date_label": {
+      "en": "Online notes update announcement: byline September 13, 2026; sidebar September 10, 2026 (conflict)",
+      "he": "הודעה על עדכון הערות מקוונות: בגוף המאמר 13.9.2026; בסרגל הצד 10.9.2026 (סתירה)"
+    },
+    "gregorian_publication_date": null,
+    "contents_url": "https://www.chabad.org/library/article_cdo/aid/911887/jewish/Teshuvah.htm",
+    "inventory_basis": {
+      "en": "The official section contents page links all ten chapter pages and identifies the author and English translator. A separate Chabad.org update announcement says remaining notes for the Touger online edition were digitized in 2026, but its date conflicts between byline and sidebar. The inventory covers only Hilchot Teshuvah, not all Mishneh Torah; chapter links and boundaries are recorded individually. Edition lineage and all substantive claims remain unreviewed.",
+      "he": "עמוד התוכן הרשמי מקשר לכל עשרת הפרקים ומציין את המחבר ואת מתרגם המהדורה האנגלית. הודעת עדכון נפרדת של Chabad.org אומרת שהועלו ב־2026 ההערות החסרות למהדורה המקוונת של Touger, אך התאריך שונה בין גוף המאמר לסרגל הצד. המלאי מכסה רק את הלכות תשובה ולא את כל משנה תורה; כל פרק וקישורו נרשמו בנפרד. שושלת המהדורה וכל הטענות המהותיות טרם נבדקו."
+    },
+    "inventory_complete": true
+  },
+  "queue_notice": {
+    "en": "This is a publication inventory and editorial queue, not an audit. Queue status carries no halachic verdict.",
+    "he": "זוהי רשימת פרסום ותור עריכה, ולא ביקורת. מצב התור אינו קובע מסקנה הלכתית."
+  },
+  "units": [
+    {
+      "id": "chabad-hilchot-teshuvah",
+      "source_id": "chabad-mishneh-torah-teshuvah",
+      "kind": "whole_work",
+      "title": {
+        "en": "Mishneh Torah — Hilchot Teshuvah, complete 10-chapter section",
+        "he": "משנה תורה — הלכות תשובה, כל עשרת הפרקים"
+      },
+      "contributors": [
+        {
+          "name": "Rabbi Moshe ben Maimon (Maimonides)",
+          "role": "author",
+          "entity_kind": "human",
+          "evidence_url": "https://www.chabad.org/library/article_cdo/aid/911887/jewish/Teshuvah.htm",
+          "byline_evidence": "The contents page names Rabbi Moshe ben Maimon (Maimonides) as author of the work.",
+          "state": "publisher_page_checked"
+        },
+        {
+          "name": "Eliyahu Touger",
+          "role": "translator",
+          "entity_kind": "human",
+          "evidence_url": "https://www.chabad.org/library/article_cdo/aid/911887/jewish/Teshuvah.htm",
+          "byline_evidence": "The contents page identifies Eliyahu Touger as translator of the English edition.",
+          "state": "publisher_page_checked"
+        },
+        {
+          "name": "Chabad.org",
+          "role": "publisher",
+          "entity_kind": "institution",
+          "evidence_url": "https://www.chabad.org/blogs/blog_cdo/aid/7507375/jewish/The-Most-Accurate-Online-English-Rambam-Yet-Is-Here.htm",
+          "byline_evidence": "The 2026 update announcement identifies Chabad.org as the online publisher and describes its work with Chayenu.",
+          "state": "publisher_page_checked"
+        }
+      ],
+      "boundary": {
+        "kind": "publisher_contents_entry",
+        "description": {
+          "en": "The Chabad.org contents page lists Hilchot Teshuvah and links Chapters 1–10. This is one section of Mishneh Torah, not the whole 14-book code.",
+          "he": "עמוד התוכן של Chabad.org מציג את הלכות תשובה ומקשר לפרקים א׳–י׳. זהו חלק אחד ממשנה תורה, ולא כל ארבעה עשר הספרים."
+        },
+        "evidence_url": "https://www.chabad.org/library/article_cdo/aid/911887/jewish/Teshuvah.htm",
+        "state": "publisher_page_checked"
+      },
+      "source_url": "https://www.chabad.org/library/article_cdo/aid/911887/jewish/Teshuvah.htm",
+      "status": "in_review",
+      "reason": {
+        "en": "This parent record keeps the complete 10-chapter treatise visible beside its chapter units. Chabad.org announced that remaining notes for its Touger online edition were digitized in 2026; the announcement shows September 13 in its byline and September 10 in its sidebar. The exact release date and edition-specific changes still need review. No formal audit is attached.",
+        "he": "רשומת האב מציגה את החיבור המלא בן עשרת הפרקים לצד יחידות הפרקים. Chabad.org הודיע ב־2026 שההערות החסרות למהדורת Touger המקוונת הועלו; בגוף ההודעה מופיע 13 בספטמבר ובסרגל הצד 10 בספטמבר. עדיין יש לבדוק את מועד העדכון המדויק ואת השינויים במהדורה. לא צורפה ביקורת פורמלית."
+      }
+    },
+    {
+      "id": "chabad-teshuvah-chapter-01",
+      "source_id": "chabad-mishneh-torah-teshuvah",
+      "parent_id": "chabad-hilchot-teshuvah",
+      "kind": "self_contained_chapter",
+      "title": {
+        "en": "Hilchot Teshuvah — Chapter 1",
+        "he": "הלכות תשובה — פרק א׳"
+      },
+      "contributors": [
+        {
+          "name": "Rabbi Moshe ben Maimon (Maimonides)",
+          "role": "author",
+          "entity_kind": "human",
+          "evidence_url": "https://www.chabad.org/library/article_cdo/aid/911887/jewish/Teshuvah.htm",
+          "byline_evidence": "The contents page names Rabbi Moshe ben Maimon (Maimonides) as author of the work.",
+          "state": "publisher_page_checked"
+        },
+        {
+          "name": "Eliyahu Touger",
+          "role": "translator",
+          "entity_kind": "human",
+          "evidence_url": "https://www.chabad.org/library/article_cdo/aid/911887/jewish/Teshuvah.htm",
+          "byline_evidence": "The contents page identifies Eliyahu Touger as translator of the English edition.",
+          "state": "publisher_page_checked"
+        },
+        {
+          "name": "Chabad.org",
+          "role": "publisher",
+          "entity_kind": "institution",
+          "evidence_url": "https://www.chabad.org/blogs/blog_cdo/aid/7507375/jewish/The-Most-Accurate-Online-English-Rambam-Yet-Is-Here.htm",
+          "byline_evidence": "The 2026 update announcement identifies Chabad.org as the online publisher and describes its work with Chayenu.",
+          "state": "publisher_page_checked"
+        }
+      ],
+      "boundary": {
+        "kind": "whole_document",
+        "description": {
+          "en": "The publisher's contents page links this exact Chapter 1 page. This unit covers the complete chapter page only; the parent record covers all ten chapters.",
+          "he": "עמוד התוכן של המו״ל מקשר לעמוד פרק א׳. יחידה זו מכסה את עמוד הפרק המלא בלבד; רשומת האב מכסה את כל עשרת הפרקים."
+        },
+        "evidence_url": "https://www.chabad.org/library/article_cdo/aid/911888/jewish/Teshuvah-Chapter-1.htm",
+        "state": "publisher_page_checked"
+      },
+      "source_url": "https://www.chabad.org/library/article_cdo/aid/911888/jewish/Teshuvah-Chapter-1.htm",
+      "status": "in_review",
+      "reason": {
+        "en": "The chapter is individually listed and linked from the complete treatise contents page. It remains in review while the 2026 online-edition update and text lineage are checked; this is not an audit of the whole Mishneh Torah.",
+        "he": "הפרק מופיע כיחידה נפרדת ומקושר מעמוד התוכן של החיבור המלא. הוא נשאר בבדיקה עד לבירור עדכון המהדורה המקוונת ב־2026 ושושלת הטקסט; אין זו ביקורת של משנה תורה כולו."
+      }
+    },
+    {
+      "id": "chabad-teshuvah-chapter-02",
+      "source_id": "chabad-mishneh-torah-teshuvah",
+      "parent_id": "chabad-hilchot-teshuvah",
+      "kind": "self_contained_chapter",
+      "title": {
+        "en": "Hilchot Teshuvah — Chapter 2",
+        "he": "הלכות תשובה — פרק ב׳"
+      },
+      "contributors": [
+        {
+          "name": "Rabbi Moshe ben Maimon (Maimonides)",
+          "role": "author",
+          "entity_kind": "human",
+          "evidence_url": "https://www.chabad.org/library/article_cdo/aid/911887/jewish/Teshuvah.htm",
+          "byline_evidence": "The contents page names Rabbi Moshe ben Maimon (Maimonides) as author of the work.",
+          "state": "publisher_page_checked"
+        },
+        {
+          "name": "Eliyahu Touger",
+          "role": "translator",
+          "entity_kind": "human",
+          "evidence_url": "https://www.chabad.org/library/article_cdo/aid/911887/jewish/Teshuvah.htm",
+          "byline_evidence": "The contents page identifies Eliyahu Touger as translator of the English edition.",
+          "state": "publisher_page_checked"
+        },
+        {
+          "name": "Chabad.org",
+          "role": "publisher",
+          "entity_kind": "institution",
+          "evidence_url": "https://www.chabad.org/blogs/blog_cdo/aid/7507375/jewish/The-Most-Accurate-Online-English-Rambam-Yet-Is-Here.htm",
+          "byline_evidence": "The 2026 update announcement identifies Chabad.org as the online publisher and describes its work with Chayenu.",
+          "state": "publisher_page_checked"
+        }
+      ],
+      "boundary": {
+        "kind": "whole_document",
+        "description": {
+          "en": "The publisher's contents page links this exact Chapter 2 page. This unit covers the complete chapter page only; the parent record covers all ten chapters.",
+          "he": "עמוד התוכן של המו״ל מקשר לעמוד פרק ב׳. יחידה זו מכסה את עמוד הפרק המלא בלבד; רשומת האב מכסה את כל עשרת הפרקים."
+        },
+        "evidence_url": "https://www.chabad.org/library/article_cdo/aid/911891/jewish/Teshuvah-Chapter-2.htm",
+        "state": "publisher_page_checked"
+      },
+      "source_url": "https://www.chabad.org/library/article_cdo/aid/911891/jewish/Teshuvah-Chapter-2.htm",
+      "status": "in_review",
+      "reason": {
+        "en": "The chapter is individually listed and linked from the complete treatise contents page. It remains in review while the 2026 online-edition update and text lineage are checked; this is not an audit of the whole Mishneh Torah.",
+        "he": "הפרק מופיע כיחידה נפרדת ומקושר מעמוד התוכן של החיבור המלא. הוא נשאר בבדיקה עד לבירור עדכון המהדורה המקוונת ב־2026 ושושלת הטקסט; אין זו ביקורת של משנה תורה כולו."
+      }
+    },
+    {
+      "id": "chabad-teshuvah-chapter-03",
+      "source_id": "chabad-mishneh-torah-teshuvah",
+      "parent_id": "chabad-hilchot-teshuvah",
+      "kind": "self_contained_chapter",
+      "title": {
+        "en": "Hilchot Teshuvah — Chapter 3",
+        "he": "הלכות תשובה — פרק ג׳"
+      },
+      "contributors": [
+        {
+          "name": "Rabbi Moshe ben Maimon (Maimonides)",
+          "role": "author",
+          "entity_kind": "human",
+          "evidence_url": "https://www.chabad.org/library/article_cdo/aid/911887/jewish/Teshuvah.htm",
+          "byline_evidence": "The contents page names Rabbi Moshe ben Maimon (Maimonides) as author of the work.",
+          "state": "publisher_page_checked"
+        },
+        {
+          "name": "Eliyahu Touger",
+          "role": "translator",
+          "entity_kind": "human",
+          "evidence_url": "https://www.chabad.org/library/article_cdo/aid/911887/jewish/Teshuvah.htm",
+          "byline_evidence": "The contents page identifies Eliyahu Touger as translator of the English edition.",
+          "state": "publisher_page_checked"
+        },
+        {
+          "name": "Chabad.org",
+          "role": "publisher",
+          "entity_kind": "institution",
+          "evidence_url": "https://www.chabad.org/blogs/blog_cdo/aid/7507375/jewish/The-Most-Accurate-Online-English-Rambam-Yet-Is-Here.htm",
+          "byline_evidence": "The 2026 update announcement identifies Chabad.org as the online publisher and describes its work with Chayenu.",
+          "state": "publisher_page_checked"
+        }
+      ],
+      "boundary": {
+        "kind": "whole_document",
+        "description": {
+          "en": "The publisher's contents page links this exact Chapter 3 page. This unit covers the complete chapter page only; the parent record covers all ten chapters.",
+          "he": "עמוד התוכן של המו״ל מקשר לעמוד פרק ג׳. יחידה זו מכסה את עמוד הפרק המלא בלבד; רשומת האב מכסה את כל עשרת הפרקים."
+        },
+        "evidence_url": "https://www.chabad.org/library/article_cdo/aid/911896/jewish/Teshuvah-Chapter-3.htm",
+        "state": "publisher_page_checked"
+      },
+      "source_url": "https://www.chabad.org/library/article_cdo/aid/911896/jewish/Teshuvah-Chapter-3.htm",
+      "status": "in_review",
+      "reason": {
+        "en": "The chapter is individually listed and linked from the complete treatise contents page. It remains in review while the 2026 online-edition update and text lineage are checked; this is not an audit of the whole Mishneh Torah.",
+        "he": "הפרק מופיע כיחידה נפרדת ומקושר מעמוד התוכן של החיבור המלא. הוא נשאר בבדיקה עד לבירור עדכון המהדורה המקוונת ב־2026 ושושלת הטקסט; אין זו ביקורת של משנה תורה כולו."
+      }
+    },
+    {
+      "id": "chabad-teshuvah-chapter-04",
+      "source_id": "chabad-mishneh-torah-teshuvah",
+      "parent_id": "chabad-hilchot-teshuvah",
+      "kind": "self_contained_chapter",
+      "title": {
+        "en": "Hilchot Teshuvah — Chapter 4",
+        "he": "הלכות תשובה — פרק ד׳"
+      },
+      "contributors": [
+        {
+          "name": "Rabbi Moshe ben Maimon (Maimonides)",
+          "role": "author",
+          "entity_kind": "human",
+          "evidence_url": "https://www.chabad.org/library/article_cdo/aid/911887/jewish/Teshuvah.htm",
+          "byline_evidence": "The contents page names Rabbi Moshe ben Maimon (Maimonides) as author of the work.",
+          "state": "publisher_page_checked"
+        },
+        {
+          "name": "Eliyahu Touger",
+          "role": "translator",
+          "entity_kind": "human",
+          "evidence_url": "https://www.chabad.org/library/article_cdo/aid/911887/jewish/Teshuvah.htm",
+          "byline_evidence": "The contents page identifies Eliyahu Touger as translator of the English edition.",
+          "state": "publisher_page_checked"
+        },
+        {
+          "name": "Chabad.org",
+          "role": "publisher",
+          "entity_kind": "institution",
+          "evidence_url": "https://www.chabad.org/blogs/blog_cdo/aid/7507375/jewish/The-Most-Accurate-Online-English-Rambam-Yet-Is-Here.htm",
+          "byline_evidence": "The 2026 update announcement identifies Chabad.org as the online publisher and describes its work with Chayenu.",
+          "state": "publisher_page_checked"
+        }
+      ],
+      "boundary": {
+        "kind": "whole_document",
+        "description": {
+          "en": "The publisher's contents page links this exact Chapter 4 page. This unit covers the complete chapter page only; the parent record covers all ten chapters.",
+          "he": "עמוד התוכן של המו״ל מקשר לעמוד פרק ד׳. יחידה זו מכסה את עמוד הפרק המלא בלבד; רשומת האב מכסה את כל עשרת הפרקים."
+        },
+        "evidence_url": "https://www.chabad.org/library/article_cdo/aid/911898/jewish/Teshuvah-Chapter-4.htm",
+        "state": "publisher_page_checked"
+      },
+      "source_url": "https://www.chabad.org/library/article_cdo/aid/911898/jewish/Teshuvah-Chapter-4.htm",
+      "status": "in_review",
+      "reason": {
+        "en": "The chapter is individually listed and linked from the complete treatise contents page. It remains in review while the 2026 online-edition update and text lineage are checked; this is not an audit of the whole Mishneh Torah.",
+        "he": "הפרק מופיע כיחידה נפרדת ומקושר מעמוד התוכן של החיבור המלא. הוא נשאר בבדיקה עד לבירור עדכון המהדורה המקוונת ב־2026 ושושלת הטקסט; אין זו ביקורת של משנה תורה כולו."
+      }
+    },
+    {
+      "id": "chabad-teshuvah-chapter-05",
+      "source_id": "chabad-mishneh-torah-teshuvah",
+      "parent_id": "chabad-hilchot-teshuvah",
+      "kind": "self_contained_chapter",
+      "title": {
+        "en": "Hilchot Teshuvah — Chapter 5",
+        "he": "הלכות תשובה — פרק ה׳"
+      },
+      "contributors": [
+        {
+          "name": "Rabbi Moshe ben Maimon (Maimonides)",
+          "role": "author",
+          "entity_kind": "human",
+          "evidence_url": "https://www.chabad.org/library/article_cdo/aid/911887/jewish/Teshuvah.htm",
+          "byline_evidence": "The contents page names Rabbi Moshe ben Maimon (Maimonides) as author of the work.",
+          "state": "publisher_page_checked"
+        },
+        {
+          "name": "Eliyahu Touger",
+          "role": "translator",
+          "entity_kind": "human",
+          "evidence_url": "https://www.chabad.org/library/article_cdo/aid/911887/jewish/Teshuvah.htm",
+          "byline_evidence": "The contents page identifies Eliyahu Touger as translator of the English edition.",
+          "state": "publisher_page_checked"
+        },
+        {
+          "name": "Chabad.org",
+          "role": "publisher",
+          "entity_kind": "institution",
+          "evidence_url": "https://www.chabad.org/blogs/blog_cdo/aid/7507375/jewish/The-Most-Accurate-Online-English-Rambam-Yet-Is-Here.htm",
+          "byline_evidence": "The 2026 update announcement identifies Chabad.org as the online publisher and describes its work with Chayenu.",
+          "state": "publisher_page_checked"
+        }
+      ],
+      "boundary": {
+        "kind": "whole_document",
+        "description": {
+          "en": "The publisher's contents page links this exact Chapter 5 page. This unit covers the complete chapter page only; the parent record covers all ten chapters.",
+          "he": "עמוד התוכן של המו״ל מקשר לעמוד פרק ה׳. יחידה זו מכסה את עמוד הפרק המלא בלבד; רשומת האב מכסה את כל עשרת הפרקים."
+        },
+        "evidence_url": "https://www.chabad.org/library/article_cdo/aid/911903/jewish/Teshuvah-Chapter-5.htm",
+        "state": "publisher_page_checked"
+      },
+      "source_url": "https://www.chabad.org/library/article_cdo/aid/911903/jewish/Teshuvah-Chapter-5.htm",
+      "status": "in_review",
+      "reason": {
+        "en": "The chapter is individually listed and linked from the complete treatise contents page. It remains in review while the 2026 online-edition update and text lineage are checked; this is not an audit of the whole Mishneh Torah.",
+        "he": "הפרק מופיע כיחידה נפרדת ומקושר מעמוד התוכן של החיבור המלא. הוא נשאר בבדיקה עד לבירור עדכון המהדורה המקוונת ב־2026 ושושלת הטקסט; אין זו ביקורת של משנה תורה כולו."
+      }
+    },
+    {
+      "id": "chabad-teshuvah-chapter-06",
+      "source_id": "chabad-mishneh-torah-teshuvah",
+      "parent_id": "chabad-hilchot-teshuvah",
+      "kind": "self_contained_chapter",
+      "title": {
+        "en": "Hilchot Teshuvah — Chapter 6",
+        "he": "הלכות תשובה — פרק ו׳"
+      },
+      "contributors": [
+        {
+          "name": "Rabbi Moshe ben Maimon (Maimonides)",
+          "role": "author",
+          "entity_kind": "human",
+          "evidence_url": "https://www.chabad.org/library/article_cdo/aid/911887/jewish/Teshuvah.htm",
+          "byline_evidence": "The contents page names Rabbi Moshe ben Maimon (Maimonides) as author of the work.",
+          "state": "publisher_page_checked"
+        },
+        {
+          "name": "Eliyahu Touger",
+          "role": "translator",
+          "entity_kind": "human",
+          "evidence_url": "https://www.chabad.org/library/article_cdo/aid/911887/jewish/Teshuvah.htm",
+          "byline_evidence": "The contents page identifies Eliyahu Touger as translator of the English edition.",
+          "state": "publisher_page_checked"
+        },
+        {
+          "name": "Chabad.org",
+          "role": "publisher",
+          "entity_kind": "institution",
+          "evidence_url": "https://www.chabad.org/blogs/blog_cdo/aid/7507375/jewish/The-Most-Accurate-Online-English-Rambam-Yet-Is-Here.htm",
+          "byline_evidence": "The 2026 update announcement identifies Chabad.org as the online publisher and describes its work with Chayenu.",
+          "state": "publisher_page_checked"
+        }
+      ],
+      "boundary": {
+        "kind": "whole_document",
+        "description": {
+          "en": "The publisher's contents page links this exact Chapter 6 page. This unit covers the complete chapter page only; the parent record covers all ten chapters.",
+          "he": "עמוד התוכן של המו״ל מקשר לעמוד פרק ו׳. יחידה זו מכסה את עמוד הפרק המלא בלבד; רשומת האב מכסה את כל עשרת הפרקים."
+        },
+        "evidence_url": "https://www.chabad.org/library/article_cdo/aid/911905/jewish/Teshuvah-Chapter-6.htm",
+        "state": "publisher_page_checked"
+      },
+      "source_url": "https://www.chabad.org/library/article_cdo/aid/911905/jewish/Teshuvah-Chapter-6.htm",
+      "status": "in_review",
+      "reason": {
+        "en": "The chapter is individually listed and linked from the complete treatise contents page. It remains in review while the 2026 online-edition update and text lineage are checked; this is not an audit of the whole Mishneh Torah.",
+        "he": "הפרק מופיע כיחידה נפרדת ומקושר מעמוד התוכן של החיבור המלא. הוא נשאר בבדיקה עד לבירור עדכון המהדורה המקוונת ב־2026 ושושלת הטקסט; אין זו ביקורת של משנה תורה כולו."
+      }
+    },
+    {
+      "id": "chabad-teshuvah-chapter-07",
+      "source_id": "chabad-mishneh-torah-teshuvah",
+      "parent_id": "chabad-hilchot-teshuvah",
+      "kind": "self_contained_chapter",
+      "title": {
+        "en": "Hilchot Teshuvah — Chapter 7",
+        "he": "הלכות תשובה — פרק ז׳"
+      },
+      "contributors": [
+        {
+          "name": "Rabbi Moshe ben Maimon (Maimonides)",
+          "role": "author",
+          "entity_kind": "human",
+          "evidence_url": "https://www.chabad.org/library/article_cdo/aid/911887/jewish/Teshuvah.htm",
+          "byline_evidence": "The contents page names Rabbi Moshe ben Maimon (Maimonides) as author of the work.",
+          "state": "publisher_page_checked"
+        },
+        {
+          "name": "Eliyahu Touger",
+          "role": "translator",
+          "entity_kind": "human",
+          "evidence_url": "https://www.chabad.org/library/article_cdo/aid/911887/jewish/Teshuvah.htm",
+          "byline_evidence": "The contents page identifies Eliyahu Touger as translator of the English edition.",
+          "state": "publisher_page_checked"
+        },
+        {
+          "name": "Chabad.org",
+          "role": "publisher",
+          "entity_kind": "institution",
+          "evidence_url": "https://www.chabad.org/blogs/blog_cdo/aid/7507375/jewish/The-Most-Accurate-Online-English-Rambam-Yet-Is-Here.htm",
+          "byline_evidence": "The 2026 update announcement identifies Chabad.org as the online publisher and describes its work with Chayenu.",
+          "state": "publisher_page_checked"
+        }
+      ],
+      "boundary": {
+        "kind": "whole_document",
+        "description": {
+          "en": "The publisher's contents page links this exact Chapter 7 page. This unit covers the complete chapter page only; the parent record covers all ten chapters.",
+          "he": "עמוד התוכן של המו״ל מקשר לעמוד פרק ז׳. יחידה זו מכסה את עמוד הפרק המלא בלבד; רשומת האב מכסה את כל עשרת הפרקים."
+        },
+        "evidence_url": "https://www.chabad.org/library/article_cdo/aid/911908/jewish/Teshuvah-Chapter-7.htm",
+        "state": "publisher_page_checked"
+      },
+      "source_url": "https://www.chabad.org/library/article_cdo/aid/911908/jewish/Teshuvah-Chapter-7.htm",
+      "status": "in_review",
+      "reason": {
+        "en": "The chapter is individually listed and linked from the complete treatise contents page. It remains in review while the 2026 online-edition update and text lineage are checked; this is not an audit of the whole Mishneh Torah.",
+        "he": "הפרק מופיע כיחידה נפרדת ומקושר מעמוד התוכן של החיבור המלא. הוא נשאר בבדיקה עד לבירור עדכון המהדורה המקוונת ב־2026 ושושלת הטקסט; אין זו ביקורת של משנה תורה כולו."
+      }
+    },
+    {
+      "id": "chabad-teshuvah-chapter-08",
+      "source_id": "chabad-mishneh-torah-teshuvah",
+      "parent_id": "chabad-hilchot-teshuvah",
+      "kind": "self_contained_chapter",
+      "title": {
+        "en": "Hilchot Teshuvah — Chapter 8",
+        "he": "הלכות תשובה — פרק ח׳"
+      },
+      "contributors": [
+        {
+          "name": "Rabbi Moshe ben Maimon (Maimonides)",
+          "role": "author",
+          "entity_kind": "human",
+          "evidence_url": "https://www.chabad.org/library/article_cdo/aid/911887/jewish/Teshuvah.htm",
+          "byline_evidence": "The contents page names Rabbi Moshe ben Maimon (Maimonides) as author of the work.",
+          "state": "publisher_page_checked"
+        },
+        {
+          "name": "Eliyahu Touger",
+          "role": "translator",
+          "entity_kind": "human",
+          "evidence_url": "https://www.chabad.org/library/article_cdo/aid/911887/jewish/Teshuvah.htm",
+          "byline_evidence": "The contents page identifies Eliyahu Touger as translator of the English edition.",
+          "state": "publisher_page_checked"
+        },
+        {
+          "name": "Chabad.org",
+          "role": "publisher",
+          "entity_kind": "institution",
+          "evidence_url": "https://www.chabad.org/blogs/blog_cdo/aid/7507375/jewish/The-Most-Accurate-Online-English-Rambam-Yet-Is-Here.htm",
+          "byline_evidence": "The 2026 update announcement identifies Chabad.org as the online publisher and describes its work with Chayenu.",
+          "state": "publisher_page_checked"
+        }
+      ],
+      "boundary": {
+        "kind": "whole_document",
+        "description": {
+          "en": "The publisher's contents page links this exact Chapter 8 page. This unit covers the complete chapter page only; the parent record covers all ten chapters.",
+          "he": "עמוד התוכן של המו״ל מקשר לעמוד פרק ח׳. יחידה זו מכסה את עמוד הפרק המלא בלבד; רשומת האב מכסה את כל עשרת הפרקים."
+        },
+        "evidence_url": "https://www.chabad.org/library/article_cdo/aid/911910/jewish/Teshuvah-Chapter-8.htm",
+        "state": "publisher_page_checked"
+      },
+      "source_url": "https://www.chabad.org/library/article_cdo/aid/911910/jewish/Teshuvah-Chapter-8.htm",
+      "status": "in_review",
+      "reason": {
+        "en": "The chapter is individually listed and linked from the complete treatise contents page. It remains in review while the 2026 online-edition update and text lineage are checked; this is not an audit of the whole Mishneh Torah.",
+        "he": "הפרק מופיע כיחידה נפרדת ומקושר מעמוד התוכן של החיבור המלא. הוא נשאר בבדיקה עד לבירור עדכון המהדורה המקוונת ב־2026 ושושלת הטקסט; אין זו ביקורת של משנה תורה כולו."
+      }
+    },
+    {
+      "id": "chabad-teshuvah-chapter-09",
+      "source_id": "chabad-mishneh-torah-teshuvah",
+      "parent_id": "chabad-hilchot-teshuvah",
+      "kind": "self_contained_chapter",
+      "title": {
+        "en": "Hilchot Teshuvah — Chapter 9",
+        "he": "הלכות תשובה — פרק ט׳"
+      },
+      "contributors": [
+        {
+          "name": "Rabbi Moshe ben Maimon (Maimonides)",
+          "role": "author",
+          "entity_kind": "human",
+          "evidence_url": "https://www.chabad.org/library/article_cdo/aid/911887/jewish/Teshuvah.htm",
+          "byline_evidence": "The contents page names Rabbi Moshe ben Maimon (Maimonides) as author of the work.",
+          "state": "publisher_page_checked"
+        },
+        {
+          "name": "Eliyahu Touger",
+          "role": "translator",
+          "entity_kind": "human",
+          "evidence_url": "https://www.chabad.org/library/article_cdo/aid/911887/jewish/Teshuvah.htm",
+          "byline_evidence": "The contents page identifies Eliyahu Touger as translator of the English edition.",
+          "state": "publisher_page_checked"
+        },
+        {
+          "name": "Chabad.org",
+          "role": "publisher",
+          "entity_kind": "institution",
+          "evidence_url": "https://www.chabad.org/blogs/blog_cdo/aid/7507375/jewish/The-Most-Accurate-Online-English-Rambam-Yet-Is-Here.htm",
+          "byline_evidence": "The 2026 update announcement identifies Chabad.org as the online publisher and describes its work with Chayenu.",
+          "state": "publisher_page_checked"
+        }
+      ],
+      "boundary": {
+        "kind": "whole_document",
+        "description": {
+          "en": "The publisher's contents page links this exact Chapter 9 page. This unit covers the complete chapter page only; the parent record covers all ten chapters.",
+          "he": "עמוד התוכן של המו״ל מקשר לעמוד פרק ט׳. יחידה זו מכסה את עמוד הפרק המלא בלבד; רשומת האב מכסה את כל עשרת הפרקים."
+        },
+        "evidence_url": "https://www.chabad.org/library/article_cdo/aid/911913/jewish/Teshuvah-Chapter-9.htm",
+        "state": "publisher_page_checked"
+      },
+      "source_url": "https://www.chabad.org/library/article_cdo/aid/911913/jewish/Teshuvah-Chapter-9.htm",
+      "status": "in_review",
+      "reason": {
+        "en": "The chapter is individually listed and linked from the complete treatise contents page. It remains in review while the 2026 online-edition update and text lineage are checked; this is not an audit of the whole Mishneh Torah.",
+        "he": "הפרק מופיע כיחידה נפרדת ומקושר מעמוד התוכן של החיבור המלא. הוא נשאר בבדיקה עד לבירור עדכון המהדורה המקוונת ב־2026 ושושלת הטקסט; אין זו ביקורת של משנה תורה כולו."
+      }
+    },
+    {
+      "id": "chabad-teshuvah-chapter-10",
+      "source_id": "chabad-mishneh-torah-teshuvah",
+      "parent_id": "chabad-hilchot-teshuvah",
+      "kind": "self_contained_chapter",
+      "title": {
+        "en": "Hilchot Teshuvah — Chapter 10",
+        "he": "הלכות תשובה — פרק י׳"
+      },
+      "contributors": [
+        {
+          "name": "Rabbi Moshe ben Maimon (Maimonides)",
+          "role": "author",
+          "entity_kind": "human",
+          "evidence_url": "https://www.chabad.org/library/article_cdo/aid/911887/jewish/Teshuvah.htm",
+          "byline_evidence": "The contents page names Rabbi Moshe ben Maimon (Maimonides) as author of the work.",
+          "state": "publisher_page_checked"
+        },
+        {
+          "name": "Eliyahu Touger",
+          "role": "translator",
+          "entity_kind": "human",
+          "evidence_url": "https://www.chabad.org/library/article_cdo/aid/911887/jewish/Teshuvah.htm",
+          "byline_evidence": "The contents page identifies Eliyahu Touger as translator of the English edition.",
+          "state": "publisher_page_checked"
+        },
+        {
+          "name": "Chabad.org",
+          "role": "publisher",
+          "entity_kind": "institution",
+          "evidence_url": "https://www.chabad.org/blogs/blog_cdo/aid/7507375/jewish/The-Most-Accurate-Online-English-Rambam-Yet-Is-Here.htm",
+          "byline_evidence": "The 2026 update announcement identifies Chabad.org as the online publisher and describes its work with Chayenu.",
+          "state": "publisher_page_checked"
+        }
+      ],
+      "boundary": {
+        "kind": "whole_document",
+        "description": {
+          "en": "The publisher's contents page links this exact Chapter 10 page. This unit covers the complete chapter page only; the parent record covers all ten chapters.",
+          "he": "עמוד התוכן של המו״ל מקשר לעמוד פרק י׳. יחידה זו מכסה את עמוד הפרק המלא בלבד; רשומת האב מכסה את כל עשרת הפרקים."
+        },
+        "evidence_url": "https://www.chabad.org/library/article_cdo/aid/911914/jewish/Teshuvah-Chapter-10.htm",
+        "state": "publisher_page_checked"
+      },
+      "source_url": "https://www.chabad.org/library/article_cdo/aid/911914/jewish/Teshuvah-Chapter-10.htm",
+      "status": "in_review",
+      "reason": {
+        "en": "The chapter is individually listed and linked from the complete treatise contents page. It remains in review while the 2026 online-edition update and text lineage are checked; this is not an audit of the whole Mishneh Torah.",
+        "he": "הפרק מופיע כיחידה נפרדת ומקושר מעמוד התוכן של החיבור המלא. הוא נשאר בבדיקה עד לבירור עדכון המהדורה המקוונת ב־2026 ושושלת הטקסט; אין זו ביקורת של משנה תורה כולו."
+      }
+    }
+  ]
+}

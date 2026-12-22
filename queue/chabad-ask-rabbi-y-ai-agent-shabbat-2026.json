@@ -1,0 +1,73 @@
+{
+  "schema_version": 2,
+  "id": "chabad-ask-rabbi-y-ai-agent-shabbat-2026",
+  "publication": {
+    "title": {
+      "en": "Chabad.org Ask ‘Rabbi Y’ — AI agents on Shabbat",
+      "he": "Ask ‘Rabbi Y’ ב־Chabad.org — סוכני בינה מלאכותית בשבת"
+    },
+    "publisher": {
+      "en": "Chabad.org",
+      "he": "Chabad.org"
+    },
+    "issue_date_label": {
+      "en": "Date not displayed; listed in the current archive checked 2026-12-22",
+      "he": "התאריך אינו מוצג; המאמר מופיע בארכיון הנוכחי שנבדק ב־22.12.2026"
+    },
+    "gregorian_publication_date": null,
+    "contents_url": "https://www.chabad.org/library/article_cdo/aid/2925471/sortcolumn/publishdate/page/1/jewish/",
+    "inventory_basis": {
+      "en": "The official Ask ‘Rabbi Y’ archive links this titled article to its complete article page. The author is named on the article page. No publication date is displayed there. This inventory covers this one essay, not the entire archive; the article has not yet received a formal audit.",
+      "he": "ארכיון Ask ‘Rabbi Y’ הרשמי מקשר מאמר זה לעמוד המלא שלו, ושם המחבר מופיע בעמוד המאמר. לא מוצג שם תאריך פרסום. מלאי זה מכסה מאמר יחיד ולא את הארכיון כולו; המאמר טרם עבר ביקורת פורמלית."
+    },
+    "inventory_complete": true
+  },
+  "queue_notice": {
+    "en": "This is a publication inventory and editorial queue, not an audit. Queue status carries no halachic verdict.",
+    "he": "זוהי רשימת פרסום ותור עריכה, ולא ביקורת. מצב התור אינו קובע מסקנה הלכתית."
+  },
+  "units": [
+    {
+      "id": "chabad-ai-agent-shabbat",
+    "source_id": "chabad-ai-agent-shabbat",
+      "kind": "standalone_essay",
+      "title": {
+        "en": "Can I Let My AI Agent Run on Shabbat?",
+        "he": "האם מותר להפעיל סוכן בינה מלאכותית בשבת?"
+      },
+      "contributors": [
+        {
+          "name": "Yehuda Shurpin",
+          "role": "author",
+          "entity_kind": "human",
+          "evidence_url": "https://www.chabad.org/library/article_cdo/aid/7288064/jewish/Can-I-Let-My-AI-Agent-Run-on-Shabbat.htm",
+          "byline_evidence": "The article page gives Yehuda Shurpin's byline.",
+          "state": "publisher_page_checked"
+        },
+        {
+          "name": "Chabad.org",
+          "role": "publisher",
+          "entity_kind": "institution",
+          "evidence_url": "https://www.chabad.org/library/article_cdo/aid/7288064/jewish/Can-I-Let-My-AI-Agent-Run-on-Shabbat.htm",
+          "byline_evidence": "The article is published on Chabad.org.",
+          "state": "publisher_page_checked"
+        }
+      ],
+      "boundary": {
+        "kind": "whole_document",
+        "description": {
+          "en": "The complete titled article page, including its argument headings and footnotes. This queue unit is the essay, not a practical ruling.",
+          "he": "עמוד המאמר המלא בעל הכותרת, כולל כותרות הטיעון והערות השוליים. יחידה זו היא מאמר, ולא פסק מעשי."
+        },
+        "evidence_url": "https://www.chabad.org/library/article_cdo/aid/7288064/jewish/Can-I-Let-My-AI-Agent-Run-on-Shabbat.htm",
+        "state": "publisher_page_checked"
+      },
+      "source_url": "https://www.chabad.org/library/article_cdo/aid/7288064/jewish/Can-I-Let-My-AI-Agent-Run-on-Shabbat.htm",
+      "status": "queued",
+      "reason": {
+        "en": "The publisher page names Yehuda Shurpin and presents a substantial source-based discussion of autonomous AI agents on Shabbat. The current Ask ‘Rabbi Y’ archive lists the article, but the article page does not display a publication date. It is queued for argument review; no audit result is implied.",
+        "he": "עמוד המו״ל מציין את יהודה שורפין ומציג דיון מקיף המבוסס על מקורות בנושא סוכני בינה מלאכותית אוטונומיים בשבת. הארכיון הנוכחי של Ask ‘Rabbi Y’ מציג את המאמר, אך בעמוד המאמר לא מופיע תאריך פרסום. המאמר בתור לבדיקת הטיעון; אין בכך תוצאת ביקורת."
+      }
+    }
+  ]
+}
