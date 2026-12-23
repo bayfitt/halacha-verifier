@@ -1,0 +1,73 @@
+{
+  "schema_version": 2,
+  "id": "chabad-kiddush-after-seven-essay-2026",
+  "publication": {
+    "title": {
+      "en": "Chabad.org essay — Why Do Some Wait Until After 7 to Make Kiddush?",
+      "he": "מאמר Chabad.org — מדוע יש הממתינים עד אחרי שבע כדי לקדש?"
+    },
+    "publisher": {
+      "en": "Chabad.org",
+      "he": "Chabad.org"
+    },
+    "issue_date_label": {
+      "en": "The checked Chabad.org page does not display a publication date. It was found during manual intake on 2026-12-23; that discovery date is not a publication date.",
+      "he": "בעמוד Chabad.org שנבדק לא מופיע תאריך פרסום. המאמר נמצא בבדיקת קליטה ידנית ב־2026-12-23; תאריך האיתור אינו תאריך פרסום."
+    },
+    "gregorian_publication_date": null,
+    "contents_url": "https://www.chabad.org/library/article_cdo/aid/7686539/jewish/Why-Do-Some-Wait-Until-After-7-to-Make-Kiddush.htm",
+    "inventory_basis": {
+      "en": "This bounded inventory contains one complete Chabad.org essay page, attributed there to Yehuda Shurpin. The page presents a source-based explanation of a Friday-night Kiddush custom, compares ways to calculate the relevant hour, gives location examples, and includes ten numbered footnotes. Chabad.org does not display a publication date on the checked page. This is not a census of the Ask Rabbi Y archive or Chabad.org, and no article text is copied here.",
+      "he": "מלאי מוגבל זה כולל עמוד מאמר מלא אחד של Chabad.org, המיוחס בו ליהודה שורפין. העמוד מציג הסבר המבוסס על מקורות למנהג בקידוש ליל שבת, משווה דרכים לחישוב השעה הנדונה, מביא דוגמאות לפי מקום וכולל עשר הערות ממוספרות. בעמוד שנבדק Chabad.org אינו מציג תאריך פרסום. אין זו ספירה מלאה של ארכיון Ask Rabbi Y או של Chabad.org, ולא הועתק לכאן טקסט מן המאמר."
+    },
+    "inventory_complete": true
+  },
+  "queue_notice": {
+    "en": "This is a publication inventory and editorial queue, not an audit. Queue status carries no halachic verdict.",
+    "he": "זוהי רשימת פרסום ותור עריכה, ולא ביקורת. מצב התור אינו קובע מסקנה הלכתית."
+  },
+  "units": [
+    {
+      "id": "chabad-kiddush-after-seven",
+      "source_id": "chabad-kiddush-after-seven",
+      "kind": "standalone_essay",
+      "title": {
+        "en": "Why Do Some Wait Until After 7 to Make Kiddush?",
+        "he": "מדוע יש הממתינים עד אחרי שבע כדי לקדש?"
+      },
+      "contributors": [
+        {
+          "name": "Yehuda Shurpin",
+          "role": "author",
+          "entity_kind": "human",
+          "evidence_url": "https://www.chabad.org/library/article_cdo/aid/7686539/jewish/Why-Do-Some-Wait-Until-After-7-to-Make-Kiddush.htm",
+          "byline_evidence": "The Chabad.org page displays the title and the byline ‘By Yehuda Shurpin.’",
+          "state": "publisher_page_checked"
+        },
+        {
+          "name": "Chabad.org",
+          "role": "publisher",
+          "entity_kind": "institution",
+          "evidence_url": "https://www.chabad.org/library/article_cdo/aid/7686539/jewish/Why-Do-Some-Wait-Until-After-7-to-Make-Kiddush.htm",
+          "byline_evidence": "The complete essay is published on Chabad.org.",
+          "state": "publisher_page_checked"
+        }
+      ],
+      "boundary": {
+        "kind": "whole_document",
+        "description": {
+          "en": "The complete titled Chabad.org essay page, including its argument headings, conclusion, and ten numbered footnotes. Page navigation, recommendations, and the author biography are outside the essay boundary.",
+          "he": "עמוד המאמר המלא והנושא כותרת ב־Chabad.org, לרבות כותרות הטיעון, המסקנה ועשר הערות ממוספרות. ניווט העמוד, המלצות וקורות חיי המחבר מחוץ לגבול המאמר."
+        },
+        "evidence_url": "https://www.chabad.org/library/article_cdo/aid/7686539/jewish/Why-Do-Some-Wait-Until-After-7-to-Make-Kiddush.htm",
+        "state": "publisher_page_checked"
+      },
+      "source_url": "https://www.chabad.org/library/article_cdo/aid/7686539/jewish/Why-Do-Some-Wait-Until-After-7-to-Make-Kiddush.htm",
+      "status": "queued",
+      "reason": {
+        "en": "The publisher names Yehuda Shurpin and the complete page gives a sustained, source-cited discussion with alternative hour calculations and worked location examples. It is queued for claim inventory and source-chain review. Its publication date is not shown, and no audit or practical ruling is implied.",
+        "he": "המו״ל מציין את יהודה שורפין, והעמוד המלא מציג דיון רציף ומבוסס על מקורות, עם דרכי חישוב חלופיות של השעה ודוגמאות לפי מקום. המאמר בתור להכנת מלאי טענות ולבדיקת שרשרת המקורות. תאריך הפרסום אינו מוצג, ואין בכך תוצאת ביקורת או פסיקה מעשית."
+      }
+    }
+  ]
+}
