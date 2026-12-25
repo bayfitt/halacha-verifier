@@ -2040,11 +2040,67 @@ fn extract_archive(archive_path: &Path, root: &Path) -> Result<(), VerifyError> 
     Ok(())
 }
 
+fn validate_directory_package_limits(
+    root: &Path,
+    max_entries: usize,
+    max_entry_bytes: u64,
+    max_total_bytes: u64,
+) -> Result<(), VerifyError> {
+    let mut entries = 0usize;
+    let mut total_bytes = 0u64;
+    for item in WalkDir::new(root).follow_links(false).min_depth(1) {
+        let item = item
+            .map_err(|error| VerifyError::Invalid(format!("package traversal failed: {error}")))?;
+        entries += 1;
+        if entries > max_entries {
+            return Err(VerifyError::Invalid(format!(
+                "package directory contains more than {max_entries} entries"
+            )));
+        }
+        let metadata =
+            fs::symlink_metadata(item.path()).map_err(|error| io_error(item.path(), error))?;
+        let file_type = metadata.file_type();
+        if file_type.is_symlink() {
+            return Err(VerifyError::Invalid(
+                "symbolic links are not allowed in a public audit package".into(),
+            ));
+        }
+        if file_type.is_dir() {
+            continue;
+        }
+        if !file_type.is_file() {
+            return Err(VerifyError::Invalid(
+                "special files are not allowed in an audit package".into(),
+            ));
+        }
+        let file_bytes = metadata.len();
+        if file_bytes > max_entry_bytes {
+            return Err(VerifyError::Invalid(format!(
+                "package directory file exceeds the per-file limit of {max_entry_bytes} bytes"
+            )));
+        }
+        total_bytes = total_bytes.saturating_add(file_bytes);
+        if total_bytes > max_total_bytes {
+            return Err(VerifyError::Invalid(format!(
+                "package directory expands beyond the {max_total_bytes}-byte total limit"
+            )));
+        }
+    }
+    Ok(())
+}
+
 pub fn read_package_root(
     path: &Path,
 ) -> Result<(PathBuf, Option<tempfile::TempDir>, Option<String>), VerifyError> {
     if path.is_dir() {
-        return Ok((path.to_owned(), None, None));
+        let root = path.canonicalize().map_err(|error| io_error(path, error))?;
+        validate_directory_package_limits(
+            &root,
+            MAX_ARCHIVE_ENTRIES,
+            MAX_ENTRY_BYTES,
+            MAX_ARCHIVE_BYTES,
+        )?;
+        return Ok((root, None, None));
     }
     let staging = create_staging_dir()?;
     let snapshot_path = staging.path().join("source.zip");
@@ -3140,11 +3196,15 @@ pub fn package_directory(source: &Path, destination: &Path) -> Result<String, Ve
             "package source must be a directory".into(),
         ));
     }
-    if destination.exists() {
-        return Err(VerifyError::Invalid(format!(
-            "refusing to overwrite existing package {}",
-            destination.display()
-        )));
+    match fs::symlink_metadata(destination) {
+        Ok(_) => {
+            return Err(VerifyError::Invalid(format!(
+                "refusing to overwrite existing package {}",
+                destination.display()
+            )));
+        }
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+        Err(error) => return Err(io_error(destination, error)),
     }
     let destination = if destination.is_absolute() {
         destination.to_owned()
@@ -3248,7 +3308,11 @@ pub fn package_directory(source: &Path, destination: &Path) -> Result<String, Ve
         files,
     };
     let integrity_bytes = serde_json::to_vec_pretty(&integrity)?;
-    let file = File::create(&destination).map_err(|error| io_error(&destination, error))?;
+    let file = File::options()
+        .write(true)
+        .create_new(true)
+        .open(&destination)
+        .map_err(|error| io_error(&destination, error))?;
     let mut writer = ZipWriter::new(file);
     let options = SimpleFileOptions::default()
         .compression_method(zip::CompressionMethod::Deflated)
@@ -3310,6 +3374,74 @@ mod tests {
 
         assert!(root.join("audit.json").is_file());
         assert_eq!(observed_digest.as_deref(), Some(expected_digest.as_str()));
+    }
+
+    #[test]
+    fn directory_package_limits_bound_entries_and_file_bytes() {
+        let directory = tempfile::tempdir().expect("temporary package directory");
+        let per_file_root = directory.path().join("per-file");
+        fs::create_dir(&per_file_root).expect("per-file package directory");
+        fs::write(per_file_root.join("large.json"), b"four").expect("write large file");
+        let per_file_error =
+            validate_directory_package_limits(&per_file_root, 4, 3, 16).unwrap_err();
+        assert!(per_file_error.to_string().contains("per-file limit"));
+
+        let entry_root = directory.path().join("entry-count");
+        fs::create_dir(&entry_root).expect("entry-count package directory");
+        fs::write(entry_root.join("one.json"), b"").expect("write first file");
+        fs::write(entry_root.join("two.json"), b"").expect("write second file");
+        let entry_error = validate_directory_package_limits(&entry_root, 1, 8, 16).unwrap_err();
+        assert!(entry_error.to_string().contains("more than 1 entries"));
+
+        let total_root = directory.path().join("total-size");
+        fs::create_dir(&total_root).expect("total-size package directory");
+        fs::write(total_root.join("one.json"), b"123").expect("write first file");
+        fs::write(total_root.join("two.json"), b"456").expect("write second file");
+        let total_error = validate_directory_package_limits(&total_root, 2, 3, 5).unwrap_err();
+        assert!(total_error.to_string().contains("total limit"));
+    }
+
+    #[test]
+    fn read_package_root_applies_limits_to_directory_inputs() {
+        let directory = tempfile::tempdir().expect("temporary package directory");
+        for index in 0..=MAX_ARCHIVE_ENTRIES {
+            fs::write(directory.path().join(format!("entry-{index}")), b"")
+                .expect("write package entry");
+        }
+
+        let error = read_package_root(directory.path()).unwrap_err();
+
+        assert!(
+            error
+                .to_string()
+                .contains("package directory contains more than")
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn package_directory_rejects_a_dangling_symlink_output() {
+        use std::os::unix::fs::symlink;
+
+        let example = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/library-gap");
+        let directory = tempfile::tempdir().expect("temporary output directory");
+        let control_output = directory.path().join("control.zip");
+        package_directory(&example, &control_output).expect("package the valid example");
+        fs::remove_file(&control_output).expect("remove control package");
+
+        let destination = directory.path().join("output.zip");
+        let target = directory.path().join("target.zip");
+        symlink(&target, &destination).expect("create dangling output symlink");
+
+        let error = package_directory(&example, &destination).unwrap_err();
+
+        assert!(
+            error
+                .to_string()
+                .contains("refusing to overwrite existing package")
+        );
+        assert!(!target.exists());
+        assert!(fs::symlink_metadata(&destination).is_ok());
     }
 
     #[test]
