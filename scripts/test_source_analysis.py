@@ -247,7 +247,7 @@ class SourceAnalysisTests(unittest.TestCase):
             for _ in range(50):
                 try:
                     state = Path(f"/proc/{child_pid}/stat").read_text(encoding="ascii").rsplit(")", 1)[1].split()[0]
-                except FileNotFoundError:
+                except (FileNotFoundError, ProcessLookupError):
                     break
                 if state == "Z":
                     break
