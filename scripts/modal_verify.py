@@ -180,6 +180,10 @@ def verify(expected_source_sha256: str, expected_runner_sha256: str, run_id: str
             "TMPDIR": str(tmp),
             "PATH": "/root/.local/bin:/root/.cargo/bin:" + env.get("PATH", ""),
             "RUSTUP_HOME": "/root/.rustup",
+            # Modal runs as root in an ephemeral container, so the Linux-only
+            # test can place a disposable marker under /srv and prove that the
+            # verifier's Bubblewrap wrapper hides it from the checked process.
+            "HALACHA_VERIFIER_TEST_SRV_MASK": "1",
         }
     )
     for name in ("target", "xdg-data", "tmp"):

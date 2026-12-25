@@ -2225,6 +2225,39 @@ fn render_comparator_config(theorem_names: &[String]) -> String {
     .to_string()
 }
 
+#[cfg(target_os = "linux")]
+fn create_comparator_bwrap_wrapper(
+    runner: &Path,
+    real_bwrap: &Path,
+) -> Result<PathBuf, VerifyError> {
+    use std::os::unix::fs::{PermissionsExt, symlink};
+
+    let runner = runner
+        .canonicalize()
+        .map_err(|error| io_error(runner, error))?;
+    let real_bwrap_link = runner.join("halacha-verifier-real-bwrap");
+    symlink(real_bwrap, &real_bwrap_link).map_err(|error| io_error(&real_bwrap_link, error))?;
+
+    // Lake's comparator starts bwrap with a read-only bind of `/`, then masks
+    // private home and scratch paths. Insert `/srv` into that same mount list
+    // before Lake adds its explicit project and toolchain binds.
+    let wrapper = runner.join("halacha-verifier-bwrap");
+    fs::write(
+        &wrapper,
+        "#!/bin/sh\n\
+         if [ \"$#\" -lt 3 ] || [ \"$1\" != \"--ro-bind\" ] || [ \"$2\" != \"/\" ] || [ \"$3\" != \"/\" ]; then\n\
+           exit 125\n\
+         fi\n\
+         shift 3\n\
+         exec \"${0%/*}/halacha-verifier-real-bwrap\" --ro-bind / / --tmpfs /srv \"$@\"\n",
+    )
+    .map_err(|error| io_error(&wrapper, error))?;
+    fs::set_permissions(&wrapper, fs::Permissions::from_mode(0o700))
+        .map_err(|error| io_error(&wrapper, error))?;
+
+    Ok(wrapper)
+}
+
 fn run_lean(
     root: &Path,
     claim: &ClaimRecord,
@@ -2263,6 +2296,18 @@ fn run_lean(
         .arg(&config)
         .arg("--paranoid")
         .arg("--json");
+    #[cfg(target_os = "linux")]
+    {
+        let configured_bwrap = match std::env::var_os("COMPARATOR_BWRAP") {
+            Some(value) => value
+                .into_string()
+                .map_err(|_| VerifyError::Tool("COMPARATOR_BWRAP must be valid UTF-8".into()))?,
+            None => "bwrap".into(),
+        };
+        let real_bwrap = executable_path(&configured_bwrap)?;
+        let wrapper = create_comparator_bwrap_wrapper(runner.path(), &real_bwrap)?;
+        command.env("COMPARATOR_BWRAP", wrapper);
+    }
     let output = run_process_bounded(
         command,
         "Lean paranoid comparator",
@@ -3354,6 +3399,116 @@ pub fn verify_path(path: &Path) -> Result<VerificationReport, VerifyError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn comparator_bwrap_wrapper_masks_srv_and_rejects_unexpected_arguments() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let directory = tempfile::tempdir().expect("temporary wrapper directory");
+        let fake_bwrap = directory.path().join("fake-bwrap");
+        fs::write(&fake_bwrap, "#!/bin/sh\nprintf '%s\\n' \"$@\"\n").expect("write fake bwrap");
+        fs::set_permissions(&fake_bwrap, fs::Permissions::from_mode(0o700))
+            .expect("make fake bwrap executable");
+        let wrapper = create_comparator_bwrap_wrapper(directory.path(), &fake_bwrap)
+            .expect("create comparator bwrap wrapper");
+
+        let output = Command::new(&wrapper)
+            .args(["--ro-bind", "/", "/", "--tmpfs", "/home", "--unshare-all"])
+            .output()
+            .expect("run comparator bwrap wrapper");
+        assert!(output.status.success());
+        let args = String::from_utf8(output.stdout)
+            .expect("fake bwrap output is UTF-8")
+            .lines()
+            .map(str::to_owned)
+            .collect::<Vec<_>>();
+        assert_eq!(&args[..5], ["--ro-bind", "/", "/", "--tmpfs", "/srv"]);
+        assert_eq!(&args[5..], ["--tmpfs", "/home", "--unshare-all"]);
+
+        let rejected = Command::new(&wrapper)
+            .args(["--tmpfs", "/home"])
+            .output()
+            .expect("run wrapper with invalid prefix");
+        assert_eq!(rejected.status.code(), Some(125));
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn comparator_bwrap_wrapper_hides_a_srv_sentinel_in_real_bubblewrap() {
+        if std::env::var("HALACHA_VERIFIER_TEST_SRV_MASK")
+            .ok()
+            .as_deref()
+            != Some("1")
+        {
+            return;
+        }
+
+        let srv_root = Path::new("/srv").canonicalize().expect("canonicalize /srv");
+        let configured_sentinel_root = std::env::var_os("HALACHA_VERIFIER_TEST_SRV_SENTINEL_ROOT")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| srv_root.clone());
+        let sentinel_root = configured_sentinel_root
+            .canonicalize()
+            .expect("canonicalize /srv sentinel root");
+        assert!(
+            sentinel_root.starts_with(&srv_root),
+            "the /srv sentinel root must resolve beneath /srv"
+        );
+        let sentinel_dir = tempfile::Builder::new()
+            .prefix("halacha-verifier-srv-mask-")
+            .tempdir_in(&sentinel_root)
+            .expect("create isolated /srv sentinel directory");
+        let sentinel = sentinel_dir.path().join("sentinel");
+        fs::write(&sentinel, b"present on host").expect("write /srv sentinel");
+
+        let configured_bwrap = std::env::var("COMPARATOR_BWRAP").unwrap_or_else(|_| "bwrap".into());
+        let real_bwrap = executable_path(&configured_bwrap).expect("find real bwrap executable");
+        let wrapper_dir = tempfile::tempdir().expect("temporary wrapper directory");
+        let wrapper = create_comparator_bwrap_wrapper(wrapper_dir.path(), &real_bwrap)
+            .expect("create comparator bwrap wrapper");
+        let output = Command::new(&wrapper)
+            .args([
+                "--ro-bind",
+                "/",
+                "/",
+                "--tmpfs",
+                "/home",
+                "--tmpfs",
+                "/root",
+                "--tmpfs",
+                "/run/user",
+                "--tmpfs",
+                "/tmp",
+                "--dir",
+                "/tmp/home",
+                "--dev",
+                "/dev",
+                "--proc",
+                "/proc",
+                "--clearenv",
+                "--unshare-all",
+                "--die-with-parent",
+                "--new-session",
+                "--chdir",
+                "/",
+                "--",
+                "/bin/sh",
+                "-c",
+                "test ! -e \"$1\"",
+                "sh",
+            ])
+            .arg(&sentinel)
+            .output()
+            .expect("run real Bubblewrap through comparator wrapper");
+
+        assert!(
+            output.status.success(),
+            "the /srv sentinel remained visible or Bubblewrap failed: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        assert!(output.stderr.is_empty(), "Bubblewrap reported an error");
+    }
 
     #[test]
     fn archive_report_digest_is_bound_to_the_extracted_snapshot() {
