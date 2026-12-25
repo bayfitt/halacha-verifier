@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import re
 from datetime import date
 from pathlib import Path, PurePosixPath
@@ -18,6 +19,7 @@ from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 REGISTRY_PATH = REPO_ROOT / "config" / "approved-analyzers.json"
+CI_SCORER_SHA256 = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
 REGISTRY_KEYS = {"schema_version", "approved_analyzers"}
 ENTRY_KEYS = {
     "approval_id",
@@ -220,6 +222,9 @@ ERROR_COUNT_FIELDS = (
     "wrong_source_span",
 )
 ERROR_REPORT_CATEGORIES = set(ERROR_COUNT_FIELDS)
+CI_METHOD = "hsa_sha256_source_work_percentile_v1"
+CI_REPLICATE_MINIMUM = 1_000
+CI_REPLICATE_MAXIMUM = 10_000
 
 
 def _object_without_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -328,7 +333,7 @@ def _check_split_manifest(
     corpus: dict[str, Any],
     *,
     repo_root: Path,
-) -> tuple[set[str], set[str], set[str], set[str]]:
+) -> tuple[set[str], set[str], set[str], set[str], dict[str, str]]:
     split = _read_evidence_json(
         corpus.get("split_manifest"),
         repo_root=repo_root,
@@ -348,6 +353,7 @@ def _check_split_manifest(
     test_work_ids: set[str] = set()
     test_edition_ids: set[str] = set()
     test_languages: set[str] = set()
+    test_item_to_work: dict[str, str] = {}
     for row in rows:
         expected = {
             "item_id",
@@ -391,6 +397,7 @@ def _check_split_manifest(
             test_work_ids.add(values["source_work"])
             test_edition_ids.add(values["source_edition"])
             test_languages.add(language)
+            test_item_to_work[item_id] = values["source_work"]
     if partitions != {"train", "validation", "test"}:
         raise ValueError("evaluation split manifest must contain train, validation and test partitions")
 
@@ -427,7 +434,7 @@ def _check_split_manifest(
         or set(source_ids) != test_work_ids
     ):
         raise ValueError("evaluation source-work ID file must match test work IDs exactly")
-    return test_item_ids, test_work_ids, test_edition_ids, test_languages
+    return test_item_ids, test_work_ids, test_edition_ids, test_languages, test_item_to_work
 
 
 def _check_annotation_evidence(
@@ -478,8 +485,7 @@ def _check_annotation_evidence(
             if document.get("item_id") != item_id or document.get("annotator_id") != annotator_id:
                 raise ValueError("per-item annotation evidence identity does not match its manifest")
             labels = document.get("task_labels")
-            if not isinstance(labels, dict) or set(labels) != TASK_IDS:
-                raise ValueError("per-item annotation evidence must label every required task")
+            _require_task_labels(labels, "per-item annotation evidence task_labels")
     if seen_items != expected_item_ids:
         raise ValueError("evaluation annotation manifest must cover every test item exactly once")
 
@@ -489,7 +495,7 @@ def _check_adjudication_evidence(
     *,
     repo_root: Path,
     expected_item_ids: set[str],
-) -> None:
+) -> dict[str, dict[str, frozenset[str]]]:
     manifest = _read_evidence_json(
         value,
         repo_root=repo_root,
@@ -502,6 +508,7 @@ def _check_adjudication_evidence(
     if not isinstance(rows, list):
         raise ValueError("evaluation adjudication manifest items must be a list")
     seen_items: set[str] = set()
+    labels_by_item: dict[str, dict[str, frozenset[str]]] = {}
     for row in rows:
         row = _require_keys(row, {"item_id", "outcome"}, "evaluation adjudication manifest item")
         item_id = _require_stable_id(row.get("item_id"), "adjudicated item_id")
@@ -519,10 +526,40 @@ def _check_adjudication_evidence(
         if outcome.get("item_id") != item_id:
             raise ValueError("per-item adjudication outcome identity does not match its manifest")
         labels = outcome.get("task_labels")
-        if not isinstance(labels, dict) or set(labels) != TASK_IDS:
-            raise ValueError("per-item adjudication outcome must label every required task")
+        labels_by_item[item_id] = _require_task_labels(
+            labels, f"per-item adjudication outcome for {item_id} task_labels"
+        )
     if seen_items != expected_item_ids:
         raise ValueError("evaluation adjudication manifest must cover every test item exactly once")
+    return labels_by_item
+
+
+def _require_task_labels(value: object, label: str) -> dict[str, frozenset[str]]:
+    if not isinstance(value, dict) or set(value) != TASK_IDS:
+        raise ValueError(f"{label} must contain every required task exactly once")
+    labels_by_task: dict[str, frozenset[str]] = {}
+    for task_id in sorted(TASK_IDS):
+        labels = value[task_id]
+        if not isinstance(labels, list) or not labels:
+            raise ValueError(f"{label}.{task_id} must be a non-empty label set")
+        if any(not isinstance(item, str) or not STABLE_ID.fullmatch(item) for item in labels):
+            raise ValueError(f"{label}.{task_id} contains an invalid stable label ID")
+        if labels != sorted(set(labels)):
+            raise ValueError(f"{label}.{task_id} must contain distinct labels in sorted order")
+        labels_by_task[task_id] = frozenset(labels)
+    return labels_by_task
+
+
+def _require_raw_response(value: object, label: str) -> None:
+    if isinstance(value, str):
+        if not value.strip():
+            raise ValueError(f"{label} must not be empty")
+    elif isinstance(value, (dict, list)):
+        if not value:
+            raise ValueError(f"{label} must not be empty")
+    else:
+        raise ValueError(f"{label} must be a non-empty string, object or array")
+    _canonical_json(value)
 
 
 def _canonical_json(value: Any) -> str:
@@ -538,7 +575,7 @@ def _check_run_evidence(
     repo_root: Path,
     expected_item_ids: set[str],
     repeated_run_count: int,
-) -> tuple[int, int]:
+) -> tuple[int, int, dict[str, dict[str, dict[str, frozenset[str]]]]]:
     manifest = _read_evidence_json(
         value,
         repo_root=repo_root,
@@ -552,12 +589,14 @@ def _check_run_evidence(
         raise ValueError("evaluation per-item run manifest count does not match repeated_run_count")
     run_ids: set[str] = set()
     results_by_item: dict[str, list[str]] = {item_id: [] for item_id in expected_item_ids}
+    predictions_by_run: dict[str, dict[str, dict[str, frozenset[str]]]] = {}
     for run in runs:
         run = _require_keys(run, {"run_id", "items"}, "evaluation run")
         run_id = _require_stable_id(run.get("run_id"), "evaluation run_id")
         if run_id in run_ids:
             raise ValueError("evaluation per-item run manifest repeats a run_id")
         run_ids.add(run_id)
+        predictions_by_run[run_id] = {}
         items = run.get("items")
         if not isinstance(items, list):
             raise ValueError("evaluation run items must be a list")
@@ -580,11 +619,144 @@ def _check_run_evidence(
                 raise ValueError("per-item run output identity does not match its manifest")
             if item_id not in results_by_item:
                 raise ValueError("evaluation run contains an item outside the held-out test set")
-            results_by_item[item_id].append(_canonical_json(output.get("semantic_result")))
+            semantic_result = _require_keys(
+                output.get("semantic_result"),
+                {"task_labels", "raw_response"},
+                "per-item semantic result",
+            )
+            predictions_by_run[run_id][item_id] = _require_task_labels(
+                semantic_result.get("task_labels"),
+                f"per-item semantic result for {run_id}/{item_id} task_labels",
+            )
+            _require_raw_response(
+                semantic_result.get("raw_response"),
+                f"per-item semantic result for {run_id}/{item_id} raw_response",
+            )
+            results_by_item[item_id].append(_canonical_json(semantic_result))
         if seen_items != expected_item_ids:
             raise ValueError(f"evaluation run {run_id!r} must cover every test item exactly once")
     stable_count = sum(1 for outputs in results_by_item.values() if len(set(outputs)) == 1)
-    return len(expected_item_ids), stable_count
+    return len(expected_item_ids), stable_count, predictions_by_run
+
+
+def _bootstrap_cluster_index(
+    *, seed: int, task_id: str, replicate: int, draw: int, cluster_count: int
+) -> int:
+    """Choose an exactly uniform, version-stable cluster index using SHA-256."""
+
+    space = 1 << 256
+    limit = space - space % cluster_count
+    retry = 0
+    while True:
+        payload = (
+            f"hsa-sha256-source-work-percentile-v1\0{seed}\0{task_id}\0"
+            f"{replicate}\0{draw}\0{retry}"
+        ).encode("ascii")
+        value = int.from_bytes(hashlib.sha256(payload).digest(), "big")
+        if value < limit:
+            return value % cluster_count
+        retry += 1
+
+
+def _nearest_rank(values: list[float], probability: float) -> float:
+    if not values:
+        raise ValueError("bootstrap distribution must not be empty")
+    ordered = sorted(values)
+    index = max(0, math.ceil(probability * len(ordered)) - 1)
+    return ordered[min(index, len(ordered) - 1)]
+
+
+def _metric_ci95(values: list[float]) -> list[float]:
+    return [_nearest_rank(values, 0.025), _nearest_rank(values, 0.975)]
+
+
+def _score_task(
+    *,
+    task_id: str,
+    item_to_work: dict[str, str],
+    gold_by_item: dict[str, dict[str, frozenset[str]]],
+    predictions_by_run: dict[str, dict[str, dict[str, frozenset[str]]]],
+    seed: int,
+    replicates: int,
+) -> dict[str, Any]:
+    """Recompute exact and set-overlap scores and source-work bootstrap CIs."""
+
+    cluster_totals: dict[str, list[int]] = {}
+    mismatch_rows: set[tuple[str, str]] = set()
+    total_tp = total_fp = total_fn = total_exact = sample_count = 0
+    for run_id, run_predictions in predictions_by_run.items():
+        for item_id, item_predictions in run_predictions.items():
+            predicted = item_predictions[task_id]
+            adjudicated = gold_by_item[item_id][task_id]
+            tp = len(predicted & adjudicated)
+            fp = len(predicted - adjudicated)
+            fn = len(adjudicated - predicted)
+            exact = int(predicted == adjudicated)
+            work_id = item_to_work[item_id]
+            counts = cluster_totals.setdefault(work_id, [0, 0, 0, 0, 0])
+            counts[0] += tp
+            counts[1] += fp
+            counts[2] += fn
+            counts[3] += exact
+            counts[4] += 1
+            total_tp += tp
+            total_fp += fp
+            total_fn += fn
+            total_exact += exact
+            sample_count += 1
+            if not exact:
+                mismatch_rows.add((run_id, item_id))
+
+    if not cluster_totals or sample_count == 0:
+        raise ValueError(f"evaluation {task_id} has no source-work score observations")
+    if total_tp + total_fp == 0 or total_tp + total_fn == 0:
+        raise ValueError(f"evaluation {task_id} has an undefined precision or recall denominator")
+
+    point = {
+        "precision": total_tp / (total_tp + total_fp),
+        "recall": total_tp / (total_tp + total_fn),
+        "exact_match": total_exact / sample_count,
+    }
+    cluster_ids = sorted(cluster_totals)
+    distributions: dict[str, list[float]] = {
+        "precision": [],
+        "recall": [],
+        "exact_match": [],
+    }
+    for replicate in range(replicates):
+        totals = [0, 0, 0, 0, 0]
+        for draw in range(len(cluster_ids)):
+            cluster_id = cluster_ids[
+                _bootstrap_cluster_index(
+                    seed=seed,
+                    task_id=task_id,
+                    replicate=replicate,
+                    draw=draw,
+                    cluster_count=len(cluster_ids),
+                )
+            ]
+            cluster = cluster_totals[cluster_id]
+            for index, value in enumerate(cluster):
+                totals[index] += value
+        tp, fp, fn, exact, samples = totals
+        distributions["precision"].append(tp / (tp + fp))
+        distributions["recall"].append(tp / (tp + fn))
+        distributions["exact_match"].append(exact / samples)
+
+    return {
+        "sample_count": sample_count,
+        "true_positive": total_tp,
+        "false_positive": total_fp,
+        "false_negative": total_fn,
+        "exact_match_count": total_exact,
+        "precision": point["precision"],
+        "recall": point["recall"],
+        "exact_match": point["exact_match"],
+        "precision_ci95": _metric_ci95(distributions["precision"]),
+        "recall_ci95": _metric_ci95(distributions["recall"]),
+        "exact_match_ci95": _metric_ci95(distributions["exact_match"]),
+        "mismatch_rows": mismatch_rows,
+    }
 
 
 def _require_keys(value: object, expected: set[str], label: str) -> dict[str, Any]:
@@ -623,7 +795,7 @@ def _require_date(value: object, label: str) -> str:
     return value
 
 
-def _require_ci(value: object, *, metric: str, point: float) -> list[float | int]:
+def _require_ci(value: object, *, metric: str) -> list[float | int]:
     if not isinstance(value, list) or len(value) != 2:
         raise ValueError(f"evaluation {metric} 95% confidence interval must have two bounds")
     low, high = value
@@ -632,7 +804,7 @@ def _require_ci(value: object, *, metric: str, point: float) -> list[float | int
         or isinstance(high, bool)
         or not isinstance(low, (int, float))
         or not isinstance(high, (int, float))
-        or not (0 <= low <= point <= high <= 1)
+        or not (0 <= low <= high <= 1)
     ):
         raise ValueError(f"evaluation {metric} 95% confidence interval is invalid")
     return value
@@ -645,7 +817,7 @@ def _check_evaluation_record(
     repo_root: Path,
 ) -> dict[str, Any]:
     record = _require_keys(record, EVALUATION_RECORD_KEYS, "evaluation record")
-    if type(record.get("schema_version")) is not int or record["schema_version"] != 1:
+    if type(record.get("schema_version")) is not int or record["schema_version"] != 2:
         raise ValueError("evaluation record has an unsupported schema_version")
     evaluation_id = record.get("evaluation_id")
     if not isinstance(evaluation_id, str) or not APPROVAL_ID.fullmatch(evaluation_id):
@@ -654,15 +826,28 @@ def _check_evaluation_record(
         raise ValueError("evaluation record has an unsupported acceptance_policy_id")
     ci_metadata = _require_keys(
         record.get("ci_metadata"),
-        {"method", "unit", "seed", "replicates"},
+        {"method", "unit", "seed", "replicates", "scorer_sha256"},
         "evaluation ci_metadata",
     )
-    if ci_metadata.get("method") != "cluster_bootstrap" or ci_metadata.get("unit") != "source_work":
+    if ci_metadata.get("method") != CI_METHOD or ci_metadata.get("unit") != "source_work":
         raise ValueError("evaluation confidence intervals must use source-work cluster bootstrap")
+    scorer_digest = _require_digest(
+        ci_metadata.get("scorer_sha256"), "evaluation confidence interval scorer_sha256"
+    )
+    if scorer_digest != CI_SCORER_SHA256:
+        raise ValueError("evaluation confidence interval scorer SHA-256 does not match this validator")
     seed = _require_count(ci_metadata.get("seed"), "evaluation confidence interval seed")
     if seed > 2**32 - 1:
         raise ValueError("evaluation confidence interval seed must fit in an unsigned 32-bit integer")
-    _require_count(ci_metadata.get("replicates"), "evaluation confidence interval replicates", minimum=1000)
+    replicates = _require_count(
+        ci_metadata.get("replicates"),
+        "evaluation confidence interval replicates",
+        minimum=CI_REPLICATE_MINIMUM,
+    )
+    if replicates > CI_REPLICATE_MAXIMUM:
+        raise ValueError(
+            f"evaluation confidence interval replicates must be <= {CI_REPLICATE_MAXIMUM}"
+        )
 
     binding = _require_keys(record.get("analyzer_binding"), set(BINDING_KEYS), "evaluation analyzer_binding")
     for field in BINDING_KEYS:
@@ -676,10 +861,13 @@ def _check_evaluation_record(
             repo_root=repo_root,
             label=f"evaluation held_out_corpus.{field}",
         )
-    test_item_ids, test_work_ids, test_edition_ids, test_languages = _check_split_manifest(
-        corpus,
-        repo_root=repo_root,
-    )
+    (
+        test_item_ids,
+        test_work_ids,
+        test_edition_ids,
+        test_languages,
+        test_item_to_work,
+    ) = _check_split_manifest(corpus, repo_root=repo_root)
     source_work_count = _require_count(corpus.get("source_work_count"), "evaluation source_work_count", minimum=1)
     source_edition_count = _require_count(
         corpus.get("source_edition_count"), "evaluation source_edition_count", minimum=1
@@ -720,7 +908,7 @@ def _check_evaluation_record(
         repo_root=repo_root,
         expected_item_ids=test_item_ids,
     )
-    _check_adjudication_evidence(
+    gold_by_item = _check_adjudication_evidence(
         corpus.get("adjudicated_labels"),
         repo_root=repo_root,
         expected_item_ids=test_item_ids,
@@ -740,7 +928,7 @@ def _check_evaluation_record(
     )
     compared_count = _require_count(profile.get("compared_item_count"), "evaluation compared_item_count", minimum=1)
     stable_count = _require_count(profile.get("stable_item_count"), "evaluation stable_item_count")
-    actual_compared_count, actual_stable_count = _check_run_evidence(
+    actual_compared_count, actual_stable_count, predictions_by_run = _check_run_evidence(
         profile.get("raw_output_manifest"),
         repo_root=repo_root,
         expected_item_ids=test_item_ids,
@@ -762,20 +950,40 @@ def _check_evaluation_record(
             raise ValueError("evaluation task results repeat a task_id")
         seen_tasks.add(task_id)
         sample_count = _require_count(result.get("sample_count"), f"evaluation {task_id} sample_count", minimum=1)
-        if sample_count != corpus_sample_count:
-            raise ValueError(f"evaluation {task_id} sample_count must match the held-out item count")
+        expected_scores = _score_task(
+            task_id=task_id,
+            item_to_work=test_item_to_work,
+            gold_by_item=gold_by_item,
+            predictions_by_run=predictions_by_run,
+            seed=seed,
+            replicates=replicates,
+        )
+        if sample_count != expected_scores["sample_count"]:
+            raise ValueError(
+                f"evaluation {task_id} sample_count does not match bound per-item run outputs"
+            )
         tp = _require_count(result.get("true_positive"), f"evaluation {task_id} true_positive")
         fp = _require_count(result.get("false_positive"), f"evaluation {task_id} false_positive")
         fn = _require_count(result.get("false_negative"), f"evaluation {task_id} false_negative")
         exact = _require_count(result.get("exact_match_count"), f"evaluation {task_id} exact_match_count")
-        if tp + fn > sample_count or exact > sample_count or tp + fp == 0 or tp + fn == 0:
-            raise ValueError(f"evaluation {task_id} metric counts are inconsistent")
-        precision = tp / (tp + fp)
-        recall = tp / (tp + fn)
-        exact_match = exact / sample_count
-        _require_ci(result.get("precision_ci95"), metric=f"{task_id} precision", point=precision)
-        _require_ci(result.get("recall_ci95"), metric=f"{task_id} recall", point=recall)
-        _require_ci(result.get("exact_match_ci95"), metric=f"{task_id} exact_match", point=exact_match)
+        if (
+            tp != expected_scores["true_positive"]
+            or fp != expected_scores["false_positive"]
+            or fn != expected_scores["false_negative"]
+            or exact != expected_scores["exact_match_count"]
+        ):
+            raise ValueError(
+                f"evaluation {task_id} metric counts do not match bound per-item predictions and adjudicated labels"
+            )
+        for metric in ("precision", "recall", "exact_match"):
+            supplied_ci = _require_ci(
+                result.get(f"{metric}_ci95"),
+                metric=f"{task_id} {metric}",
+            )
+            if supplied_ci != expected_scores[f"{metric}_ci95"]:
+                raise ValueError(
+                    f"evaluation {task_id} {metric} 95% confidence interval does not match deterministic source-work bootstrap"
+                )
         thresholds = _require_keys(
             result.get("acceptance_thresholds"),
             ACCEPTANCE_THRESHOLD_KEYS,
@@ -821,16 +1029,22 @@ def _check_evaluation_record(
         report_items = report.get("items")
         if not isinstance(report_items, list):
             raise ValueError(f"evaluation {task_id} error report items must be a list")
-        report_item_ids: set[str] = set()
+        report_row_ids: set[tuple[str, str]] = set()
         observed_error_counts = {field: 0 for field in ERROR_COUNT_FIELDS}
         for report_item in report_items:
             report_item = _require_keys(
-                report_item, {"item_id", "categories"}, f"evaluation {task_id} error report item"
+                report_item,
+                {"run_id", "item_id", "categories"},
+                f"evaluation {task_id} error report item",
             )
+            run_id = _require_stable_id(report_item.get("run_id"), "error report run_id")
             item_id = _require_stable_id(report_item.get("item_id"), "error report item_id")
-            if item_id not in test_item_ids or item_id in report_item_ids:
-                raise ValueError(f"evaluation {task_id} error report has an unknown or repeated item_id")
-            report_item_ids.add(item_id)
+            row_id = (run_id, item_id)
+            if row_id not in expected_scores["mismatch_rows"] or row_id in report_row_ids:
+                raise ValueError(
+                    f"evaluation {task_id} error report has a matched, unknown or repeated run/item row"
+                )
+            report_row_ids.add(row_id)
             categories = report_item.get("categories")
             if (
                 not isinstance(categories, list)
@@ -841,6 +1055,10 @@ def _check_evaluation_record(
                 raise ValueError(f"evaluation {task_id} error report has invalid error categories")
             for category in categories:
                 observed_error_counts[category] += 1
+        if report_row_ids != expected_scores["mismatch_rows"]:
+            raise ValueError(
+                f"evaluation {task_id} error report does not cover every per-item run mismatch exactly once"
+            )
         if total_errors != len(report_items) or any(
             errors[field] != observed_error_counts[field] for field in ERROR_COUNT_FIELDS
         ):

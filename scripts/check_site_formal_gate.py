@@ -23,6 +23,8 @@ SPEC.loader.exec_module(build_feeds)
 from scripts.semantic_analyzer_registry import (  # noqa: E402
     ACCEPTANCE_POLICY_ID,
     BINDING_KEYS,
+    CI_METHOD,
+    CI_SCORER_SHA256,
     TASK_ACCEPTANCE_THRESHOLDS,
     TASK_IDS,
 )
@@ -155,7 +157,9 @@ def build_test_evaluation_record(root: Path, binding: dict) -> dict:
                                 "schema_version": 1,
                                 "item_id": item_id,
                                 "annotator_id": annotator_id,
-                                "task_labels": {task_id: "test-fixture-only" for task_id in TASK_IDS},
+                                "task_labels": {
+                                    task_id: ["test-fixture-only"] for task_id in TASK_IDS
+                                },
                             },
                         ),
                     }
@@ -172,7 +176,9 @@ def build_test_evaluation_record(root: Path, binding: dict) -> dict:
                     {
                         "schema_version": 1,
                         "item_id": item_id,
-                        "task_labels": {task_id: "test-fixture-only" for task_id in TASK_IDS},
+                        "task_labels": {
+                            task_id: ["test-fixture-only"] for task_id in TASK_IDS
+                        },
                     },
                 ),
             }
@@ -202,7 +208,13 @@ def build_test_evaluation_record(root: Path, binding: dict) -> dict:
                                 "schema_version": 1,
                                 "run_id": run_id,
                                 "item_id": item_id,
-                                "semantic_result": {"fixture": "synthetic-test-only"},
+                                "semantic_result": {
+                                    "task_labels": {
+                                        task_id: ["test-fixture-only"]
+                                        for task_id in TASK_IDS
+                                    },
+                                    "raw_response": {"fixture": "synthetic-test-only"},
+                                },
                             },
                         ),
                     }
@@ -217,14 +229,15 @@ def build_test_evaluation_record(root: Path, binding: dict) -> dict:
     )
 
     return {
-        "schema_version": 1,
+        "schema_version": 2,
         "evaluation_id": TEST_EVALUATION_ID,
         "acceptance_policy_id": ACCEPTANCE_POLICY_ID,
         "ci_metadata": {
-            "method": "cluster_bootstrap",
+            "method": CI_METHOD,
             "unit": "source_work",
             "seed": 17,
             "replicates": 1000,
+            "scorer_sha256": CI_SCORER_SHA256,
         },
         "analyzer_binding": {field: binding[field] for field in BINDING_KEYS},
         "held_out_corpus": {
@@ -259,11 +272,11 @@ def build_test_evaluation_record(root: Path, binding: dict) -> dict:
         "task_results": [
             {
                 "task_id": task_id,
-                "sample_count": len(test_items),
-                "true_positive": len(test_items),
+                "sample_count": len(test_items) * 2,
+                "true_positive": len(test_items) * 2,
                 "false_positive": 0,
                 "false_negative": 0,
-                "exact_match_count": len(test_items),
+                "exact_match_count": len(test_items) * 2,
                 "precision_ci95": [1.0, 1.0],
                 "recall_ci95": [1.0, 1.0],
                 "exact_match_ci95": [1.0, 1.0],

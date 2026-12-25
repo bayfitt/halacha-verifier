@@ -102,12 +102,13 @@
     "ciMetadata": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["method", "unit", "seed", "replicates"],
+      "required": ["method", "unit", "seed", "replicates", "scorer_sha256"],
       "properties": {
-        "method": { "const": "cluster_bootstrap" },
+        "method": { "const": "hsa_sha256_source_work_percentile_v1" },
         "unit": { "const": "source_work" },
         "seed": { "type": "integer", "minimum": 0, "maximum": 4294967295 },
-        "replicates": { "type": "integer", "minimum": 1000 }
+        "replicates": { "type": "integer", "minimum": 1000, "maximum": 10000 },
+        "scorer_sha256": { "$ref": "#/$defs/sha256" }
       }
     },
     "acceptanceThresholds": {
@@ -229,7 +230,7 @@
         "review"
       ],
       "properties": {
-        "schema_version": { "const": 1 },
+        "schema_version": { "const": 2 },
         "evaluation_id": { "$ref": "#/$defs/approvalId" },
         "acceptance_policy_id": { "const": "hsa-semantic-v1" },
         "ci_metadata": { "$ref": "#/$defs/ciMetadata" },

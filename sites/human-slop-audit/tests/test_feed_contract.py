@@ -9,7 +9,12 @@ import unittest
 from unittest import mock
 import xml.etree.ElementTree as ET
 import zipfile
-from scripts.semantic_analyzer_registry import ACCEPTANCE_POLICY_ID, TASK_ACCEPTANCE_THRESHOLDS
+from scripts.semantic_analyzer_registry import (
+    ACCEPTANCE_POLICY_ID,
+    CI_METHOD,
+    CI_SCORER_SHA256,
+    TASK_ACCEPTANCE_THRESHOLDS,
+)
 
 MODULE_PATH = Path(__file__).resolve().parents[1] / "build_feeds.py"
 SPEC = importlib.util.spec_from_file_location("build_feeds", MODULE_PATH)
@@ -113,7 +118,7 @@ def _fixture_evaluation_record(directory):
             "partition": "test",
         },
     ]
-    task_labels = {task_id: "fixture-label" for task_id in EVALUATION_TASK_IDS}
+    task_labels = {task_id: ["fixture-label"] for task_id in EVALUATION_TASK_IDS}
     annotation_rows = []
     adjudication_rows = []
     runs = [{"run_id": "run-one", "items": []}, {"run_id": "run-two", "items": []}]
@@ -146,19 +151,23 @@ def _fixture_evaluation_record(directory):
                     "schema_version": 1,
                     "run_id": run["run_id"],
                     "item_id": item_id,
-                    "semantic_result": {"task_labels": task_labels},
+                    "semantic_result": {
+                        "task_labels": task_labels,
+                        "raw_response": {"fixture_only": True},
+                    },
                 },
             )
             run["items"].append({"item_id": item_id, "output": output})
     return {
-        "schema_version": 1,
+        "schema_version": 2,
         "evaluation_id": "test-fixture-only-v1",
         "acceptance_policy_id": ACCEPTANCE_POLICY_ID,
         "ci_metadata": {
-            "method": "cluster_bootstrap",
+            "method": CI_METHOD,
             "unit": "source_work",
             "seed": 1,
             "replicates": 1000,
+            "scorer_sha256": CI_SCORER_SHA256,
         },
         "analyzer_binding": dict(FIXTURE_ANALYZER_BINDING),
         "held_out_corpus": {
@@ -209,11 +218,11 @@ def _fixture_evaluation_record(directory):
         "task_results": [
             {
                 "task_id": task_id,
-                "sample_count": 2,
-                "true_positive": 2,
+                "sample_count": 4,
+                "true_positive": 4,
                 "false_positive": 0,
                 "false_negative": 0,
-                "exact_match_count": 2,
+                "exact_match_count": 4,
                 "precision_ci95": [1.0, 1.0],
                 "recall_ci95": [1.0, 1.0],
                 "exact_match_ci95": [1.0, 1.0],
