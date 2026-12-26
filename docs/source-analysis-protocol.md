@@ -1,15 +1,17 @@
 # Automated source-analysis adapter
 
-`scripts/run_source_analysis.py` connects audit drafts to a local or Modal source analyzer. The adapter receives one JSON request on stdin and returns one JSON object on stdout. The runner records each result alongside the submitted premise, formula, citation, locator and quoted passage. This lets a reviewer trace what the adapter was asked to assess; it does not establish that the source is authentic or that the adapter read it correctly.
+**Workflow status:** this page describes a retained adapter protocol, not current permission to run model inference. The HSA workstream uses Luna Max agents only for scoped review assistance and does not run self-hosted inference on Debian, Doran, Modal or another host. Keep Luna Max drafts outside `source_analysis`, benchmark predictions, and gold annotations. No production semantic analyzer is approved, and the public registry remains empty.
 
-Run it after adding one passage input to every premise/source pair:
+`scripts/run_source_analysis.py` is a retained runner for future analyzer integrations. It accepts one JSON request on stdin and returns one JSON object on stdout. The runner records each result alongside the submitted premise, formula, citation, locator and quoted passage. This lets a reviewer trace what an adapter was asked to assess; it does not establish that the source is authentic or that the adapter read it correctly.
+
+Legacy invocation reference (not for the current HSA workflow):
 
 ```sh
 python3 scripts/run_source_analysis.py path/to/audit \
   --adapter /path/to/source-analyzer
 ```
 
-The adapter may be a local program or a CLI that invokes a Modal function. The runner itself does not contact a network service. It does not sandbox the adapter: the adapter runs as the caller, with the caller's environment and filesystem permissions, and can use network access available to that account. The instruction not to read credentials from the audit directory or write logs there is a requirement on the adapter, not a restriction enforced by the runner. If it sends quoted material to a remote service, configure that transfer deliberately.
+The historical runner can invoke a local program or a CLI that calls a remote function. The runner itself does not contact a network service. It does not sandbox the adapter: the adapter runs as the caller, with the caller's environment and filesystem permissions, and can use network access available to that account. The instruction not to read credentials from the audit directory or write logs there is a requirement on the adapter, not a restriction enforced by the runner. This description is not authorization to execute it; any future inference workflow needs an explicit policy decision and complete production approval.
 
 ## Request
 

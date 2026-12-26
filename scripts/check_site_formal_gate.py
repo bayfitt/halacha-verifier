@@ -154,16 +154,24 @@ def build_test_evaluation_record(root: Path, binding: dict) -> dict:
                             root,
                             f"annotation-{item_id}-{annotator_id}",
                             {
-                                "schema_version": 1,
+                                "schema_version": 2,
                                 "item_id": item_id,
                                 "annotator_id": annotator_id,
+                                "actor_type": "human",
+                                "role": role,
+                                "qualification": f"Synthetic fixture {role} qualification",
+                                "qualification_attestation": "self_attested",
+                                "model_evidence_exposure": "none",
                                 "task_labels": {
                                     task_id: ["test-fixture-only"] for task_id in TASK_IDS
                                 },
                             },
                         ),
                     }
-                    for annotator_id in ("gate-reader-a", "gate-reader-b")
+                    for annotator_id, role in (
+                        ("gate-reader-a", "source_language_reader"),
+                        ("gate-reader-b", "formal_methods_reviewer"),
+                    )
                 ],
             }
         )
@@ -174,8 +182,16 @@ def build_test_evaluation_record(root: Path, binding: dict) -> dict:
                     root,
                     f"adjudication-{item_id}",
                     {
-                        "schema_version": 1,
+                        "schema_version": 2,
                         "item_id": item_id,
+                        "adjudicator_id": "gate-adjudicator",
+                        "actor_type": "human",
+                        "role": "source_language_reader",
+                        "qualification": "Synthetic fixture adjudicator qualification",
+                        "qualification_attestation": "self_attested",
+                        "independence_attestation": "self_attested",
+                        "independent_of": ["gate-reader-a", "gate-reader-b"],
+                        "model_evidence_exposure": "none",
                         "task_labels": {
                             task_id: ["test-fixture-only"] for task_id in TASK_IDS
                         },
@@ -186,12 +202,12 @@ def build_test_evaluation_record(root: Path, binding: dict) -> dict:
     annotation_ref = write_test_evidence(
         root,
         "annotation-manifest",
-        {"schema_version": 1, "items": annotation_rows},
+        {"schema_version": 2, "items": annotation_rows},
     )
     adjudication_ref = write_test_evidence(
         root,
         "adjudication-manifest",
-        {"schema_version": 1, "items": adjudication_rows},
+        {"schema_version": 2, "items": adjudication_rows},
     )
     run_rows = []
     for run_id in ("gate-run-a", "gate-run-b"):

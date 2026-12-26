@@ -232,7 +232,7 @@
       "properties": {
         "schema_version": { "const": 2 },
         "evaluation_id": { "$ref": "#/$defs/approvalId" },
-        "acceptance_policy_id": { "const": "hsa-semantic-v1" },
+        "acceptance_policy_id": { "const": "hsa-semantic-v2" },
         "ci_metadata": { "$ref": "#/$defs/ciMetadata" },
         "analyzer_binding": { "$ref": "#/$defs/binding" },
         "held_out_corpus": {

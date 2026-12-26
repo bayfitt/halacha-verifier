@@ -125,6 +125,7 @@ ERROR_ANALYSIS_KEYS = {
 REVIEW_KEYS = {"decision", "date", "rationale", "reviewers"}
 REVIEWER_KEYS = {"name", "role", "qualification", "date", "decision"}
 REVIEWER_ROLES = {"source_language_reader", "formal_methods_reviewer"}
+HUMAN_EVIDENCE_SCHEMA_VERSION = 2
 TASK_ID = re.compile(r"^[a-z][a-z0-9_]{0,79}$")
 SHA256 = re.compile(r"^[0-9a-f]{64}$")
 APPROVAL_ID = re.compile(r"^[a-z][a-z0-9_-]{0,79}$")
@@ -133,7 +134,7 @@ STABLE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$")
 # This is a deliberately conservative floor for analyzer eligibility. It does
 # not imply that a model is correct on a particular audit; every published audit
 # still needs complete claim coverage and checked formal results.
-ACCEPTANCE_POLICY_ID = "hsa-semantic-v1"
+ACCEPTANCE_POLICY_ID = "hsa-semantic-v2"
 TASK_ACCEPTANCE_THRESHOLDS: dict[str, dict[str, float | int]] = {
     "source_span_locator": {
         "minimum_precision_lcb95": 0.98,
@@ -329,6 +330,30 @@ def _require_manifest_version(document: dict[str, Any], label: str) -> None:
         raise ValueError(f"{label} has an unsupported schema_version")
 
 
+def _require_human_evidence_version(document: dict[str, Any], label: str) -> None:
+    if (
+        type(document.get("schema_version")) is not int
+        or document["schema_version"] != HUMAN_EVIDENCE_SCHEMA_VERSION
+    ):
+        raise ValueError(f"{label} has an unsupported schema_version")
+
+
+def _require_human_provenance(document: dict[str, Any], label: str) -> str:
+    if document.get("actor_type") != "human":
+        raise ValueError(f"{label} must declare actor_type='human'")
+    role = document.get("role")
+    if not isinstance(role, str) or role not in REVIEWER_ROLES:
+        raise ValueError(f"{label} must declare a source-language or formal-methods role")
+    qualification = document.get("qualification")
+    if not isinstance(qualification, str) or not qualification.strip():
+        raise ValueError(f"{label} must declare a non-empty qualification")
+    if document.get("qualification_attestation") != "self_attested":
+        raise ValueError(f"{label} qualification must be explicitly self-attested")
+    if document.get("model_evidence_exposure") != "none":
+        raise ValueError(f"{label} must declare no exposure to model evidence")
+    return role
+
+
 def _check_split_manifest(
     corpus: dict[str, Any],
     *,
@@ -442,7 +467,7 @@ def _check_annotation_evidence(
     *,
     repo_root: Path,
     expected_item_ids: set[str],
-) -> None:
+) -> dict[str, set[str]]:
     manifest = _read_evidence_json(
         value,
         repo_root=repo_root,
@@ -450,11 +475,12 @@ def _check_annotation_evidence(
     )
     if set(manifest) != {"schema_version", "items"}:
         raise ValueError("evaluation annotation manifest has missing or unexpected fields")
-    _require_manifest_version(manifest, "evaluation annotation manifest")
+    _require_human_evidence_version(manifest, "evaluation annotation manifest")
     rows = manifest.get("items")
     if not isinstance(rows, list):
         raise ValueError("evaluation annotation manifest items must be a list")
     seen_items: set[str] = set()
+    annotator_ids_by_item: dict[str, set[str]] = {}
     for row in rows:
         row = _require_keys(row, {"item_id", "annotations"}, "evaluation annotation manifest item")
         item_id = _require_stable_id(row.get("item_id"), "annotation item_id")
@@ -463,8 +489,9 @@ def _check_annotation_evidence(
         seen_items.add(item_id)
         annotations = row.get("annotations")
         if not isinstance(annotations, list) or len(annotations) < 2:
-            raise ValueError(f"evaluation item {item_id!r} needs at least two annotations")
+            raise ValueError(f"evaluation item {item_id!r} needs at least two human annotations")
         annotator_ids: set[str] = set()
+        roles: set[str] = set()
         for annotation in annotations:
             annotation = _require_keys(
                 annotation, {"annotator_id", "evidence"}, "evaluation per-item annotation"
@@ -478,16 +505,33 @@ def _check_annotation_evidence(
                 repo_root=repo_root,
                 label=f"evaluation annotation evidence for {item_id}",
             )
-            expected = {"schema_version", "item_id", "annotator_id", "task_labels"}
+            expected = {
+                "schema_version",
+                "item_id",
+                "annotator_id",
+                "actor_type",
+                "role",
+                "qualification",
+                "qualification_attestation",
+                "model_evidence_exposure",
+                "task_labels",
+            }
             if set(document) != expected:
                 raise ValueError("per-item annotation evidence has missing or unexpected fields")
-            _require_manifest_version(document, "per-item annotation evidence")
+            _require_human_evidence_version(document, "per-item annotation evidence")
             if document.get("item_id") != item_id or document.get("annotator_id") != annotator_id:
                 raise ValueError("per-item annotation evidence identity does not match its manifest")
+            roles.add(_require_human_provenance(document, "per-item annotation evidence"))
             labels = document.get("task_labels")
             _require_task_labels(labels, "per-item annotation evidence task_labels")
+        if not REVIEWER_ROLES.issubset(roles):
+            raise ValueError(
+                f"evaluation item {item_id!r} needs source-language and formal-methods annotations"
+            )
+        annotator_ids_by_item[item_id] = annotator_ids
     if seen_items != expected_item_ids:
         raise ValueError("evaluation annotation manifest must cover every test item exactly once")
+    return annotator_ids_by_item
 
 
 def _check_adjudication_evidence(
@@ -495,6 +539,7 @@ def _check_adjudication_evidence(
     *,
     repo_root: Path,
     expected_item_ids: set[str],
+    expected_annotator_ids_by_item: dict[str, set[str]],
 ) -> dict[str, dict[str, frozenset[str]]]:
     manifest = _read_evidence_json(
         value,
@@ -503,7 +548,7 @@ def _check_adjudication_evidence(
     )
     if set(manifest) != {"schema_version", "items"}:
         raise ValueError("evaluation adjudication manifest has missing or unexpected fields")
-    _require_manifest_version(manifest, "evaluation adjudication manifest")
+    _require_human_evidence_version(manifest, "evaluation adjudication manifest")
     rows = manifest.get("items")
     if not isinstance(rows, list):
         raise ValueError("evaluation adjudication manifest items must be a list")
@@ -520,11 +565,38 @@ def _check_adjudication_evidence(
             repo_root=repo_root,
             label=f"evaluation adjudication outcome for {item_id}",
         )
-        if set(outcome) != {"schema_version", "item_id", "task_labels"}:
+        expected_outcome_keys = {
+            "schema_version",
+            "item_id",
+            "adjudicator_id",
+            "actor_type",
+            "role",
+            "qualification",
+            "qualification_attestation",
+            "independence_attestation",
+            "independent_of",
+            "model_evidence_exposure",
+            "task_labels",
+        }
+        if set(outcome) != expected_outcome_keys:
             raise ValueError("per-item adjudication outcome has missing or unexpected fields")
-        _require_manifest_version(outcome, "per-item adjudication outcome")
+        _require_human_evidence_version(outcome, "per-item adjudication outcome")
         if outcome.get("item_id") != item_id:
             raise ValueError("per-item adjudication outcome identity does not match its manifest")
+        adjudicator_id = _require_stable_id(outcome.get("adjudicator_id"), "adjudicator_id")
+        _require_human_provenance(outcome, "per-item adjudication outcome")
+        if adjudicator_id in expected_annotator_ids_by_item.get(item_id, set()):
+            raise ValueError("per-item adjudicator must be distinct from every annotator")
+        if outcome.get("independence_attestation") != "self_attested":
+            raise ValueError("per-item adjudication independence must be explicitly self-attested")
+        independent_of = outcome.get("independent_of")
+        if (
+            not isinstance(independent_of, list)
+            or any(not isinstance(value, str) or not STABLE_ID.fullmatch(value) for value in independent_of)
+            or independent_of != sorted(set(independent_of))
+            or set(independent_of) != expected_annotator_ids_by_item.get(item_id, set())
+        ):
+            raise ValueError("per-item adjudication must identify every annotator it adjudicates")
         labels = outcome.get("task_labels")
         labels_by_item[item_id] = _require_task_labels(
             labels, f"per-item adjudication outcome for {item_id} task_labels"
@@ -903,7 +975,7 @@ def _check_evaluation_record(
         raise ValueError("evaluation held_out_corpus must split by source_work, author and historical_period")
     if corpus.get("used_for_model_prompt_or_threshold_selection") is not False:
         raise ValueError("evaluation held-out corpus must not be used for model, prompt or threshold selection")
-    _check_annotation_evidence(
+    annotator_ids_by_item = _check_annotation_evidence(
         corpus.get("annotation_manifest"),
         repo_root=repo_root,
         expected_item_ids=test_item_ids,
@@ -912,6 +984,7 @@ def _check_evaluation_record(
         corpus.get("adjudicated_labels"),
         repo_root=repo_root,
         expected_item_ids=test_item_ids,
+        expected_annotator_ids_by_item=annotator_ids_by_item,
     )
 
     profile = _require_keys(record.get("run_profile"), RUN_PROFILE_KEYS, "evaluation run_profile")

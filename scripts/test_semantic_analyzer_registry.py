@@ -105,7 +105,10 @@ def evaluation_record(root: Path, binding: dict, *, decision: str = "approved") 
     adjudication_rows = []
     for item_id in test_ids:
         annotations = []
-        for annotator_id in ("reader-a", "reader-b"):
+        for annotator_id, role in (
+            ("reader-a", "source_language_reader"),
+            ("reader-b", "formal_methods_reviewer"),
+        ):
             annotations.append(
                 {
                     "annotator_id": annotator_id,
@@ -113,9 +116,14 @@ def evaluation_record(root: Path, binding: dict, *, decision: str = "approved") 
                         root,
                         f"annotations/{item_id}-{annotator_id}",
                         {
-                            "schema_version": 1,
+                            "schema_version": 2,
                             "item_id": item_id,
                             "annotator_id": annotator_id,
+                            "actor_type": "human",
+                            "role": role,
+                            "qualification": f"Synthetic fixture {role} qualification",
+                            "qualification_attestation": "self_attested",
+                            "model_evidence_exposure": "none",
                             "task_labels": {task_id: ["fixture-label"] for task_id in TASK_IDS},
                         },
                     ),
@@ -129,8 +137,16 @@ def evaluation_record(root: Path, binding: dict, *, decision: str = "approved") 
                     root,
                     f"adjudications/{item_id}",
                     {
-                        "schema_version": 1,
+                        "schema_version": 2,
                         "item_id": item_id,
+                        "adjudicator_id": "reader-adjudicator",
+                        "actor_type": "human",
+                        "role": "source_language_reader",
+                        "qualification": "Synthetic fixture adjudicator qualification",
+                        "qualification_attestation": "self_attested",
+                        "independence_attestation": "self_attested",
+                        "independent_of": ["reader-a", "reader-b"],
+                        "model_evidence_exposure": "none",
                         "task_labels": {task_id: ["fixture-label"] for task_id in TASK_IDS},
                     },
                 ),
@@ -139,12 +155,12 @@ def evaluation_record(root: Path, binding: dict, *, decision: str = "approved") 
     annotation_manifest = evidence_file(
         root,
         "annotation-manifest",
-        {"schema_version": 1, "items": annotation_rows},
+        {"schema_version": 2, "items": annotation_rows},
     )
     adjudicated_labels = evidence_file(
         root,
         "adjudication-manifest",
-        {"schema_version": 1, "items": adjudication_rows},
+        {"schema_version": 2, "items": adjudication_rows},
     )
     run_rows = []
     for run_id in ("run-a", "run-b"):
@@ -472,6 +488,83 @@ class SemanticAnalyzerRegistryTests(unittest.TestCase):
         record_path.write_text(json.dumps(weak) + "\n", encoding="utf-8")
         entry["evaluation_record"]["sha256"] = hashlib.sha256(record_path.read_bytes()).hexdigest()
         with self.assertRaisesRegex(ValueError, "at least two named reviewers"):
+            load_approved_analyzers(self.write_registry([entry]), self.root)
+
+    def test_model_authorship_and_exposure_cannot_qualify_as_human_annotations(self) -> None:
+        for field, value, expected_error in (
+            ("actor_type", "model", "must declare actor_type='human'"),
+            ("role", [], "must declare a source-language or formal-methods role"),
+            ("model_evidence_exposure", "seen", "must declare no exposure to model evidence"),
+        ):
+            with self.subTest(field=field):
+                entry, _, record_path = self.valid_entry()
+                record = json.loads(record_path.read_text(encoding="utf-8"))
+                annotation_ref = record["held_out_corpus"]["annotation_manifest"]
+                manifest = json.loads((self.root / annotation_ref["path"]).read_text(encoding="utf-8"))
+                evidence_ref = manifest["items"][0]["annotations"][0]["evidence"]
+                evidence = json.loads((self.root / evidence_ref["path"]).read_text(encoding="utf-8"))
+                evidence[field] = value
+                replace_evidence(self.root, evidence_ref, evidence)
+                replace_evidence(self.root, annotation_ref, manifest)
+                record_path.write_text(json.dumps(record, sort_keys=True) + "\n", encoding="utf-8")
+                entry["evaluation_record"]["sha256"] = hashlib.sha256(record_path.read_bytes()).hexdigest()
+
+                with self.assertRaisesRegex(ValueError, expected_error):
+                    load_approved_analyzers(self.write_registry([entry]), self.root)
+
+    def test_v1_annotation_evidence_and_annotator_as_adjudicator_fail_closed(self) -> None:
+        entry, _, record_path = self.valid_entry()
+        record = json.loads(record_path.read_text(encoding="utf-8"))
+        annotation_ref = record["held_out_corpus"]["annotation_manifest"]
+        manifest = json.loads((self.root / annotation_ref["path"]).read_text(encoding="utf-8"))
+        manifest["schema_version"] = 1
+        replace_evidence(self.root, annotation_ref, manifest)
+        record_path.write_text(json.dumps(record, sort_keys=True) + "\n", encoding="utf-8")
+        entry["evaluation_record"]["sha256"] = hashlib.sha256(record_path.read_bytes()).hexdigest()
+        with self.assertRaisesRegex(ValueError, "annotation manifest has an unsupported schema_version"):
+            load_approved_analyzers(self.write_registry([entry]), self.root)
+
+        entry, _, record_path = self.valid_entry()
+        record = json.loads(record_path.read_text(encoding="utf-8"))
+        adjudication_ref = record["held_out_corpus"]["adjudicated_labels"]
+        manifest = json.loads((self.root / adjudication_ref["path"]).read_text(encoding="utf-8"))
+        outcome_ref = manifest["items"][0]["outcome"]
+        outcome = json.loads((self.root / outcome_ref["path"]).read_text(encoding="utf-8"))
+        outcome["adjudicator_id"] = "reader-a"
+        replace_evidence(self.root, outcome_ref, outcome)
+        replace_evidence(self.root, adjudication_ref, manifest)
+        record_path.write_text(json.dumps(record, sort_keys=True) + "\n", encoding="utf-8")
+        entry["evaluation_record"]["sha256"] = hashlib.sha256(record_path.read_bytes()).hexdigest()
+        with self.assertRaisesRegex(ValueError, "adjudicator must be distinct from every annotator"):
+            load_approved_analyzers(self.write_registry([entry]), self.root)
+
+    def test_v1_per_item_annotation_and_adjudication_evidence_fail_closed(self) -> None:
+        entry, _, record_path = self.valid_entry()
+        record = json.loads(record_path.read_text(encoding="utf-8"))
+        annotation_ref = record["held_out_corpus"]["annotation_manifest"]
+        manifest = json.loads((self.root / annotation_ref["path"]).read_text(encoding="utf-8"))
+        evidence_ref = manifest["items"][0]["annotations"][0]["evidence"]
+        evidence = json.loads((self.root / evidence_ref["path"]).read_text(encoding="utf-8"))
+        evidence["schema_version"] = 1
+        replace_evidence(self.root, evidence_ref, evidence)
+        replace_evidence(self.root, annotation_ref, manifest)
+        record_path.write_text(json.dumps(record, sort_keys=True) + "\n", encoding="utf-8")
+        entry["evaluation_record"]["sha256"] = hashlib.sha256(record_path.read_bytes()).hexdigest()
+        with self.assertRaisesRegex(ValueError, "per-item annotation evidence has an unsupported schema_version"):
+            load_approved_analyzers(self.write_registry([entry]), self.root)
+
+        entry, _, record_path = self.valid_entry()
+        record = json.loads(record_path.read_text(encoding="utf-8"))
+        adjudication_ref = record["held_out_corpus"]["adjudicated_labels"]
+        manifest = json.loads((self.root / adjudication_ref["path"]).read_text(encoding="utf-8"))
+        outcome_ref = manifest["items"][0]["outcome"]
+        outcome = json.loads((self.root / outcome_ref["path"]).read_text(encoding="utf-8"))
+        outcome["schema_version"] = 1
+        replace_evidence(self.root, outcome_ref, outcome)
+        replace_evidence(self.root, adjudication_ref, manifest)
+        record_path.write_text(json.dumps(record, sort_keys=True) + "\n", encoding="utf-8")
+        entry["evaluation_record"]["sha256"] = hashlib.sha256(record_path.read_bytes()).hexdigest()
+        with self.assertRaisesRegex(ValueError, "per-item adjudication outcome has an unsupported schema_version"):
             load_approved_analyzers(self.write_registry([entry]), self.root)
 
     def test_evaluation_record_is_bound_to_exact_analyzer_and_recomputed_metrics(self) -> None:

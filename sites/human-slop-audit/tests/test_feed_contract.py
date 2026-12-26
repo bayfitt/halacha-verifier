@@ -124,14 +124,22 @@ def _fixture_evaluation_record(directory):
     runs = [{"run_id": "run-one", "items": []}, {"run_id": "run-two", "items": []}]
     for item_id in test_items:
         annotations = []
-        for annotator_id in ("annotator-one", "annotator-two"):
+        for annotator_id, role in (
+            ("annotator-one", "source_language_reader"),
+            ("annotator-two", "formal_methods_reviewer"),
+        ):
             evidence = _evaluation_evidence(
                 directory,
                 f"annotations/{item_id}/{annotator_id}.json",
                 {
-                    "schema_version": 1,
+                    "schema_version": 2,
                     "item_id": item_id,
                     "annotator_id": annotator_id,
+                    "actor_type": "human",
+                    "role": role,
+                    "qualification": f"Synthetic fixture {role} qualification",
+                    "qualification_attestation": "self_attested",
+                    "model_evidence_exposure": "none",
                     "task_labels": task_labels,
                 },
             )
@@ -140,7 +148,19 @@ def _fixture_evaluation_record(directory):
         outcome = _evaluation_evidence(
             directory,
             f"adjudications/{item_id}.json",
-            {"schema_version": 1, "item_id": item_id, "task_labels": task_labels},
+            {
+                "schema_version": 2,
+                "item_id": item_id,
+                "adjudicator_id": "fixture-adjudicator",
+                "actor_type": "human",
+                "role": "source_language_reader",
+                "qualification": "Synthetic fixture adjudicator qualification",
+                "qualification_attestation": "self_attested",
+                "independence_attestation": "self_attested",
+                "independent_of": ["annotator-one", "annotator-two"],
+                "model_evidence_exposure": "none",
+                "task_labels": task_labels,
+            },
         )
         adjudication_rows.append({"item_id": item_id, "outcome": outcome})
         for run in runs:
@@ -190,12 +210,12 @@ def _fixture_evaluation_record(directory):
             "annotation_manifest": _evaluation_evidence(
                 directory,
                 "annotation-manifest.json",
-                {"schema_version": 1, "items": annotation_rows},
+                {"schema_version": 2, "items": annotation_rows},
             ),
             "adjudicated_labels": _evaluation_evidence(
                 directory,
                 "adjudicated-labels.json",
-                {"schema_version": 1, "items": adjudication_rows},
+                {"schema_version": 2, "items": adjudication_rows},
             ),
             "source_work_count": 2,
             "source_edition_count": 2,
