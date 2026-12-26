@@ -35,7 +35,14 @@ jobs:
       - name: Install pinned Rust
         run: rustup toolchain install 1.99.1 --profile minimal --component rustfmt --component clippy
 
+      - name: Prepare /srv sentinel directory
+        run: |
+          sudo install -d -o "$(id -u)" -g "$(id -g)" /srv/halacha-verifier-srv-mask
+
       - name: Check formatting and Rust tests
+        env:
+          HALACHA_VERIFIER_TEST_SRV_MASK: "1"
+          HALACHA_VERIFIER_TEST_SRV_SENTINEL_ROOT: /srv/halacha-verifier-srv-mask
         run: |
           cargo +1.99.1 fmt --all -- --check
           cargo +1.99.1 test --workspace --locked

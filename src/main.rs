@@ -120,9 +120,6 @@ fn package_and_verify(
     output: &Path,
     json: bool,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    if output.exists() {
-        return Err(format!("refusing to overwrite existing file {}", output.display()).into());
-    }
     let digest = package_directory(directory, output)?;
     match verify_path(output) {
         Ok(report) => {
