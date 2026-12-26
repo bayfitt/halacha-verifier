@@ -9,7 +9,12 @@ import unittest
 from unittest import mock
 import xml.etree.ElementTree as ET
 import zipfile
-from scripts.semantic_analyzer_registry import ACCEPTANCE_POLICY_ID, TASK_ACCEPTANCE_THRESHOLDS
+from scripts.semantic_analyzer_registry import (
+    ACCEPTANCE_POLICY_ID,
+    CI_METHOD,
+    CI_SCORER_SHA256,
+    TASK_ACCEPTANCE_THRESHOLDS,
+)
 
 MODULE_PATH = Path(__file__).resolve().parents[1] / "build_feeds.py"
 SPEC = importlib.util.spec_from_file_location("build_feeds", MODULE_PATH)
@@ -113,20 +118,28 @@ def _fixture_evaluation_record(directory):
             "partition": "test",
         },
     ]
-    task_labels = {task_id: "fixture-label" for task_id in EVALUATION_TASK_IDS}
+    task_labels = {task_id: ["fixture-label"] for task_id in EVALUATION_TASK_IDS}
     annotation_rows = []
     adjudication_rows = []
     runs = [{"run_id": "run-one", "items": []}, {"run_id": "run-two", "items": []}]
     for item_id in test_items:
         annotations = []
-        for annotator_id in ("annotator-one", "annotator-two"):
+        for annotator_id, role in (
+            ("annotator-one", "source_language_reader"),
+            ("annotator-two", "formal_methods_reviewer"),
+        ):
             evidence = _evaluation_evidence(
                 directory,
                 f"annotations/{item_id}/{annotator_id}.json",
                 {
-                    "schema_version": 1,
+                    "schema_version": 2,
                     "item_id": item_id,
                     "annotator_id": annotator_id,
+                    "actor_type": "human",
+                    "role": role,
+                    "qualification": f"Synthetic fixture {role} qualification",
+                    "qualification_attestation": "self_attested",
+                    "model_evidence_exposure": "none",
                     "task_labels": task_labels,
                 },
             )
@@ -135,7 +148,19 @@ def _fixture_evaluation_record(directory):
         outcome = _evaluation_evidence(
             directory,
             f"adjudications/{item_id}.json",
-            {"schema_version": 1, "item_id": item_id, "task_labels": task_labels},
+            {
+                "schema_version": 2,
+                "item_id": item_id,
+                "adjudicator_id": "fixture-adjudicator",
+                "actor_type": "human",
+                "role": "source_language_reader",
+                "qualification": "Synthetic fixture adjudicator qualification",
+                "qualification_attestation": "self_attested",
+                "independence_attestation": "self_attested",
+                "independent_of": ["annotator-one", "annotator-two"],
+                "model_evidence_exposure": "none",
+                "task_labels": task_labels,
+            },
         )
         adjudication_rows.append({"item_id": item_id, "outcome": outcome})
         for run in runs:
@@ -146,19 +171,23 @@ def _fixture_evaluation_record(directory):
                     "schema_version": 1,
                     "run_id": run["run_id"],
                     "item_id": item_id,
-                    "semantic_result": {"task_labels": task_labels},
+                    "semantic_result": {
+                        "task_labels": task_labels,
+                        "raw_response": {"fixture_only": True},
+                    },
                 },
             )
             run["items"].append({"item_id": item_id, "output": output})
     return {
-        "schema_version": 1,
+        "schema_version": 2,
         "evaluation_id": "test-fixture-only-v1",
         "acceptance_policy_id": ACCEPTANCE_POLICY_ID,
         "ci_metadata": {
-            "method": "cluster_bootstrap",
+            "method": CI_METHOD,
             "unit": "source_work",
             "seed": 1,
             "replicates": 1000,
+            "scorer_sha256": CI_SCORER_SHA256,
         },
         "analyzer_binding": dict(FIXTURE_ANALYZER_BINDING),
         "held_out_corpus": {
@@ -181,12 +210,12 @@ def _fixture_evaluation_record(directory):
             "annotation_manifest": _evaluation_evidence(
                 directory,
                 "annotation-manifest.json",
-                {"schema_version": 1, "items": annotation_rows},
+                {"schema_version": 2, "items": annotation_rows},
             ),
             "adjudicated_labels": _evaluation_evidence(
                 directory,
                 "adjudicated-labels.json",
-                {"schema_version": 1, "items": adjudication_rows},
+                {"schema_version": 2, "items": adjudication_rows},
             ),
             "source_work_count": 2,
             "source_edition_count": 2,
@@ -209,11 +238,11 @@ def _fixture_evaluation_record(directory):
         "task_results": [
             {
                 "task_id": task_id,
-                "sample_count": 2,
-                "true_positive": 2,
+                "sample_count": 4,
+                "true_positive": 4,
                 "false_positive": 0,
                 "false_negative": 0,
-                "exact_match_count": 2,
+                "exact_match_count": 4,
                 "precision_ci95": [1.0, 1.0],
                 "recall_ci95": [1.0, 1.0],
                 "exact_match_ci95": [1.0, 1.0],

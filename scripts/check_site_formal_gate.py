@@ -23,6 +23,8 @@ SPEC.loader.exec_module(build_feeds)
 from scripts.semantic_analyzer_registry import (  # noqa: E402
     ACCEPTANCE_POLICY_ID,
     BINDING_KEYS,
+    CI_METHOD,
+    CI_SCORER_SHA256,
     TASK_ACCEPTANCE_THRESHOLDS,
     TASK_IDS,
 )
@@ -152,14 +154,24 @@ def build_test_evaluation_record(root: Path, binding: dict) -> dict:
                             root,
                             f"annotation-{item_id}-{annotator_id}",
                             {
-                                "schema_version": 1,
+                                "schema_version": 2,
                                 "item_id": item_id,
                                 "annotator_id": annotator_id,
-                                "task_labels": {task_id: "test-fixture-only" for task_id in TASK_IDS},
+                                "actor_type": "human",
+                                "role": role,
+                                "qualification": f"Synthetic fixture {role} qualification",
+                                "qualification_attestation": "self_attested",
+                                "model_evidence_exposure": "none",
+                                "task_labels": {
+                                    task_id: ["test-fixture-only"] for task_id in TASK_IDS
+                                },
                             },
                         ),
                     }
-                    for annotator_id in ("gate-reader-a", "gate-reader-b")
+                    for annotator_id, role in (
+                        ("gate-reader-a", "source_language_reader"),
+                        ("gate-reader-b", "formal_methods_reviewer"),
+                    )
                 ],
             }
         )
@@ -170,9 +182,19 @@ def build_test_evaluation_record(root: Path, binding: dict) -> dict:
                     root,
                     f"adjudication-{item_id}",
                     {
-                        "schema_version": 1,
+                        "schema_version": 2,
                         "item_id": item_id,
-                        "task_labels": {task_id: "test-fixture-only" for task_id in TASK_IDS},
+                        "adjudicator_id": "gate-adjudicator",
+                        "actor_type": "human",
+                        "role": "source_language_reader",
+                        "qualification": "Synthetic fixture adjudicator qualification",
+                        "qualification_attestation": "self_attested",
+                        "independence_attestation": "self_attested",
+                        "independent_of": ["gate-reader-a", "gate-reader-b"],
+                        "model_evidence_exposure": "none",
+                        "task_labels": {
+                            task_id: ["test-fixture-only"] for task_id in TASK_IDS
+                        },
                     },
                 ),
             }
@@ -180,12 +202,12 @@ def build_test_evaluation_record(root: Path, binding: dict) -> dict:
     annotation_ref = write_test_evidence(
         root,
         "annotation-manifest",
-        {"schema_version": 1, "items": annotation_rows},
+        {"schema_version": 2, "items": annotation_rows},
     )
     adjudication_ref = write_test_evidence(
         root,
         "adjudication-manifest",
-        {"schema_version": 1, "items": adjudication_rows},
+        {"schema_version": 2, "items": adjudication_rows},
     )
     run_rows = []
     for run_id in ("gate-run-a", "gate-run-b"):
@@ -202,7 +224,13 @@ def build_test_evaluation_record(root: Path, binding: dict) -> dict:
                                 "schema_version": 1,
                                 "run_id": run_id,
                                 "item_id": item_id,
-                                "semantic_result": {"fixture": "synthetic-test-only"},
+                                "semantic_result": {
+                                    "task_labels": {
+                                        task_id: ["test-fixture-only"]
+                                        for task_id in TASK_IDS
+                                    },
+                                    "raw_response": {"fixture": "synthetic-test-only"},
+                                },
                             },
                         ),
                     }
@@ -217,14 +245,15 @@ def build_test_evaluation_record(root: Path, binding: dict) -> dict:
     )
 
     return {
-        "schema_version": 1,
+        "schema_version": 2,
         "evaluation_id": TEST_EVALUATION_ID,
         "acceptance_policy_id": ACCEPTANCE_POLICY_ID,
         "ci_metadata": {
-            "method": "cluster_bootstrap",
+            "method": CI_METHOD,
             "unit": "source_work",
             "seed": 17,
             "replicates": 1000,
+            "scorer_sha256": CI_SCORER_SHA256,
         },
         "analyzer_binding": {field: binding[field] for field in BINDING_KEYS},
         "held_out_corpus": {
@@ -259,11 +288,11 @@ def build_test_evaluation_record(root: Path, binding: dict) -> dict:
         "task_results": [
             {
                 "task_id": task_id,
-                "sample_count": len(test_items),
-                "true_positive": len(test_items),
+                "sample_count": len(test_items) * 2,
+                "true_positive": len(test_items) * 2,
                 "false_positive": 0,
                 "false_negative": 0,
-                "exact_match_count": len(test_items),
+                "exact_match_count": len(test_items) * 2,
                 "precision_ci95": [1.0, 1.0],
                 "recall_ci95": [1.0, 1.0],
                 "exact_match_ci95": [1.0, 1.0],
