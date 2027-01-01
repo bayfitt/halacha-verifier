@@ -11,10 +11,24 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import os
 import re
 from datetime import date
 from pathlib import Path, PurePosixPath
 from typing import Any
+
+if __package__:
+    from .human_evidence_signatures import (
+        canonical_payload_bytes,
+        load_trust_bundle,
+        verify_signed_document,
+    )
+else:
+    from human_evidence_signatures import (
+        canonical_payload_bytes,
+        load_trust_bundle,
+        verify_signed_document,
+    )
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -75,6 +89,7 @@ RUN_PROFILE_KEYS = {
     "raw_output_manifest",
     "hardware_profile",
     "repeated_run_count",
+    "source_work_cluster_sizes",
     "compared_item_count",
     "stable_item_count",
 }
@@ -123,9 +138,25 @@ ERROR_ANALYSIS_KEYS = {
     "report",
 }
 REVIEW_KEYS = {"decision", "date", "rationale", "reviewers"}
-REVIEWER_KEYS = {"name", "role", "qualification", "date", "decision"}
+REVIEWER_KEYS = {
+    "schema_version",
+    "reviewer_id",
+    "actor_type",
+    "role",
+    "qualification",
+    "qualification_attestation",
+    "model_evidence_exposure",
+    "date",
+    "decision",
+    "evaluation_subject_sha256",
+    "rationale",
+    "signature",
+}
 REVIEWER_ROLES = {"source_language_reader", "formal_methods_reviewer"}
-HUMAN_EVIDENCE_SCHEMA_VERSION = 2
+HUMAN_EVIDENCE_SCHEMA_VERSION = 3
+HUMAN_EVIDENCE_TRUST_ENV = "HSA_HUMAN_EVIDENCE_TRUST_SHA256"
+MAX_HUMAN_QUALIFICATION_LENGTH = 2048
+MAX_REVIEW_RATIONALE_LENGTH = 16384
 TASK_ID = re.compile(r"^[a-z][a-z0-9_]{0,79}$")
 SHA256 = re.compile(r"^[0-9a-f]{64}$")
 APPROVAL_ID = re.compile(r"^[a-z][a-z0-9_-]{0,79}$")
@@ -345,8 +376,16 @@ def _require_human_provenance(document: dict[str, Any], label: str) -> str:
     if not isinstance(role, str) or role not in REVIEWER_ROLES:
         raise ValueError(f"{label} must declare a source-language or formal-methods role")
     qualification = document.get("qualification")
-    if not isinstance(qualification, str) or not qualification.strip():
-        raise ValueError(f"{label} must declare a non-empty qualification")
+    if (
+        not isinstance(qualification, str)
+        or not qualification.strip()
+        or qualification != qualification.strip()
+        or len(qualification) > MAX_HUMAN_QUALIFICATION_LENGTH
+    ):
+        raise ValueError(
+            f"{label} qualification must be trimmed, non-empty, and at most "
+            f"{MAX_HUMAN_QUALIFICATION_LENGTH} characters"
+        )
     if document.get("qualification_attestation") != "self_attested":
         raise ValueError(f"{label} qualification must be explicitly self-attested")
     if document.get("model_evidence_exposure") != "none":
@@ -358,7 +397,7 @@ def _check_split_manifest(
     corpus: dict[str, Any],
     *,
     repo_root: Path,
-) -> tuple[set[str], set[str], set[str], set[str], dict[str, str]]:
+) -> tuple[set[str], set[str], set[str], set[str], dict[str, str], dict[str, str]]:
     split = _read_evidence_json(
         corpus.get("split_manifest"),
         repo_root=repo_root,
@@ -379,6 +418,7 @@ def _check_split_manifest(
     test_edition_ids: set[str] = set()
     test_languages: set[str] = set()
     test_item_to_work: dict[str, str] = {}
+    test_item_to_edition: dict[str, str] = {}
     for row in rows:
         expected = {
             "item_id",
@@ -423,6 +463,7 @@ def _check_split_manifest(
             test_edition_ids.add(values["source_edition"])
             test_languages.add(language)
             test_item_to_work[item_id] = values["source_work"]
+            test_item_to_edition[item_id] = values["source_edition"]
     if partitions != {"train", "validation", "test"}:
         raise ValueError("evaluation split manifest must contain train, validation and test partitions")
 
@@ -459,7 +500,14 @@ def _check_split_manifest(
         or set(source_ids) != test_work_ids
     ):
         raise ValueError("evaluation source-work ID file must match test work IDs exactly")
-    return test_item_ids, test_work_ids, test_edition_ids, test_languages, test_item_to_work
+    return (
+        test_item_ids,
+        test_work_ids,
+        test_edition_ids,
+        test_languages,
+        test_item_to_work,
+        test_item_to_edition,
+    )
 
 
 def _check_annotation_evidence(
@@ -467,6 +515,8 @@ def _check_annotation_evidence(
     *,
     repo_root: Path,
     expected_item_ids: set[str],
+    expected_item_to_edition: dict[str, str],
+    trust_bundle: dict[str, Any],
 ) -> dict[str, set[str]]:
     manifest = _read_evidence_json(
         value,
@@ -508,6 +558,7 @@ def _check_annotation_evidence(
             expected = {
                 "schema_version",
                 "item_id",
+                "source_edition_id",
                 "annotator_id",
                 "actor_type",
                 "role",
@@ -515,13 +566,25 @@ def _check_annotation_evidence(
                 "qualification_attestation",
                 "model_evidence_exposure",
                 "task_labels",
+                "signature",
             }
             if set(document) != expected:
                 raise ValueError("per-item annotation evidence has missing or unexpected fields")
             _require_human_evidence_version(document, "per-item annotation evidence")
-            if document.get("item_id") != item_id or document.get("annotator_id") != annotator_id:
+            if (
+                document.get("item_id") != item_id
+                or document.get("source_edition_id") != expected_item_to_edition.get(item_id)
+                or document.get("annotator_id") != annotator_id
+            ):
                 raise ValueError("per-item annotation evidence identity does not match its manifest")
-            roles.add(_require_human_provenance(document, "per-item annotation evidence"))
+            role = _require_human_provenance(document, "per-item annotation evidence")
+            verify_signed_document(
+                document,
+                trust_bundle,
+                expected_principal_id=annotator_id,
+                expected_role=role,
+            )
+            roles.add(role)
             labels = document.get("task_labels")
             _require_task_labels(labels, "per-item annotation evidence task_labels")
         if not REVIEWER_ROLES.issubset(roles):
@@ -539,7 +602,9 @@ def _check_adjudication_evidence(
     *,
     repo_root: Path,
     expected_item_ids: set[str],
+    expected_item_to_edition: dict[str, str],
     expected_annotator_ids_by_item: dict[str, set[str]],
+    trust_bundle: dict[str, Any],
 ) -> dict[str, dict[str, frozenset[str]]]:
     manifest = _read_evidence_json(
         value,
@@ -568,6 +633,7 @@ def _check_adjudication_evidence(
         expected_outcome_keys = {
             "schema_version",
             "item_id",
+            "source_edition_id",
             "adjudicator_id",
             "actor_type",
             "role",
@@ -577,26 +643,33 @@ def _check_adjudication_evidence(
             "independent_of",
             "model_evidence_exposure",
             "task_labels",
+            "signature",
         }
         if set(outcome) != expected_outcome_keys:
             raise ValueError("per-item adjudication outcome has missing or unexpected fields")
         _require_human_evidence_version(outcome, "per-item adjudication outcome")
-        if outcome.get("item_id") != item_id:
+        if (
+            outcome.get("item_id") != item_id
+            or outcome.get("source_edition_id") != expected_item_to_edition.get(item_id)
+        ):
             raise ValueError("per-item adjudication outcome identity does not match its manifest")
         adjudicator_id = _require_stable_id(outcome.get("adjudicator_id"), "adjudicator_id")
-        _require_human_provenance(outcome, "per-item adjudication outcome")
+        role = _require_human_provenance(outcome, "per-item adjudication outcome")
+        verify_signed_document(
+            outcome,
+            trust_bundle,
+            expected_principal_id=adjudicator_id,
+            expected_role=role,
+        )
         if adjudicator_id in expected_annotator_ids_by_item.get(item_id, set()):
             raise ValueError("per-item adjudicator must be distinct from every annotator")
         if outcome.get("independence_attestation") != "self_attested":
             raise ValueError("per-item adjudication independence must be explicitly self-attested")
         independent_of = outcome.get("independent_of")
-        if (
-            not isinstance(independent_of, list)
-            or any(not isinstance(value, str) or not STABLE_ID.fullmatch(value) for value in independent_of)
-            or independent_of != sorted(set(independent_of))
-            or set(independent_of) != expected_annotator_ids_by_item.get(item_id, set())
-        ):
-            raise ValueError("per-item adjudication must identify every annotator it adjudicates")
+        _require_independent_of(
+            independent_of,
+            expected_annotator_ids=expected_annotator_ids_by_item.get(item_id, set()),
+        )
         labels = outcome.get("task_labels")
         labels_by_item[item_id] = _require_task_labels(
             labels, f"per-item adjudication outcome for {item_id} task_labels"
@@ -620,6 +693,23 @@ def _require_task_labels(value: object, label: str) -> dict[str, frozenset[str]]
             raise ValueError(f"{label}.{task_id} must contain distinct labels in sorted order")
         labels_by_task[task_id] = frozenset(labels)
     return labels_by_task
+
+
+def _require_independent_of(
+    value: object,
+    *,
+    expected_annotator_ids: set[str],
+) -> list[str]:
+    if (
+        not isinstance(value, list)
+        or any(not isinstance(item, str) or not STABLE_ID.fullmatch(item) for item in value)
+    ):
+        raise ValueError("per-item adjudication must list stable annotator IDs")
+    if value != sorted(set(value)):
+        raise ValueError("per-item adjudication annotator IDs must be distinct and sorted")
+    if set(value) != expected_annotator_ids:
+        raise ValueError("per-item adjudication must identify every annotator it adjudicates")
+    return value
 
 
 def _require_raw_response(value: object, label: str) -> None:
@@ -811,6 +901,21 @@ def _score_task(
             for index, value in enumerate(cluster):
                 totals[index] += value
         tp, fp, fn, exact, samples = totals
+        if samples == 0:
+            raise ValueError(
+                f"evaluation {task_id} bootstrap replicate {replicate} "
+                "has an undefined exact-match denominator"
+            )
+        if tp + fp == 0:
+            raise ValueError(
+                f"evaluation {task_id} bootstrap replicate {replicate} "
+                "has an undefined precision denominator"
+            )
+        if tp + fn == 0:
+            raise ValueError(
+                f"evaluation {task_id} bootstrap replicate {replicate} "
+                "has an undefined recall denominator"
+            )
         distributions["precision"].append(tp / (tp + fp))
         distributions["recall"].append(tp / (tp + fn))
         distributions["exact_match"].append(exact / samples)
@@ -887,6 +992,7 @@ def _check_evaluation_record(
     *,
     expected_binding: dict[str, Any],
     repo_root: Path,
+    trust_bundle: dict[str, Any],
 ) -> dict[str, Any]:
     record = _require_keys(record, EVALUATION_RECORD_KEYS, "evaluation record")
     if type(record.get("schema_version")) is not int or record["schema_version"] != 2:
@@ -939,8 +1045,9 @@ def _check_evaluation_record(
         test_edition_ids,
         test_languages,
         test_item_to_work,
+        test_item_to_edition,
     ) = _check_split_manifest(corpus, repo_root=repo_root)
-    source_work_count = _require_count(corpus.get("source_work_count"), "evaluation source_work_count", minimum=1)
+    source_work_count = _require_count(corpus.get("source_work_count"), "evaluation source_work_count", minimum=2)
     source_edition_count = _require_count(
         corpus.get("source_edition_count"), "evaluation source_edition_count", minimum=1
     )
@@ -979,12 +1086,16 @@ def _check_evaluation_record(
         corpus.get("annotation_manifest"),
         repo_root=repo_root,
         expected_item_ids=test_item_ids,
+        expected_item_to_edition=test_item_to_edition,
+        trust_bundle=trust_bundle,
     )
     gold_by_item = _check_adjudication_evidence(
         corpus.get("adjudicated_labels"),
         repo_root=repo_root,
         expected_item_ids=test_item_ids,
+        expected_item_to_edition=test_item_to_edition,
         expected_annotator_ids_by_item=annotator_ids_by_item,
+        trust_bundle=trust_bundle,
     )
 
     profile = _require_keys(record.get("run_profile"), RUN_PROFILE_KEYS, "evaluation run_profile")
@@ -999,6 +1110,21 @@ def _check_evaluation_record(
     repeated_run_count = _require_count(
         profile.get("repeated_run_count"), "evaluation repeated_run_count", minimum=2
     )
+    expected_source_work_cluster_sizes = sorted(
+        sum(1 for work_id in test_item_to_work.values() if work_id == test_work_id)
+        * repeated_run_count
+        for test_work_id in test_work_ids
+    )
+    source_work_cluster_sizes = profile.get("source_work_cluster_sizes")
+    if (
+        not isinstance(source_work_cluster_sizes, list)
+        or len(source_work_cluster_sizes) != source_work_count
+        or any(type(size) is not int or size < 1 for size in source_work_cluster_sizes)
+        or source_work_cluster_sizes != expected_source_work_cluster_sizes
+    ):
+        raise ValueError(
+            "evaluation run_profile source_work_cluster_sizes do not match split-manifest item/run counts"
+        )
     compared_count = _require_count(profile.get("compared_item_count"), "evaluation compared_item_count", minimum=1)
     stable_count = _require_count(profile.get("stable_item_count"), "evaluation stable_item_count")
     actual_compared_count, actual_stable_count, predictions_by_run = _check_run_evidence(
@@ -1144,27 +1270,48 @@ def _check_evaluation_record(
     if not isinstance(decision, str) or decision not in {"approved", "rejected"}:
         raise ValueError("evaluation review decision must be approved or rejected")
     _require_date(review.get("date"), "evaluation review date")
-    _require_text(review.get("rationale"), "evaluation review rationale")
+    review_rationale = _require_text(review.get("rationale"), "evaluation review rationale")
+    if len(review_rationale) > MAX_REVIEW_RATIONALE_LENGTH:
+        raise ValueError(
+            "evaluation review rationale exceeds "
+            f"{MAX_REVIEW_RATIONALE_LENGTH} characters"
+        )
     reviewers = review.get("reviewers")
     if not isinstance(reviewers, list) or len(reviewers) < 2:
-        raise ValueError("evaluation review needs at least two named reviewers")
-    names: set[str] = set()
+        raise ValueError("evaluation review needs at least two signed human reviewers")
+    review_subject = {key: value for key, value in record.items() if key != "review"}
+    review_subject_sha256 = hashlib.sha256(canonical_payload_bytes(review_subject)).hexdigest()
+    reviewer_ids: set[str] = set()
     roles: set[str] = set()
     for reviewer in reviewers:
         reviewer = _require_keys(reviewer, REVIEWER_KEYS, "evaluation reviewer")
-        name = _require_text(reviewer.get("name"), "evaluation reviewer name")
-        if name in names:
-            raise ValueError("evaluation review repeats a reviewer name")
-        names.add(name)
-        role = reviewer.get("role")
-        if not isinstance(role, str) or role not in REVIEWER_ROLES:
+        _require_human_evidence_version(reviewer, "evaluation reviewer")
+        reviewer_id = _require_stable_id(reviewer.get("reviewer_id"), "evaluation reviewer_id")
+        if reviewer_id in reviewer_ids:
+            raise ValueError("evaluation review repeats a reviewer_id")
+        reviewer_ids.add(reviewer_id)
+        role = _require_human_provenance(reviewer, "evaluation reviewer")
+        if role not in REVIEWER_ROLES:
             raise ValueError("evaluation reviewer role must be source_language_reader or formal_methods_reviewer")
         roles.add(role)
-        _require_text(reviewer.get("qualification"), "evaluation reviewer qualification")
         _require_date(reviewer.get("date"), "evaluation reviewer date")
         reviewer_decision = reviewer.get("decision")
         if not isinstance(reviewer_decision, str) or reviewer_decision not in {"approved", "rejected"}:
             raise ValueError("evaluation reviewer decision must be approved or rejected")
+        if reviewer.get("rationale") != review["rationale"]:
+            raise ValueError("evaluation reviewer signature rationale does not match the review rationale")
+        subject_digest = _require_digest(
+            reviewer.get("evaluation_subject_sha256"),
+            "evaluation reviewer evaluation_subject_sha256",
+        )
+        if subject_digest != review_subject_sha256:
+            raise ValueError("evaluation reviewer signature is bound to another evaluation revision")
+        verify_signed_document(
+            reviewer,
+            trust_bundle,
+            expected_principal_id=reviewer_id,
+            expected_role=role,
+        )
     if roles != REVIEWER_ROLES:
         raise ValueError("evaluation review needs a source-language reader and a formal-methods reviewer")
     if decision != "approved" or any(reviewer["decision"] != "approved" for reviewer in reviewers):
@@ -1172,7 +1319,12 @@ def _check_evaluation_record(
     return record
 
 
-def _check_entry(entry: object, *, repo_root: Path) -> dict[str, Any]:
+def _check_entry(
+    entry: object,
+    *,
+    repo_root: Path,
+    trust_bundle: dict[str, Any],
+) -> dict[str, Any]:
     if not isinstance(entry, dict) or set(entry) != ENTRY_KEYS:
         raise ValueError("approved analyzer has missing or unexpected fields")
     approval_id = entry.get("approval_id")
@@ -1208,7 +1360,12 @@ def _check_entry(entry: object, *, repo_root: Path) -> dict[str, Any]:
     if actual_digest != expected_digest:
         raise ValueError("approved analyzer evaluation_record SHA-256 does not match its file")
     record = _read_json(record_path)
-    _check_evaluation_record(record, expected_binding=entry, repo_root=repo_root)
+    _check_evaluation_record(
+        record,
+        expected_binding=entry,
+        repo_root=repo_root,
+        trust_bundle=trust_bundle,
+    )
 
     return entry
 
@@ -1216,6 +1373,9 @@ def _check_entry(entry: object, *, repo_root: Path) -> dict[str, Any]:
 def load_approved_analyzers(
     registry_path: Path | str | None = None,
     repo_root: Path | str | None = None,
+    *,
+    trust_bundle_path: Path | str | None = None,
+    trust_bundle_sha256: str | None = None,
 ) -> list[dict[str, Any]]:
     """Read and validate the versioned analyzer approval registry."""
 
@@ -1230,11 +1390,27 @@ def load_approved_analyzers(
     if not isinstance(rows, list):
         raise ValueError("semantic analyzer registry approved_analyzers must be a list")
 
+    trust_bundle: dict[str, Any] | None = None
+    if rows:
+        trust_path = (
+            Path(trust_bundle_path)
+            if trust_bundle_path is not None
+            else root / "config" / "human-evidence-trust.json"
+        )
+        expected_trust_digest = trust_bundle_sha256 or os.environ.get(HUMAN_EVIDENCE_TRUST_ENV)
+        if not isinstance(expected_trust_digest, str) or not SHA256.fullmatch(expected_trust_digest):
+            raise ValueError(
+                f"{HUMAN_EVIDENCE_TRUST_ENV} must pin the external human-evidence trust bundle"
+            )
+        trust_bundle = load_trust_bundle(trust_path, expected_trust_digest)
+
     approved: list[dict[str, Any]] = []
     approval_ids: set[str] = set()
     bindings: set[tuple[str, ...]] = set()
     for raw in rows:
-        entry = _check_entry(raw, repo_root=root)
+        if trust_bundle is None:
+            raise ValueError("human-evidence trust bundle is required for every approval")
+        entry = _check_entry(raw, repo_root=root, trust_bundle=trust_bundle)
         if entry["approval_id"] in approval_ids:
             raise ValueError("semantic analyzer registry repeats an approval_id")
         binding = tuple(str(entry[field]) for field in BINDING_KEYS)
@@ -1252,6 +1428,8 @@ def require_approved_analyzer(
     audit_id: str,
     registry_path: Path | str | None = None,
     repo_root: Path | str | None = None,
+    trust_bundle_path: Path | str | None = None,
+    trust_bundle_sha256: str | None = None,
 ) -> dict[str, Any]:
     """Return the exact matching approval or fail closed for public publication."""
 
@@ -1265,7 +1443,12 @@ def require_approved_analyzer(
             raise ValueError(f"{audit_id}: source analysis has an invalid {field}")
 
     actual = tuple(run[field] for field in RUN_KEYS)
-    for entry in load_approved_analyzers(registry_path, repo_root):
+    for entry in load_approved_analyzers(
+        registry_path,
+        repo_root,
+        trust_bundle_path=trust_bundle_path,
+        trust_bundle_sha256=trust_bundle_sha256,
+    ):
         expected = (
             entry["approval_id"],
             *(entry[field] for field in BINDING_KEYS),

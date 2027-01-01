@@ -12,6 +12,8 @@ use thiserror::Error;
 use walkdir::WalkDir;
 use zip::{DateTime, ZipArchive, ZipWriter, write::SimpleFileOptions};
 
+pub mod graph;
+pub mod graph_render;
 mod mm0;
 
 pub const AUDIT_SCHEMA_VERSION: u16 = 6;
@@ -646,6 +648,8 @@ pub struct CheckResult {
     /// conclusion), this proves that the premises entail neither polarity.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub positive_model: Option<BTreeMap<String, bool>>,
+    /// Stable checker-result digest. Lean comparator JSON is canonicalized
+    /// with its volatile `output` subtrees omitted; cvc5 and MM0 hash raw output.
     pub output_sha256: String,
     pub sandboxed: bool,
 }
@@ -884,7 +888,11 @@ fn timestamp_not_after(observed_at: &str, published_at: &str) -> bool {
 pub fn parse_audit(root: &Path) -> Result<AuditRecord, VerifyError> {
     let audit_path = root.join("audit.json");
     let bytes = fs::read(&audit_path).map_err(|error| io_error(&audit_path, error))?;
-    let audit: AuditRecord = serde_json::from_slice(&bytes)?;
+    parse_audit_bytes(&bytes)
+}
+
+fn parse_audit_bytes(bytes: &[u8]) -> Result<AuditRecord, VerifyError> {
+    let audit: AuditRecord = serde_json::from_slice(bytes)?;
     if audit.schema_version != AUDIT_SCHEMA_VERSION {
         return Err(VerifyError::Invalid(format!(
             "unsupported audit schema version {}",
@@ -1262,7 +1270,11 @@ fn require_bilingual(field: &str, value: &LocalizedText) -> Result<(), VerifyErr
 
 pub fn parse_claim(path: &Path) -> Result<ClaimRecord, VerifyError> {
     let bytes = fs::read(path).map_err(|error| io_error(path, error))?;
-    let claim: ClaimRecord = serde_json::from_slice(&bytes)?;
+    parse_claim_bytes(&bytes)
+}
+
+fn parse_claim_bytes(bytes: &[u8]) -> Result<ClaimRecord, VerifyError> {
+    let claim: ClaimRecord = serde_json::from_slice(bytes)?;
     if claim.schema_version != CLAIM_SCHEMA_VERSION {
         return Err(VerifyError::Invalid(format!(
             "claim {} has an unsupported schema version",
@@ -1296,6 +1308,12 @@ pub fn parse_claim(path: &Path) -> Result<ClaimRecord, VerifyError> {
     let mut premise_ids = BTreeSet::new();
     let mut used_atoms = BTreeSet::new();
     for premise in &claim.premises {
+        if premise.id == claim.id {
+            return Err(VerifyError::Invalid(format!(
+                "claim {} and its premises must use distinct node ids",
+                claim.id
+            )));
+        }
         if !valid_id(&premise.id) || !premise_ids.insert(&premise.id) {
             return Err(VerifyError::Invalid(format!(
                 "claim {} contains a premise without an id or role",
@@ -1379,6 +1397,13 @@ pub fn parse_claim(path: &Path) -> Result<ClaimRecord, VerifyError> {
 }
 
 pub fn check_integrity(root: &Path) -> Result<(usize, String), VerifyError> {
+    let (count, audit_hash, _) = check_integrity_with_files(root)?;
+    Ok((count, audit_hash))
+}
+
+fn check_integrity_with_files(
+    root: &Path,
+) -> Result<(usize, String, BTreeMap<String, String>), VerifyError> {
     let integrity_path = root.join("integrity.json");
     let integrity_bytes =
         fs::read(&integrity_path).map_err(|error| io_error(&integrity_path, error))?;
@@ -1445,20 +1470,39 @@ pub fn check_integrity(root: &Path) -> Result<(usize, String), VerifyError> {
     }
     let audit_path = root.join("audit.json");
     let digest = sha256(&fs::read(&audit_path).map_err(|error| io_error(&audit_path, error))?);
-    Ok((listed.len(), digest))
+    Ok((listed.len(), digest, integrity.files))
 }
 
 fn expected_mm0_attachments(
     root: &Path,
     claims: &[ClaimRecord],
 ) -> Result<Vec<mm0::ProofAttachment>, VerifyError> {
-    let mut attachments = Vec::new();
+    let mut claim_digests = BTreeMap::new();
     for claim in claims {
         let path = root.join(format!("claims/{}.json", claim.finding_id));
         let claim_bytes = fs::read(&path).map_err(|error| io_error(&path, error))?;
-        let claim_digest = sha256(&claim_bytes);
+        claim_digests.insert(
+            format!("claims/{}.json", claim.finding_id),
+            sha256(&claim_bytes),
+        );
+    }
+    expected_mm0_attachments_with_digests(claims, &claim_digests)
+}
+
+fn expected_mm0_attachments_with_digests(
+    claims: &[ClaimRecord],
+    claim_digests: &BTreeMap<String, String>,
+) -> Result<Vec<mm0::ProofAttachment>, VerifyError> {
+    let mut attachments = Vec::new();
+    for claim in claims {
+        let claim_path = format!("claims/{}.json", claim.finding_id);
+        let claim_digest = claim_digests.get(&claim_path).ok_or_else(|| {
+            VerifyError::Invalid(format!(
+                "validated package is missing input digest for {claim_path}"
+            ))
+        })?;
         for link in &claim.argument_chain {
-            if let Some(attachment) = mm0::export_link(claim, link, &claim_digest)? {
+            if let Some(attachment) = mm0::export_link(claim, link, claim_digest)? {
                 attachments.push(attachment);
             }
         }
@@ -1532,15 +1576,40 @@ fn validate_mm0_attachments(
     Ok(true)
 }
 
+struct ValidatedPackage {
+    audit: AuditRecord,
+    claims: Vec<ClaimRecord>,
+    file_count: usize,
+    audit_hash: String,
+    input_hashes: BTreeMap<String, String>,
+    lean_sources: BTreeMap<String, Vec<u8>>,
+    mm0_attachments: Vec<mm0::ProofAttachment>,
+}
+
 pub fn validate_package(
     root: &Path,
 ) -> Result<(AuditRecord, Vec<ClaimRecord>, usize, String), VerifyError> {
+    let validated = validate_package_with_inputs(root)?;
+    Ok((
+        validated.audit,
+        validated.claims,
+        validated.file_count,
+        validated.audit_hash,
+    ))
+}
+
+fn validate_package_with_inputs(root: &Path) -> Result<ValidatedPackage, VerifyError> {
     if !root.is_dir() {
         return Err(VerifyError::Invalid(
             "audit package root is not a directory".into(),
         ));
     }
-    let audit = parse_audit(root)?;
+    let audit_path = root.join("audit.json");
+    let audit_bytes = fs::read(&audit_path).map_err(|error| io_error(&audit_path, error))?;
+    let audit_input_hash = sha256(&audit_bytes);
+    let audit = parse_audit_bytes(&audit_bytes)?;
+    let mut input_hashes = BTreeMap::from([("audit.json".to_owned(), audit_input_hash.clone())]);
+    let mut lean_sources = BTreeMap::new();
     let mut claims = Vec::new();
     let mut referenced_findings = BTreeSet::new();
     let mut unique_ids = BTreeSet::new();
@@ -1548,7 +1617,9 @@ pub fn validate_package(
         let filename = format!("claims/{}.json", finding.id);
         let relative = validate_relative_path(&filename)?;
         let path = root.join(relative);
-        let claim = parse_claim(&path)?;
+        let claim_bytes = fs::read(&path).map_err(|error| io_error(&path, error))?;
+        input_hashes.insert(filename.clone(), sha256(&claim_bytes));
+        let claim = parse_claim_bytes(&claim_bytes)?;
         if claim.finding_id != finding.id {
             return Err(VerifyError::Invalid(format!(
                 "claim {} points to finding {}, expected {}",
@@ -1732,6 +1803,12 @@ pub fn validate_package(
                 claim.id, claim.lean_check.solution_source
             )));
         }
+        let solution_bytes = fs::read(&solution).map_err(|error| io_error(&solution, error))?;
+        input_hashes.insert(
+            claim.lean_check.solution_source.clone(),
+            sha256(&solution_bytes),
+        );
+        lean_sources.insert(claim.lean_check.solution_source.clone(), solution_bytes);
         claims.push(claim);
     }
     let (input_sha256, output_sha256) = source_analysis_digests(&audit, &claims)?;
@@ -1752,13 +1829,22 @@ pub fn validate_package(
             "not every published finding has a formal claim".into(),
         ));
     }
-    let (count, audit_hash) = check_integrity(root)?;
+    let (count, audit_hash, integrity_hashes) = check_integrity_with_files(root)?;
+    if audit_hash != audit_input_hash
+        || input_hashes
+            .iter()
+            .any(|(path, digest)| integrity_hashes.get(path) != Some(digest))
+    {
+        return Err(VerifyError::Invalid(
+            "audit or claim inputs changed while the package was being validated".into(),
+        ));
+    }
     if count + 1 != root_regular_file_count(root)? {
         return Err(VerifyError::Invalid(
             "integrity inventory is incomplete".into(),
         ));
     }
-    let mm0_attachments = expected_mm0_attachments(root, &claims)?;
+    let mm0_attachments = expected_mm0_attachments_with_digests(&claims, &input_hashes)?;
     validate_mm0_attachments(root, &mm0_attachments, false)?;
     let mut allowed = BTreeSet::from([
         "audit.json".to_owned(),
@@ -1803,7 +1889,15 @@ pub fn validate_package(
             )));
         }
     }
-    Ok((audit, claims, count, audit_hash))
+    Ok(ValidatedPackage {
+        audit,
+        claims,
+        file_count: count,
+        audit_hash,
+        input_hashes,
+        lean_sources,
+        mm0_attachments,
+    })
 }
 
 fn source_analysis_digests(
@@ -2170,11 +2264,9 @@ fn render_comparator_config(theorem_names: &[String]) -> String {
 }
 
 fn run_lean(
-    root: &Path,
     claim: &ClaimRecord,
+    source: &[u8],
 ) -> Result<(String, bool, BTreeMap<String, String>), VerifyError> {
-    let source_path = root.join(validate_relative_path(&claim.lean_check.solution_source)?);
-    let source = fs::read(&source_path).map_err(|error| io_error(&source_path, error))?;
     let (challenge_source, theorem_names) = render_lean_challenge(claim)?;
     let comparator_config = render_comparator_config(&theorem_names);
     let runner = create_staging_dir()?;
@@ -2197,7 +2289,7 @@ fn run_lean(
         .map_err(|error| io_error(&model, error))?;
     fs::write(&challenge, challenge_source.as_bytes())
         .map_err(|error| io_error(&challenge, error))?;
-    fs::write(&solution, &source).map_err(|error| io_error(&solution, error))?;
+    fs::write(&solution, source).map_err(|error| io_error(&solution, error))?;
     fs::write(&config, comparator_config.as_bytes()).map_err(|error| io_error(&config, error))?;
     let mut command = Command::new("lake");
     command
@@ -2234,6 +2326,7 @@ fn run_lean(
             claim.id
         )));
     }
+    let output_sha256 = normalized_lean_report_sha256(&report)?;
     let mut inputs = BTreeMap::new();
     inputs.insert(
         "generated/Challenge.lean".into(),
@@ -2243,12 +2336,36 @@ fn run_lean(
         "generated/comparator.json".into(),
         sha256(comparator_config.as_bytes()),
     );
-    inputs.insert(claim.lean_check.solution_source.clone(), sha256(&source));
+    inputs.insert(claim.lean_check.solution_source.clone(), sha256(source));
     inputs.insert(
         "core/HalachaVerifier/Model.lean".into(),
         sha256(include_bytes!("../lean/HalachaVerifier/Model.lean")),
     );
-    Ok((stdout, sandboxed, inputs))
+    Ok((output_sha256, sandboxed, inputs))
+}
+
+fn normalized_lean_report_sha256(report: &serde_json::Value) -> Result<String, VerifyError> {
+    fn remove_volatile_outputs(value: &mut serde_json::Value) {
+        match value {
+            serde_json::Value::Object(object) => {
+                object.remove("output");
+                for child in object.values_mut() {
+                    remove_volatile_outputs(child);
+                }
+            }
+            serde_json::Value::Array(items) => {
+                for item in items {
+                    remove_volatile_outputs(item);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    let mut stable_report = report.clone();
+    remove_volatile_outputs(&mut stable_report);
+    let bytes = serde_json::to_vec(&stable_report)?;
+    Ok(sha256(&bytes))
 }
 
 fn solver_path() -> Result<PathBuf, VerifyError> {
@@ -2946,18 +3063,17 @@ fn sandboxed_mm0_command(
     Ok(command)
 }
 
-fn run_mm0_checks(
-    root: &Path,
-    attachments: &[mm0::ProofAttachment],
-) -> Result<Vec<CheckResult>, VerifyError> {
+fn run_mm0_checks(attachments: &[mm0::ProofAttachment]) -> Result<Vec<CheckResult>, VerifyError> {
     let mm0_rs = executable_path("mm0-rs")?;
     let mm0_c = executable_path("mm0-c")?;
     let mut results = Vec::new();
     for attachment in attachments {
-        let mm0_path = root.join(validate_relative_path(&attachment.mm0_path)?);
-        let mm1_path = root.join(validate_relative_path(&attachment.mm1_path)?);
         let staging = create_staging_dir()?;
+        let mm0_path = staging.path().join("proof.mm0");
+        let mm1_path = staging.path().join("proof.mm1");
         let mmb_path = staging.path().join("proof.mmb");
+        fs::write(&mm0_path, &attachment.mm0).map_err(|error| io_error(&mm0_path, error))?;
+        fs::write(&mm1_path, &attachment.mm1).map_err(|error| io_error(&mm1_path, error))?;
         let compile = sandboxed_mm0_command(
             &mm0_rs,
             [
@@ -2983,6 +3099,7 @@ fn run_mm0_checks(
                 String::from_utf8_lossy(&compile_output.stderr)
             )));
         }
+        let mmb_sha256 = sha256_file(&mmb_path)?;
         let spec = File::open(&mm0_path).map_err(|error| io_error(&mm0_path, error))?;
         let mut check =
             sandboxed_mm0_command(&mm0_c, [mmb_path.clone()], None, Some(staging.path()))?;
@@ -3011,7 +3128,7 @@ fn run_mm0_checks(
             ),
             ("mm0_upstream_commit".into(), mm0::UPSTREAM_COMMIT.into()),
         ]);
-        inputs.insert("generated/mmb_sha256".into(), sha256_file(&mmb_path)?);
+        inputs.insert("generated/mmb_sha256".into(), mmb_sha256);
         results.push(CheckResult {
             claim_id: attachment.claim_id.clone(),
             step_id: attachment.link_id.clone(),
@@ -3033,8 +3150,14 @@ fn verify_package(
     root: &Path,
     source_archive_sha256: Option<&str>,
 ) -> Result<VerificationReport, VerifyError> {
-    let (audit, claims, file_count, audit_hash) = validate_package(root)?;
-    let expected_mm0 = expected_mm0_attachments(root, &claims)?;
+    let validated = validate_package_with_inputs(root)?;
+    let audit = validated.audit;
+    let claims = validated.claims;
+    let file_count = validated.file_count;
+    let audit_hash = validated.audit_hash;
+    let input_hashes = validated.input_hashes;
+    let lean_sources = validated.lean_sources;
+    let expected_mm0 = validated.mm0_attachments;
     let mm0_attached = validate_mm0_attachments(root, &expected_mm0, true)?;
     let mm0_attachments = if mm0_attached {
         expected_mm0
@@ -3054,11 +3177,29 @@ fn verify_package(
             .iter()
             .find(|finding| finding.id == claim.finding_id)
             .ok_or_else(|| VerifyError::Invalid(format!("claim {} has no finding", claim.id)))?;
-        let (output, in_sandbox, mut lean_inputs) = run_lean(root, claim)?;
+        let source = lean_sources
+            .get(&claim.lean_check.solution_source)
+            .ok_or_else(|| {
+                VerifyError::Invalid(format!(
+                    "validated package is missing Lean input {}",
+                    claim.lean_check.solution_source
+                ))
+            })?;
+        let (output_sha256, in_sandbox, mut lean_inputs) = run_lean(claim, source)?;
+        // Bind each Lean receipt to the exact audit record validated above.
+        // The report's archive digest is not a substitute for this file digest.
+        let audit_input_hash = input_hashes.get("audit.json").ok_or_else(|| {
+            VerifyError::Invalid("validated package is missing its audit input digest".into())
+        })?;
+        lean_inputs.insert("audit.json".into(), audit_input_hash.clone());
         sandboxed &= in_sandbox;
-        let claim_path = root.join(format!("claims/{}.json", finding.id));
-        let claim_bytes = fs::read(&claim_path).map_err(|error| io_error(&claim_path, error))?;
-        lean_inputs.insert(format!("claims/{}.json", finding.id), sha256(&claim_bytes));
+        let claim_path = format!("claims/{}.json", finding.id);
+        let claim_input_hash = input_hashes.get(&claim_path).ok_or_else(|| {
+            VerifyError::Invalid(format!(
+                "validated package is missing input digest for {claim_path}"
+            ))
+        })?;
+        lean_inputs.insert(claim_path, claim_input_hash.clone());
         for link in &claim.argument_chain {
             lean_checks += 1;
             check_results.push(CheckResult {
@@ -3071,7 +3212,7 @@ fn verify_package(
                 context_output_sha256: None,
                 model: None,
                 positive_model: None,
-                output_sha256: sha256(output.as_bytes()),
+                output_sha256: output_sha256.clone(),
                 sandboxed: in_sandbox,
             });
             let (
@@ -3100,7 +3241,7 @@ fn verify_package(
             });
         }
     }
-    let mm0_results = run_mm0_checks(root, &mm0_attachments)?;
+    let mm0_results = run_mm0_checks(&mm0_attachments)?;
     let mm0_checks = mm0_results.len();
     check_results.extend(mm0_results);
     let archive_hash = source_archive_sha256.unwrap_or(&audit_hash).to_owned();
@@ -3287,6 +3428,147 @@ pub fn verify_path(path: &Path) -> Result<VerificationReport, VerifyError> {
     result
 }
 
+/// Verify one exact ZIP snapshot and derive a claim graph bound to its report.
+///
+/// Directory inputs are rejected because they do not have an archive digest.
+/// The generated graph is a detached view; its existence does not add evidence
+/// about source authenticity, translation, or the truth of a halakhic claim.
+pub fn verified_graph_for_path(
+    path: &Path,
+    claim_id: &str,
+) -> Result<graph::GraphProjection, VerifyError> {
+    verified_graphs_for_path(path)?
+        .into_iter()
+        .find(|projection| projection.claim_id == claim_id)
+        .ok_or_else(|| VerifyError::Invalid(format!("no claim named {claim_id}")))
+}
+
+/// Verify one exact ZIP snapshot and derive all claim graphs from its report.
+///
+/// Site builds should use this batch form so a package is replayed once even
+/// when it contains many claims. The returned projections share the same
+/// package and verifier-report digests and are emitted in audit finding order.
+pub fn verified_graphs_for_path(path: &Path) -> Result<Vec<graph::GraphProjection>, VerifyError> {
+    let (root, staging, archive_sha256) = read_package_root(path)?;
+    let archive_sha256 = archive_sha256.ok_or_else(|| {
+        VerifyError::Invalid("claim graph export requires an exact ZIP package".into())
+    })?;
+    let integrity_path = root.join("integrity.json");
+    let integrity_sha256_before = sha256_file(&integrity_path)?;
+    let report = verify_package(&root, Some(&archive_sha256))?;
+    let integrity_sha256_after_verify = sha256_file(&integrity_path)?;
+    if integrity_sha256_before != integrity_sha256_after_verify {
+        return Err(VerifyError::Invalid(
+            "package integrity manifest changed during graph verification".into(),
+        ));
+    }
+    validate_package(&root)?;
+    let integrity_sha256_after_revalidation = sha256_file(&integrity_path)?;
+    if integrity_sha256_before != integrity_sha256_after_revalidation {
+        return Err(VerifyError::Invalid(
+            "package integrity manifest changed during graph projection".into(),
+        ));
+    }
+
+    // Parse the same byte buffers whose digests are compared with the accepted
+    // verifier inputs. Do not project the records returned by a separate path
+    // read: a same-UID writer could swap a file during validate_package(), then
+    // restore it before integrity checking and leave the parsed object stale.
+    let audit_path = root.join("audit.json");
+    let audit_bytes = fs::read(&audit_path).map_err(|error| io_error(&audit_path, error))?;
+    let package_audit_sha256 = sha256(&audit_bytes);
+    let audit: AuditRecord = serde_json::from_slice(&audit_bytes)?;
+    if report.audit_id != audit.id
+        || report.audit_sha256 != archive_sha256
+        || report.findings != audit.findings
+    {
+        return Err(VerifyError::Invalid(
+            "verified report no longer matches the package snapshot".into(),
+        ));
+    }
+
+    let report_bytes = serde_json::to_vec(&report)?;
+    let verifier_report_sha256 = sha256(&report_bytes);
+    let mut projections = Vec::with_capacity(audit.findings.len());
+    let mut claim_ids = BTreeSet::new();
+    for candidate_finding in &audit.findings {
+        let claim_relative = format!("claims/{}.json", candidate_finding.id);
+        let claim_path = root.join(validate_relative_path(&claim_relative)?);
+        let claim_bytes = fs::read(&claim_path).map_err(|error| io_error(&claim_path, error))?;
+        let candidate: ClaimRecord = serde_json::from_slice(&claim_bytes)?;
+        if candidate.finding_id != candidate_finding.id {
+            return Err(VerifyError::Invalid(format!(
+                "claim {} points to finding {}, expected {}",
+                candidate.id, candidate.finding_id, candidate_finding.id
+            )));
+        }
+        if !claim_ids.insert(candidate.id.clone()) {
+            return Err(VerifyError::Invalid(format!(
+                "package contains duplicate claim ID {}",
+                candidate.id
+            )));
+        }
+        if verified_lean_input_sha256(&report, &candidate.id, "audit.json")? != package_audit_sha256
+        {
+            return Err(VerifyError::Invalid(
+                "verified report audit input does not match the package bytes used for graph projection"
+                    .into(),
+            ));
+        }
+        if verified_lean_input_sha256(&report, &candidate.id, &claim_relative)?
+            != sha256(&claim_bytes)
+        {
+            return Err(VerifyError::Invalid(
+                "verified report claim input does not match the package bytes used for graph projection"
+                    .into(),
+            ));
+        }
+        projections.push(
+            graph::build_projection(
+                &audit,
+                &candidate,
+                candidate_finding,
+                &archive_sha256,
+                &verifier_report_sha256,
+            )
+            .map_err(VerifyError::Invalid)?,
+        );
+    }
+    drop(staging);
+    Ok(projections)
+}
+
+fn verified_lean_input_sha256(
+    report: &VerificationReport,
+    claim_id: &str,
+    relative_path: &str,
+) -> Result<String, VerifyError> {
+    let hashes = report
+        .check_results
+        .iter()
+        .filter(|result| {
+            result.claim_id == claim_id
+                && result.checker == "lean-lake-comparator-paranoid"
+                && result.result == "accepted"
+                && result.sandboxed
+        })
+        .filter_map(|result| result.inputs.get(relative_path))
+        .cloned()
+        .collect::<BTreeSet<_>>();
+    if hashes.len() != 1 {
+        return Err(VerifyError::Invalid(format!(
+            "verified report does not bind one exact {relative_path} input for claim {claim_id}"
+        )));
+    }
+    let hash = hashes.into_iter().next().expect("one hash checked above");
+    if hash.len() != 64 || !hash.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        return Err(VerifyError::Invalid(format!(
+            "verified report contains an invalid SHA-256 for {relative_path}"
+        )));
+    }
+    Ok(hash)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -3310,6 +3592,29 @@ mod tests {
 
         assert!(root.join("audit.json").is_file());
         assert_eq!(observed_digest.as_deref(), Some(expected_digest.as_str()));
+    }
+
+    #[test]
+    fn validated_package_carries_the_exact_lean_source_bytes() {
+        let example = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/library-gap");
+        let directory = tempfile::tempdir().expect("temporary package directory");
+        let archive = directory.path().join("library-gap.zip");
+        package_directory(&example, &archive).expect("package example");
+        let (root, _staging, _) = read_package_root(&archive).expect("read packaged example");
+        let validated = validate_package_with_inputs(&root).expect("validate example package");
+        for claim in &validated.claims {
+            let relative = &claim.lean_check.solution_source;
+            let expected = fs::read(root.join(relative)).expect("read example Lean source");
+            let observed = validated
+                .lean_sources
+                .get(relative)
+                .expect("validated Lean source bytes");
+            assert_eq!(observed, &expected);
+            assert_eq!(
+                validated.input_hashes.get(relative),
+                Some(&sha256(&expected))
+            );
+        }
     }
 
     #[test]
@@ -3371,6 +3676,133 @@ mod tests {
             .push(claim.atom_formalizations[0].clone());
         fs::write(&temporary_claim, serde_json::to_vec(&claim).unwrap()).unwrap();
         assert!(parse_claim(&temporary_claim).is_err());
+    }
+
+    #[test]
+    fn claim_and_premise_ids_must_be_disjoint() {
+        let example = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/library-gap");
+        let claim_path = example.join("claims/monday-does-not-entail-tuesday.json");
+        let mut claim: ClaimRecord =
+            serde_json::from_slice(&fs::read(&claim_path).unwrap()).unwrap();
+        claim.premises[0].id = claim.id.clone();
+
+        let directory = tempfile::tempdir().expect("temporary claim directory");
+        let temporary_claim = directory.path().join("claim.json");
+        fs::write(&temporary_claim, serde_json::to_vec(&claim).unwrap()).unwrap();
+
+        let error = parse_claim(&temporary_claim).expect_err("claim/premise collision rejected");
+        assert!(matches!(
+            error,
+            VerifyError::Invalid(message)
+                if message.contains("claim") && message.contains("premises must use distinct node ids")
+        ));
+    }
+
+    #[test]
+    fn graph_export_requires_an_exact_zip_package_digest() {
+        let package_directory = tempfile::tempdir().expect("temporary package directory");
+
+        let error = verified_graph_for_path(package_directory.path(), "example-claim")
+            .expect_err("directory input has no exact archive digest");
+        assert!(matches!(
+            error,
+            VerifyError::Invalid(message)
+                if message == "claim graph export requires an exact ZIP package"
+        ));
+    }
+
+    #[test]
+    fn graph_report_input_binding_requires_one_accepted_sandboxed_hash() {
+        let digest = "a".repeat(64);
+        let report = VerificationReport {
+            schema_version: AUDIT_SCHEMA_VERSION,
+            audit_id: "example-audit".into(),
+            material_claim_inventory_complete: true,
+            claims_checked: 1,
+            proposition_formalizations_checked: 1,
+            atom_formalizations_checked: 1,
+            source_mappings_checked: 1,
+            files_checked: 3,
+            lean_checks: 1,
+            solver_checks: 1,
+            mm0_checks: 0,
+            audit_sha256: "b".repeat(64),
+            findings: Vec::new(),
+            check_results: vec![CheckResult {
+                claim_id: "example-claim".into(),
+                step_id: "example-step".into(),
+                checker: "lean-lake-comparator-paranoid".into(),
+                inputs: BTreeMap::from([("audit.json".into(), digest.clone())]),
+                result: "accepted".into(),
+                context_result: None,
+                context_output_sha256: None,
+                model: None,
+                positive_model: None,
+                output_sha256: "c".repeat(64),
+                sandboxed: true,
+            }],
+            tool_versions: BTreeMap::new(),
+            sandboxed: true,
+        };
+
+        assert_eq!(
+            verified_lean_input_sha256(&report, "example-claim", "audit.json").unwrap(),
+            digest
+        );
+
+        let mut conflicting_report = report.clone();
+        let mut conflicting_result = conflicting_report.check_results[0].clone();
+        conflicting_result.step_id = "another-step".into();
+        conflicting_result
+            .inputs
+            .insert("audit.json".into(), "d".repeat(64));
+        conflicting_report.check_results.push(conflicting_result);
+        assert!(
+            verified_lean_input_sha256(&conflicting_report, "example-claim", "audit.json").is_err()
+        );
+
+        let mut unsandboxed_report = report;
+        unsandboxed_report.check_results[0].sandboxed = false;
+        assert!(
+            verified_lean_input_sha256(&unsandboxed_report, "example-claim", "audit.json").is_err()
+        );
+    }
+
+    #[test]
+    fn lean_report_digest_ignores_volatile_process_output_but_binds_verdicts() {
+        let first = serde_json::json!({
+            "version": "0.1.0",
+            "sandboxed": true,
+            "report": {
+                "build_solution": {
+                    "output": {"proc": {"stdout": "Built Solution (250ms)"}},
+                    "judgement": "success"
+                },
+                "judgement": "accepted"
+            }
+        });
+        let second = serde_json::json!({
+            "version": "0.1.0",
+            "sandboxed": true,
+            "report": {
+                "build_solution": {
+                    "output": {"proc": {"stdout": "Built Solution (1.2s)"}},
+                    "judgement": "success"
+                },
+                "judgement": "accepted"
+            }
+        });
+        assert_eq!(
+            normalized_lean_report_sha256(&first).unwrap(),
+            normalized_lean_report_sha256(&second).unwrap()
+        );
+
+        let mut rejected = second;
+        rejected["report"]["judgement"] = serde_json::Value::String("rejected".into());
+        assert_ne!(
+            normalized_lean_report_sha256(&first).unwrap(),
+            normalized_lean_report_sha256(&rejected).unwrap()
+        );
     }
 
     #[test]

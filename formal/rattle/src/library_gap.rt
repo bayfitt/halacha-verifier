@@ -1,0 +1,35 @@
+#[lang = "prelude"] pub mod prelude {}
+
+// HSA_EDGE_BINDING_SHA256=d12a14d9f7bfa57cc6709acf9524920a97c9cb3878676e8b6743a3015ee5b2e3
+// HSA_CLAIM_ID=library-opens-both-days
+// HSA_FINDING_ID=monday-does-not-entail-tuesday
+// HSA_LINK_ID=later-writer-adds-tuesday
+// HSA_INPUT[0]=earlier-rule-monday:atom(0,factual)
+// HSA_TARGET=later-premise-tuesday:atom(1,factual)
+
+pub struct Model {
+    pub monday: bool,
+    pub tuesday: bool,
+}
+
+#[total]
+pub fn monday_only() -> Model
+    ensures premise_atom_0_factual { result.monday ≡ true }
+    ensures target_atom_1_factual_false { result.tuesday ≡ false }
+{
+    Model { monday: true, tuesday: false }
+}
+
+#[total]
+pub fn both_days() -> Model
+    ensures premise_atom_0_factual { result.monday ≡ true }
+    ensures target_atom_1_factual_true { result.tuesday ≡ true }
+{
+    Model { monday: true, tuesday: true }
+}
+
+fn main() -> u8 {
+    let Model { monday: monday_only, tuesday: tuesday_closed } = monday_only();
+    let Model { monday: both_monday, tuesday: tuesday_open } = both_days();
+    if monday_only && !tuesday_closed && both_monday && tuesday_open { 0 } else { 1 }
+}

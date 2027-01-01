@@ -1,0 +1,85 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+from Prim.Native.Nat use suc, zero, ℕ
+from RattleGenerated.Prelude use Bool, cond, false, refl, true, ◌≡◌
+use Rattle.gap.crate.needs as needs
+from std.List use List, [], ◌∷◌
+from native.List use lengths as default_tactic
+
+-- These records answer the exact named return-contract obligations generated
+-- from library_gap.rt. The final witness below carries both records in its type.
+pub monday_only {𝓁} : needs.monday_only-needs {𝓁}
+monday_only = record {
+  returns-clause-premise_atom_0_factual = λ _. refl;
+  returns-clause-target_atom_1_factual_false = λ _. refl;
+}
+
+pub both_days {𝓁} : needs.both_days-needs {𝓁}
+both_days = record {
+  returns-clause-premise_atom_0_factual = λ _. refl;
+  returns-clause-target_atom_1_factual_true = λ _. refl;
+}
+
+pub data Modality : Type 0 where
+  factual : Modality
+
+pub data Formula : Type 0 where
+  atom : ℕ → Modality → Formula
+
+record Model : Type 0 where
+  monday : Bool
+  tuesday : Bool
+
+abbrev eval : Model → Formula → Bool
+eval m (atom zero factual) = m.monday
+eval m (atom (suc zero) factual) = m.tuesday
+eval _ (atom _ factual) = false
+
+abbrev all_true : Model → List Formula → Bool
+all_true _ [] = true
+all_true m (formula ∷ rest) = cond (eval m formula) (all_true m rest) false
+
+abbrev ContextHolds : Model → List Formula → Type 0
+ContextHolds model context = all_true model context ≡ true
+
+record Refutes (context : List Formula) (target : Formula) : Type 0 where
+  model : Model
+  premise : ContextHolds model context
+  target_false : eval model target ≡ false
+
+record Supports (context : List Formula) (target : Formula) : Type 0 where
+  model : Model
+  premise : ContextHolds model context
+  target_true : eval model target ≡ true
+
+record Underdetermined (context : List Formula) (target : Formula) : Type 0 where
+  counterexample : Refutes context target
+  target_possible : Supports context target
+
+-- This bundle keeps generated contract proof records alongside a separately
+-- encoded local model witness; it does not claim a semantic link between them.
+pub record ContractAndModelWitnesses {𝓁}
+  (context : List Formula) (target : Formula) : Type 𝓁 where
+  monday_only_contract : needs.monday_only-needs {𝓁}
+  both_days_contract : needs.both_days-needs {𝓁}
+  model_witness : Underdetermined context target
+
+pub synthetic_contract_and_model_witnesses {𝓁} :
+  ContractAndModelWitnesses {𝓁} (atom zero factual ∷ []) (atom (suc zero) factual)
+synthetic_contract_and_model_witnesses = record {
+  monday_only_contract = monday_only;
+  both_days_contract = both_days;
+  model_witness = record {
+    counterexample = record {
+      model = record { monday = true; tuesday = false };
+      premise = refl;
+      target_false = refl;
+    };
+    target_possible = record {
+      model = record { monday = true; tuesday = true };
+      premise = refl;
+      target_true = refl;
+    };
+  };
+}

@@ -1,15 +1,20 @@
 use std::{
     fs,
+    io::Write,
     path::{Path, PathBuf},
     process::ExitCode,
 };
 
 use clap::{Parser, Subcommand};
 use halacha_source_discovery::{configured_responses_complete, discover, parse_config};
+use halacha_verifier::graph::{GRAPH_MAX_ARTIFACT_BYTES, GRAPH_MAX_BATCH_ARTIFACT_BYTES};
 use halacha_verifier::{
-    ClaimRecord, FindingStatus, VerificationReport, package_directory, read_package_root,
-    validate_package, verify_path,
+    ClaimRecord, FindingStatus, VerificationReport, graph_render::render_mermaid,
+    package_directory, read_package_root, validate_package, validate_relative_path,
+    verified_graph_for_path, verified_graphs_for_path, verify_path,
 };
+
+mod rattle_receipt;
 
 #[derive(Debug, Parser)]
 #[command(
@@ -37,6 +42,21 @@ enum Command {
     },
     /// Explain a claim's ordered source and inference chain in plain language.
     Explain { package: PathBuf, claim_id: String },
+    /// Export one claim's deterministic JSON and Mermaid graph after full ZIP verification.
+    GraphExport {
+        package: PathBuf,
+        claim_id: String,
+        /// New directory for graph.json and graph.mmd; existing paths are rejected.
+        #[arg(long, value_name = "DIR")]
+        output_dir: PathBuf,
+    },
+    /// Export every claim graph from one package verification into a new directory.
+    GraphExportAll {
+        package: PathBuf,
+        /// New directory containing one claim-ID directory per graph.
+        #[arg(long, value_name = "DIR")]
+        output_dir: PathBuf,
+    },
     /// Create a deterministic ZIP and release it only after every check passes.
     Package {
         directory: PathBuf,
@@ -52,6 +72,14 @@ enum Command {
         #[arg(long)]
         output: Option<PathBuf>,
     },
+    /// Create a detached, research-only receipt for the exact synthetic Monday-to-Tuesday edge.
+    RattleCheck {
+        package: PathBuf,
+        #[arg(short, long)]
+        output: PathBuf,
+    },
+    /// Check a detached Rattle receipt's structure, exact ZIP digest, and synthetic claim edge.
+    RattleReceiptAudit { package: PathBuf, receipt: PathBuf },
 }
 
 fn main() -> ExitCode {
@@ -73,13 +101,187 @@ fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
             Ok(())
         }
         Command::Explain { package, claim_id } => explain(&package, &claim_id),
+        Command::GraphExport {
+            package,
+            claim_id,
+            output_dir,
+        } => export_claim_graph(&package, &claim_id, &output_dir),
+        Command::GraphExportAll {
+            package,
+            output_dir,
+        } => export_all_claim_graphs(&package, &output_dir),
         Command::Package {
             directory,
             output,
             json,
         } => package_and_verify(&directory, &output, json),
         Command::Discover { config, output } => discover_sources(&config, output.as_deref()),
+        Command::RattleCheck { package, output } => {
+            rattle_receipt::create_receipt(&package, &output)?;
+            println!("Detached Rattle research receipt: {}", output.display());
+            println!("Authority: non-authoritative research only");
+            println!(
+                "Boundary: this receipt does not validate source readings, translations, attribution, or halakhic truth."
+            );
+            Ok(())
+        }
+        Command::RattleReceiptAudit { package, receipt } => {
+            let package_sha256 = rattle_receipt::audit_receipt(&package, &receipt)?;
+            println!("Receipt structural consistency: PASS");
+            println!("Package SHA-256: {package_sha256}");
+            println!("Execution authentication: NOT ESTABLISHED");
+            println!(
+                "Reason: stdout, stderr, and verdict bytes are not retained; receipt has no signature."
+            );
+            println!("Signature: NONE");
+            println!("Halachic authority: NONE");
+            Ok(())
+        }
     }
+}
+
+fn export_claim_graph(
+    package: &Path,
+    claim_id: &str,
+    output_dir: &Path,
+) -> Result<(), Box<dyn std::error::Error>> {
+    ensure_new_graph_output_path(output_dir)?;
+    let projection = verified_graph_for_path(package, claim_id)?;
+    let mermaid = render_mermaid(&projection)
+        .map_err(|error| std::io::Error::new(std::io::ErrorKind::InvalidData, error.to_string()))?;
+    let graph_json = serde_json::to_vec_pretty(&projection)?;
+    write_graph_bundle(output_dir, &graph_json, mermaid.as_bytes())?;
+
+    println!("Graph export: {}", output_dir.display());
+    println!("Package SHA-256: {}", projection.source_package_sha256);
+    println!(
+        "Verifier report SHA-256: {}",
+        projection.verifier_report_sha256
+    );
+    println!("Graph SHA-256: {}", projection.graph_sha256);
+    println!("Authority: derived evidence view; no halakhic ruling is produced");
+    Ok(())
+}
+
+fn export_all_claim_graphs(
+    package: &Path,
+    output_dir: &Path,
+) -> Result<(), Box<dyn std::error::Error>> {
+    ensure_new_graph_output_path(output_dir)?;
+    let parent = output_dir
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."));
+    let projections = verified_graphs_for_path(package)?;
+    fs::create_dir_all(parent)?;
+
+    let nonce = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)?
+        .as_nanos();
+    let staging_dir = parent.join(format!(".hsa-graph-batch-{}-{nonce}", std::process::id()));
+    fs::create_dir(&staging_dir)?;
+    let write_result = (|| -> Result<(), Box<dyn std::error::Error>> {
+        let mut batch_artifact_bytes = 0usize;
+        for projection in &projections {
+            let claim_dir = staging_dir.join(validate_relative_path(&projection.claim_id)?);
+            let mermaid = render_mermaid(projection).map_err(|error| {
+                std::io::Error::new(std::io::ErrorKind::InvalidData, error.to_string())
+            })?;
+            let graph_json = serde_json::to_vec_pretty(projection)?;
+            let claim_artifact_bytes = graph_json.len().saturating_add(mermaid.len());
+            batch_artifact_bytes = batch_artifact_bytes.saturating_add(claim_artifact_bytes);
+            if batch_artifact_bytes > GRAPH_MAX_BATCH_ARTIFACT_BYTES {
+                return Err(std::io::Error::new(
+                    std::io::ErrorKind::InvalidData,
+                    format!(
+                        "graph export batch exceeds the {GRAPH_MAX_BATCH_ARTIFACT_BYTES}-byte artifact limit"
+                    ),
+                )
+                .into());
+            }
+            write_graph_bundle(&claim_dir, &graph_json, mermaid.as_bytes())?;
+        }
+        ensure_new_graph_output_path(output_dir)?;
+        fs::rename(&staging_dir, output_dir)?;
+        Ok(())
+    })();
+    if write_result.is_err() {
+        let _ = fs::remove_dir_all(&staging_dir);
+    }
+    write_result?;
+    println!(
+        "Graph exports: {} claim(s) in {}",
+        projections.len(),
+        output_dir.display()
+    );
+    if let Some(projection) = projections.first() {
+        println!("Package SHA-256: {}", projection.source_package_sha256);
+        println!(
+            "Verifier report SHA-256: {}",
+            projection.verifier_report_sha256
+        );
+    }
+    println!("Authority: derived evidence views; no halakhic ruling is produced");
+    Ok(())
+}
+
+fn ensure_new_graph_output_path(output_dir: &Path) -> std::io::Result<()> {
+    if output_dir.as_os_str().is_empty() {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            "graph output directory must not be empty",
+        ));
+    }
+    match fs::symlink_metadata(output_dir) {
+        Ok(_) => Err(std::io::Error::new(
+            std::io::ErrorKind::AlreadyExists,
+            format!(
+                "refusing to overwrite existing path {}",
+                output_dir.display()
+            ),
+        )),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(error) => Err(error),
+    }
+}
+
+fn write_graph_bundle(output_dir: &Path, graph_json: &[u8], mermaid: &[u8]) -> std::io::Result<()> {
+    if graph_json.len() > GRAPH_MAX_ARTIFACT_BYTES || mermaid.len() > GRAPH_MAX_ARTIFACT_BYTES {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidData,
+            format!(
+                "graph JSON and Mermaid artifacts must each be at most {GRAPH_MAX_ARTIFACT_BYTES} bytes"
+            ),
+        ));
+    }
+    let parent = output_dir
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."));
+    fs::create_dir_all(parent)?;
+    fs::create_dir(output_dir)?;
+
+    let write_result = (|| -> std::io::Result<()> {
+        for (name, bytes) in [("graph.json", graph_json), ("graph.mmd", mermaid)] {
+            let path = output_dir.join(name);
+            let mut file = fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(path)?;
+            file.write_all(bytes)?;
+            file.sync_all()?;
+        }
+        Ok(())
+    })();
+    if let Err(error) = write_result {
+        // Remove only files created by this operation. If another process has
+        // added anything to the new directory, leave it in place.
+        let _ = fs::remove_file(output_dir.join("graph.json"));
+        let _ = fs::remove_file(output_dir.join("graph.mmd"));
+        let _ = fs::remove_dir(output_dir);
+        return Err(error);
+    }
+    Ok(())
 }
 
 fn print_report(report: &VerificationReport, json: bool) -> Result<(), Box<dyn std::error::Error>> {
@@ -268,6 +470,37 @@ fn explain_claim(
             link.reason.en,
             link.status.label(),
             marker
+        );
+    }
+}
+
+#[cfg(test)]
+mod graph_export_tests {
+    use super::write_graph_bundle;
+    use std::fs;
+
+    #[test]
+    fn graph_export_writes_both_files_and_refuses_to_overwrite() {
+        let parent = tempfile::tempdir().expect("temporary graph export parent");
+        let output = parent.path().join("nested/claim-graph");
+
+        write_graph_bundle(&output, b"{\"graph\":true}", b"flowchart TD\n")
+            .expect("write a new graph bundle");
+        assert_eq!(
+            fs::read(output.join("graph.json")).unwrap(),
+            b"{\"graph\":true}"
+        );
+        assert_eq!(
+            fs::read(output.join("graph.mmd")).unwrap(),
+            b"flowchart TD\n"
+        );
+
+        let error = write_graph_bundle(&output, b"replacement", b"replacement")
+            .expect_err("existing graph output must not be overwritten");
+        assert_eq!(error.kind(), std::io::ErrorKind::AlreadyExists);
+        assert_eq!(
+            fs::read(output.join("graph.json")).unwrap(),
+            b"{\"graph\":true}"
         );
     }
 }

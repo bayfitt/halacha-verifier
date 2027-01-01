@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/bayfitt/halacha-verifier/blob/main/schema/review-manifest-v1.schema.json",
+  "title": "HSA public review manifest v1",
+  "description": "Indexes the authenticated review sidecar for each public audit. The producer must sort audits by audit_id, bind each bundle_url to its audit_id, and compute bundle_sha256 from the exact raw sidecar bytes; JSON Schema validates the record shape but cannot verify those relationships or digests.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "record_type",
+    "audits"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "record_type": {
+      "const": "public_review_manifest"
+    },
+    "audits": {
+      "type": "array",
+      "description": "One record per public audit, sorted in ascending lexicographic audit_id order. An empty public audit set is valid.",
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "audit_id",
+          "package_sha256",
+          "reviewer_registry_sha256",
+          "bundle_url",
+          "bundle_sha256"
+        ],
+        "properties": {
+          "audit_id": {
+            "$ref": "#/$defs/audit_id"
+          },
+          "package_sha256": {
+            "$ref": "#/$defs/sha256"
+          },
+          "reviewer_registry_sha256": {
+            "$ref": "#/$defs/sha256"
+          },
+          "bundle_url": {
+            "$ref": "#/$defs/bundle_url"
+          },
+          "bundle_sha256": {
+            "$ref": "#/$defs/sha256"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "audit_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "pattern": "^[a-z][a-z0-9_-]{0,79}(?![\\s\\S])",
+      "description": "Stable audit identifier: lowercase ASCII letter first, followed by lowercase ASCII letters, digits, underscore, or hyphen."
+    },
+    "sha256": {
+      "type": "string",
+      "minLength": 64,
+      "maxLength": 64,
+      "pattern": "^[0-9a-f]{64}(?![\\s\\S])",
+      "description": "Exactly 64 lowercase hexadecimal SHA-256 characters."
+    },
+    "bundle_url": {
+      "type": "string",
+      "minLength": 15,
+      "maxLength": 94,
+      "pattern": "^/reviews/[a-z][a-z0-9_-]{0,79}\\.json(?![\\s\\S])",
+      "description": "A same-origin root-relative path of the form /reviews/<audit_id>.json. The producer must bind the path identifier to the containing record's audit_id."
+    }
+  }
+}

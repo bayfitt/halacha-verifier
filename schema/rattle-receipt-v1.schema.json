@@ -1,0 +1,1327 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/bayfitt/halacha-verifier/blob/main/schema/rattle-receipt-v1.schema.json",
+  "title": "Detached HSA Rattle research receipt",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "receipt_type",
+    "status",
+    "authority",
+    "generated_at_unix_seconds",
+    "package",
+    "claim",
+    "rattle_source_files",
+    "rattle_source_tree_sha256",
+    "rattle_logic_inputs",
+    "proof_binding",
+    "toolchain",
+    "checked_run",
+    "limitations"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "receipt_type": {
+      "const": "hsa-rattle-synthetic-edge"
+    },
+    "status": {
+      "const": "checker_passed_for_research_only"
+    },
+    "authority": {
+      "const": "non_authoritative_research_only"
+    },
+    "generated_at_unix_seconds": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "package": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sha256"
+      ],
+      "properties": {
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "claim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "sha256",
+        "claim_id",
+        "finding_id",
+        "link_id",
+        "ordered_inputs",
+        "target_node_id",
+        "target_formula",
+        "edge_binding_sha256"
+      ],
+      "properties": {
+        "path": {
+          "const": "claims/monday-does-not-entail-tuesday.json"
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "claim_id": {
+          "const": "library-opens-both-days"
+        },
+        "finding_id": {
+          "const": "monday-does-not-entail-tuesday"
+        },
+        "link_id": {
+          "const": "later-writer-adds-tuesday"
+        },
+        "ordered_inputs": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "node_id",
+              "formula"
+            ],
+            "properties": {
+              "node_id": {
+                "const": "earlier-rule-monday"
+              },
+              "formula": {
+                "$ref": "#/$defs/monday_atom"
+              }
+            }
+          }
+        },
+        "target_node_id": {
+          "const": "later-premise-tuesday"
+        },
+        "target_formula": {
+          "$ref": "#/$defs/tuesday_atom"
+        },
+        "edge_binding_sha256": {
+          "const": "d12a14d9f7bfa57cc6709acf9524920a97c9cb3878676e8b6743a3015ee5b2e3"
+        }
+      }
+    },
+    "rattle_source_files": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "sha256"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+        "minLength": 15,
+        "pattern": "^formal/rattle/[^\\\\/]+(?:/[^\\\\/]+)*$",
+        "not": {
+          "pattern": "(?:^|/)\\.\\.?(/|$)"
+        }
+          },
+          "sha256": {
+            "$ref": "#/$defs/sha256"
+          }
+        }
+      },
+      "uniqueItems": true,
+      "allOf": [
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "path",
+              "sha256"
+            ],
+            "properties": {
+              "path": {
+                "const": "formal/rattle/src/library_gap.rt"
+              },
+              "sha256": {
+                "const": "f1a5d83ebcb94e8769f5544c777a627b71262dd942d973d9050084fe43c6a40c"
+              }
+            }
+          }
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "path",
+              "sha256"
+            ],
+            "properties": {
+              "path": {
+                "const": "formal/rattle/proofs/Lib.antt"
+              },
+              "sha256": {
+                "const": "6fe899b13bd4be3082d8b4993a50e3540209de69e4124163ca02b0799254f6d7"
+              }
+            }
+          }
+        },
+        {
+          "contains": {
+            "type": "object",
+            "required": [
+              "path",
+              "sha256"
+            ],
+            "properties": {
+              "path": {
+                "const": "formal/rattle/verify.sh"
+              },
+              "sha256": {
+              "const": "bfc7e7e6d15ee17ec911601e86c6915bc6d85c9bf3152013811bf494434c0ca9"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "rattle_source_tree_sha256": {
+      "$ref": "#/$defs/sha256"
+    },
+    "rattle_logic_inputs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "root_env",
+        "source_commit",
+        "root_metadata_files",
+        "root_metadata_sha256",
+        "logic_hashes_env",
+        "logic_hashes_path",
+        "logic_hashes_sha256",
+        "logic_roots"
+      ],
+      "properties": {
+        "root_env": {
+          "const": "RATTLE_ROOT"
+        },
+        "source_commit": {
+          "const": "f9cd6f89d1423695806cc7320c71807d98fb471c"
+        },
+        "root_metadata_files": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "path",
+              "sha256"
+            ],
+            "properties": {
+              "path": {
+                "enum": [
+                  "bazel/BUILD.bazel",
+                  "bazel/logic.bzl",
+                  "bazel/hash_library.sh"
+                ]
+              },
+              "sha256": {
+                "$ref": "#/$defs/sha256"
+              }
+            }
+          }
+        },
+        "root_metadata_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "logic_hashes_env": {
+          "const": "RATTLE_LOGIC_HASHES"
+        },
+        "logic_hashes_path": {
+          "const": "bazel-bin/bazel/linux_logic.hashes"
+        },
+        "logic_hashes_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "logic_roots": {
+          "type": "array",
+          "minItems": 42,
+          "maxItems": 42,
+          "items": false,
+          "prefixItems": [
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/logic_root"
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "std"
+                    },
+                    "source_origin": {
+                      "const": "rattle_workspace_symlink"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/logic_root"
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "native"
+                    },
+                    "source_origin": {
+                      "const": "rattle_workspace_symlink"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/logic_root"
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "collections"
+                    },
+                    "source_origin": {
+                      "const": "rattle_workspace_symlink"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/logic_root"
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "seplogic"
+                    },
+                    "source_origin": {
+                      "const": "rattle_workspace_symlink"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/logic_root"
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "RattleIntegers"
+                    },
+                    "source_origin": {
+                      "const": "rattle_source_tree"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/logic_root"
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "RattleTrees"
+                    },
+                    "source_origin": {
+                      "const": "rattle_source_tree"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/logic_root"
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "RattleIeee"
+                    },
+                    "source_origin": {
+                      "const": "rattle_source_tree"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/logic_root"
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "RattleLanguage"
+                    },
+                    "source_origin": {
+                      "const": "rattle_source_tree"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/logic_root"
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "RattleTypeCheck"
+                    },
+                    "source_origin": {
+                      "const": "rattle_source_tree"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/logic_root"
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "RattleMemory"
+                    },
+                    "source_origin": {
+                      "const": "rattle_source_tree"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/logic_root"
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "RattleDenotation"
+                    },
+                    "source_origin": {
+                      "const": "rattle_source_tree"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/logic_root"
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "RattleMachine"
+                    },
+                    "source_origin": {
+                      "const": "rattle_source_tree"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/logic_root"
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "RattleGuarantees"
+                    },
+                    "source_origin": {
+                      "const": "rattle_source_tree"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/logic_root"
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "RattleLinuxInputs"
+                    },
+                    "source_origin": {
+                      "const": "rattle_source_tree"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/logic_root"
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "RattleAssembly"
+                    },
+                    "source_origin": {
+                      "const": "rattle_source_tree"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/logic_root"
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "RattleRoutines"
+                    },
+                    "source_origin": {
+                      "const": "rattle_source_tree"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/logic_root"
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "RattleCallTable"
+                    },
+                    "source_origin": {
+                      "const": "generated_bazel_external"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/logic_root"
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "RattleLinux"
+                    },
+                    "source_origin": {
+                      "const": "rattle_source_tree"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/logic_root"
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "RattleAssertions"
+                    },
+                    "source_origin": {
+                      "const": "rattle_source_tree"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/logic_root"
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "RattleTriples"
+                    },
+                    "source_origin": {
+                      "const": "rattle_source_tree"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/logic_root"
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "RattleOwnership"
+                    },
+                    "source_origin": {
+                      "const": "rattle_source_tree"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/logic_root"
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "RattleSpecs"
+                    },
+                    "source_origin": {
+                      "const": "rattle_source_tree"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/logic_root"
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "RattleLinuxSignatures"
+                    },
+                    "source_origin": {
+                      "const": "rattle_source_tree"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/logic_root"
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "RattleDescriptions"
+                    },
+                    "source_origin": {
+                      "const": "rattle_source_tree"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/logic_root"
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "RattleGenerated"
+                    },
+                    "source_origin": {
+                      "const": "rattle_source_tree"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/logic_root"
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "RattleSep"
+                    },
+                    "source_origin": {
+                      "const": "rattle_source_tree"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/logic_root"
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "RattleTypes"
+                    },
+                    "source_origin": {
+                      "const": "rattle_source_tree"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/logic_root"
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "RattleContracts"
+                    },
+                    "source_origin": {
+                      "const": "rattle_source_tree"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/logic_root"
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "RattleStatements"
+                    },
+                    "source_origin": {
+                      "const": "rattle_source_tree"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/logic_root"
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "RattleCoroutines"
+                    },
+                    "source_origin": {
+                      "const": "rattle_source_tree"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/logic_root"
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "RattleTyping"
+                    },
+                    "source_origin": {
+                      "const": "rattle_source_tree"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/logic_root"
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "RattleFutures"
+                    },
+                    "source_origin": {
+                      "const": "rattle_source_tree"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/logic_root"
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "RattleGlue"
+                    },
+                    "source_origin": {
+                      "const": "rattle_source_tree"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/logic_root"
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "reals"
+                    },
+                    "source_origin": {
+                      "const": "rattle_workspace_symlink"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/logic_root"
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "RattleFloats"
+                    },
+                    "source_origin": {
+                      "const": "rattle_source_tree"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/logic_root"
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "RattleForeign"
+                    },
+                    "source_origin": {
+                      "const": "rattle_source_tree"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/logic_root"
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "RattleSwapping"
+                    },
+                    "source_origin": {
+                      "const": "rattle_source_tree"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/logic_root"
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "text"
+                    },
+                    "source_origin": {
+                      "const": "rattle_workspace_symlink"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/logic_root"
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "RattleChecker"
+                    },
+                    "source_origin": {
+                      "const": "rattle_source_tree"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/logic_root"
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "RattleLinuxDescriptors"
+                    },
+                    "source_origin": {
+                      "const": "rattle_source_tree"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/logic_root"
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "RattleReordering"
+                    },
+                    "source_origin": {
+                      "const": "rattle_source_tree"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/logic_root"
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "RattleLinuxHost"
+                    },
+                    "source_origin": {
+                      "const": "rattle_source_tree"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "proof_binding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "sha256",
+        "theorem_name",
+        "theorem_statement",
+        "contract_needs_module",
+        "contract_needs_types",
+        "contract_goal_names",
+        "edge_binding_sha256"
+      ],
+      "properties": {
+        "path": {
+          "const": "formal/rattle/proofs/Lib.antt"
+        },
+        "sha256": {
+          "const": "6fe899b13bd4be3082d8b4993a50e3540209de69e4124163ca02b0799254f6d7"
+        },
+        "theorem_name": {
+          "const": "synthetic_contract_and_model_witnesses"
+        },
+        "theorem_statement": {
+          "const": "ContractAndModelWitnesses {𝓁} (atom zero factual ∷ []) (atom (suc zero) factual)"
+        },
+        "contract_needs_module": {
+          "const": "Rattle.gap.crate.needs"
+        },
+        "contract_needs_types": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": false,
+          "prefixItems": [
+            { "const": "monday_only-needs" },
+            { "const": "both_days-needs" }
+          ]
+        },
+        "contract_goal_names": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": false,
+          "prefixItems": [
+            { "const": "monday_only-returns-clause-premise_atom_0_factual-goal" },
+            { "const": "monday_only-returns-clause-target_atom_1_factual_false-goal" },
+            { "const": "both_days-returns-clause-premise_atom_0_factual-goal" },
+            { "const": "both_days-returns-clause-target_atom_1_factual_true-goal" }
+          ]
+        },
+        "edge_binding_sha256": {
+          "const": "d12a14d9f7bfa57cc6709acf9524920a97c9cb3878676e8b6743a3015ee5b2e3"
+        }
+      }
+    },
+    "toolchain": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reviewed_source_commit",
+        "compiler_source_commit",
+        "bootstrap_compiler_cache_key",
+        "build_id",
+        "binary_sha256",
+        "identity_basis"
+      ],
+      "properties": {
+        "reviewed_source_commit": {
+          "const": "f9cd6f89d1423695806cc7320c71807d98fb471c"
+        },
+        "compiler_source_commit": {
+          "const": "6c8b12cadce3a7832ff24d2c8fde96c3cba342ab"
+        },
+        "bootstrap_compiler_cache_key": {
+          "const": "compiler-Linux-d09ff40a4d610141e4b274219423dd2e7d169ad4fec5eb01447ea1bd13539956"
+        },
+        "build_id": {
+          "const": "bb0ef37d9b7ee63fb39706b7deb121775bd13a13"
+        },
+        "binary_sha256": {
+          "const": "1bb0df99196b8097108c8aef5fb6a3d83ae45270cb336a9be9ff5105d8d2e1f7"
+        },
+        "identity_basis": {
+          "const": "exact executable SHA-256 pin and public workflow metadata; not a signed source-build attestation"
+        }
+      }
+    },
+    "checked_run": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entrypoint",
+        "entrypoint_sha256",
+        "timeout_seconds",
+        "commands",
+        "sandbox",
+        "checker_output"
+      ],
+      "properties": {
+        "entrypoint": {
+          "const": "formal/rattle/verify.sh"
+        },
+        "entrypoint_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "timeout_seconds": {
+          "const": 1200
+        },
+        "commands": {
+          "type": "array",
+          "minItems": 5,
+          "maxItems": 5,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "stage",
+              "argv_template"
+            ],
+            "properties": {
+              "stage": {
+                "enum": [
+                  "logic",
+                  "contracts",
+                  "theorem",
+                  "typing",
+                  "verdict"
+                ]
+              },
+              "argv_template": {
+                "type": "array",
+                "minItems": 2,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        },
+        "sandbox": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "program",
+            "binary_sha256",
+            "version",
+            "argv_template"
+          ],
+          "properties": {
+            "program": {
+              "const": "bubblewrap"
+            },
+            "binary_sha256": {
+              "$ref": "#/$defs/sha256"
+            },
+            "version": {
+              "type": "string",
+              "minLength": 1
+            },
+            "argv_template": {
+              "type": "array",
+              "minItems": 10,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "checker_output": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "exit_code",
+            "pass_marker",
+            "logic_root_count",
+            "logic_hashes_sha256",
+            "stdout_sha256",
+            "stderr_sha256",
+            "verdict_sha256"
+          ],
+          "properties": {
+            "exit_code": {
+              "const": 0
+            },
+            "pass_marker": {
+              "const": "RATTLE_RESULT=PASS"
+            },
+            "logic_root_count": {
+              "const": 42
+            },
+            "logic_hashes_sha256": {
+              "$ref": "#/$defs/sha256"
+            },
+            "stdout_sha256": {
+              "$ref": "#/$defs/sha256"
+            },
+            "stderr_sha256": {
+              "$ref": "#/$defs/sha256"
+            },
+            "verdict_sha256": {
+              "$ref": "#/$defs/sha256"
+            }
+          }
+        }
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": false,
+      "prefixItems": [
+        {
+          "const": "This receipt records a synthetic, explicitly human-mapped encoding from the Monday-to-Tuesday claim edge to pinned Rattle and AnTT source; it contains no independent human-review record and does not validate source readings, translations, attribution, or halakhic truth. The theorem carries generated proof records for both contract witnesses together with a separate local model witness; it does not relate the model valuations to the Rattle function outputs with a typed equality."
+        },
+        {
+          "const": "Rattle is not approved as a production-authoritative verifier. The receipt is detached from HSA v6 packages and is not a signature."
+        },
+        {
+          "const": "Each tracked Rattle stage records checksums for its source files, options, and dependency interfaces, and later stages check those records. This detached receipt remains unsigned and is not a reproducible-build attestation for the local Rattle executable."
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "monday_atom": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "op",
+        "id",
+        "modality"
+      ],
+      "properties": {
+        "op": {
+          "const": "atom"
+        },
+        "id": {
+          "const": 0
+        },
+        "modality": {
+          "const": "factual"
+        }
+      }
+    },
+    "tuesday_atom": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "op",
+        "id",
+        "modality"
+      ],
+      "properties": {
+        "op": {
+          "const": "atom"
+        },
+        "id": {
+          "const": 1
+        },
+        "modality": {
+          "const": "factual"
+        }
+      }
+    },
+    "logic_root": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "declared_sha256",
+        "source_files",
+        "source_origin"
+      ],
+      "properties": {
+        "name": {
+          "enum": [
+            "std",
+            "native",
+            "collections",
+            "seplogic",
+            "RattleIntegers",
+            "RattleTrees",
+            "RattleIeee",
+            "RattleLanguage",
+            "RattleTypeCheck",
+            "RattleMemory",
+            "RattleDenotation",
+            "RattleMachine",
+            "RattleGuarantees",
+            "RattleLinuxInputs",
+            "RattleAssembly",
+            "RattleRoutines",
+            "RattleCallTable",
+            "RattleLinux",
+            "RattleAssertions",
+            "RattleTriples",
+            "RattleOwnership",
+            "RattleSpecs",
+            "RattleLinuxSignatures",
+            "RattleDescriptions",
+            "RattleGenerated",
+            "RattleSep",
+            "RattleTypes",
+            "RattleContracts",
+            "RattleStatements",
+            "RattleCoroutines",
+            "RattleTyping",
+            "RattleFutures",
+            "RattleGlue",
+            "reals",
+            "RattleFloats",
+            "RattleForeign",
+            "RattleSwapping",
+            "text",
+            "RattleChecker",
+            "RattleLinuxDescriptors",
+            "RattleReordering",
+            "RattleLinuxHost"
+          ]
+        },
+        "declared_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "source_files": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_./-]+\\.antt$"
+          }
+        },
+        "source_origin": {
+          "enum": [
+            "rattle_source_tree",
+            "rattle_workspace_symlink",
+            "generated_bazel_external"
+          ]
+        }
+      }
+    }
+  }
+}

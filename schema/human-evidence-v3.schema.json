@@ -1,0 +1,199 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/bayfitt/halacha-verifier/blob/main/schema/human-evidence-v3.schema.json",
+  "title": "Human Slop Audit signed human evidence v3",
+  "description": "Strict schemas for human annotation evidence, adjudication evidence, and final reviewer attestations. Signed bytes are canonical UTF-8 JSON with the top-level signature field removed, recursively sorted object keys, compact separators, preserved Unicode and array order, and rejection of non-finite or non-JSON values. JSON Schema checks record shape only. A verified signature establishes integrity and control by the listed key, attributed to a principal by the trust bundle; it does not prove that out-of-band identity, role, qualification, or key enrollment was correctly verified. The verifier must reject duplicate JSON keys, verify each signature, and enforce trust-bundle status and role bindings.",
+  "oneOf": [
+    { "$ref": "#/$defs/annotationEvidence" },
+    { "$ref": "#/$defs/adjudicationEvidence" },
+    { "$ref": "#/$defs/finalReviewerAttestation" }
+  ],
+  "$defs": {
+    "stableId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+      "description": "Stable identifier using the HSA evidence identifier alphabet."
+    },
+    "role": {
+      "enum": ["source_language_reader", "formal_methods_reviewer"]
+    },
+    "qualification": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2048,
+      "pattern": "^(?!\\s)(?![\\s\\S]*\\s$)[\\s\\S]+$",
+      "description": "Trimmed human-entered qualification statement; self-attestation does not independently verify credentials."
+    },
+    "taskLabels": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/stableId" },
+      "description": "A non-empty set of stable labels for one task. The schema enforces uniqueness; the evaluation verifier additionally requires sorted order. The enclosing task_labels object has one such set for every evaluation task."
+    },
+    "taskLabelsByTask": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_span_locator",
+        "attribution_historical_layer",
+        "premise_role",
+        "proposition_formalization",
+        "atom_meaning",
+        "material_claim_coverage",
+        "first_issue_classification"
+      ],
+      "properties": {
+        "source_span_locator": { "$ref": "#/$defs/taskLabels" },
+        "attribution_historical_layer": { "$ref": "#/$defs/taskLabels" },
+        "premise_role": { "$ref": "#/$defs/taskLabels" },
+        "proposition_formalization": { "$ref": "#/$defs/taskLabels" },
+        "atom_meaning": { "$ref": "#/$defs/taskLabels" },
+        "material_claim_coverage": { "$ref": "#/$defs/taskLabels" },
+        "first_issue_classification": { "$ref": "#/$defs/taskLabels" }
+      },
+      "description": "Complete task-to-label map for the seven HSA evaluation tasks. Cross-record coverage and label semantics are checked by the evaluation verifier."
+    },
+    "signature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["algorithm", "key_id", "value_base64"],
+      "properties": {
+        "algorithm": { "const": "Ed25519" },
+        "key_id": { "$ref": "#/$defs/stableId" },
+        "value_base64": {
+          "type": "string",
+          "minLength": 88,
+          "maxLength": 88,
+          "pattern": "^[A-Za-z0-9+/]{85}[AQgw]==$",
+          "description": "Canonical padded RFC 4648 base64 encoding of exactly 64 Ed25519 signature bytes, including canonical pad bits. The verifier must decode and verify the signature against the selected active trust-bundle key."
+        }
+      },
+      "description": "Signature metadata. A valid signature proves integrity and possession of the corresponding private key; it does not by itself establish the real-world identity or qualifications of the person named in the evidence."
+    },
+    "annotationEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "item_id",
+        "source_edition_id",
+        "annotator_id",
+        "actor_type",
+        "role",
+        "qualification",
+        "qualification_attestation",
+        "model_evidence_exposure",
+        "task_labels",
+        "signature"
+      ],
+      "properties": {
+        "schema_version": { "const": 3 },
+        "item_id": { "$ref": "#/$defs/stableId" },
+        "source_edition_id": { "$ref": "#/$defs/stableId" },
+        "annotator_id": { "$ref": "#/$defs/stableId" },
+        "actor_type": { "const": "human" },
+        "role": { "$ref": "#/$defs/role" },
+        "qualification": { "$ref": "#/$defs/qualification" },
+        "qualification_attestation": { "const": "self_attested" },
+        "model_evidence_exposure": { "const": "none" },
+        "task_labels": { "$ref": "#/$defs/taskLabelsByTask" },
+        "signature": { "$ref": "#/$defs/signature" }
+      },
+      "description": "A signed human annotation bound to a stable item and source edition. Identity, qualifications, and absence of model-evidence exposure remain declarations that require appropriate out-of-band review."
+    },
+    "adjudicationEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "item_id",
+        "source_edition_id",
+        "adjudicator_id",
+        "actor_type",
+        "role",
+        "qualification",
+        "qualification_attestation",
+        "independence_attestation",
+        "independent_of",
+        "model_evidence_exposure",
+        "task_labels",
+        "signature"
+      ],
+      "properties": {
+        "schema_version": { "const": 3 },
+        "item_id": { "$ref": "#/$defs/stableId" },
+        "source_edition_id": { "$ref": "#/$defs/stableId" },
+        "adjudicator_id": { "$ref": "#/$defs/stableId" },
+        "actor_type": { "const": "human" },
+        "role": { "$ref": "#/$defs/role" },
+        "qualification": { "$ref": "#/$defs/qualification" },
+        "qualification_attestation": { "const": "self_attested" },
+        "independence_attestation": { "const": "self_attested" },
+        "independent_of": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/stableId" },
+          "description": "Stable IDs of the annotators whose work is adjudicated. The schema enforces uniqueness; the verifier additionally requires sorted order, the complete expected annotator set, and an adjudicator distinct from every listed annotator."
+        },
+        "model_evidence_exposure": { "const": "none" },
+        "task_labels": { "$ref": "#/$defs/taskLabelsByTask" },
+        "signature": { "$ref": "#/$defs/signature" }
+      },
+      "description": "A signed human adjudication record with a self-attested independence statement. The signature does not independently establish that the person or independence declaration is valid."
+    },
+    "finalReviewerAttestation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "reviewer_id",
+        "actor_type",
+        "role",
+        "qualification",
+        "qualification_attestation",
+        "model_evidence_exposure",
+        "date",
+        "decision",
+        "evaluation_subject_sha256",
+        "rationale",
+        "signature"
+      ],
+      "properties": {
+        "schema_version": { "const": 3 },
+        "reviewer_id": { "$ref": "#/$defs/stableId" },
+        "actor_type": { "const": "human" },
+        "role": { "$ref": "#/$defs/role" },
+        "qualification": { "$ref": "#/$defs/qualification" },
+        "qualification_attestation": { "const": "self_attested" },
+        "model_evidence_exposure": { "const": "none" },
+        "date": {
+          "type": "string",
+          "format": "date",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "decision": { "enum": ["approved", "rejected"] },
+        "evaluation_subject_sha256": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "Lowercase SHA-256 digest binding the attestation to the exact evaluated subject bytes."
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16384,
+          "pattern": "^(?!\\s)(?![\\s\\S]*\\s$)[\\s\\S]+$"
+        },
+        "signature": { "$ref": "#/$defs/signature" }
+      },
+      "description": "A signed, dated final human review decision bound to exact evaluation subject bytes by SHA-256. This schema does not establish reviewer identity or qualifications."
+    }
+  }
+}

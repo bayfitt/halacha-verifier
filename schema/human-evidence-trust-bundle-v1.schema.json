@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/bayfitt/halacha-verifier/blob/main/schema/human-evidence-trust-bundle-v1.schema.json",
+  "title": "Human Slop Audit human evidence trust bundle v1",
+  "description": "Strict registry shape for Ed25519 public keys and their declared principals and roles. The verifier must authenticate the trust bundle through its configured out-of-band trust root, reject revoked keys, and enforce the key-to-principal and role bindings. The bundle does not itself prove that identity or qualification enrollment was correctly performed.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "keys"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "keys": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/key" },
+      "description": "Key records. Consumers must additionally reject duplicate key_id values and apply revocation status at verification time."
+    }
+  },
+  "$defs": {
+    "stableId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+      "description": "Stable identifier using the HSA evidence identifier alphabet."
+    },
+    "role": {
+      "enum": ["source_language_reader", "formal_methods_reviewer"]
+    },
+    "key": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key_id",
+        "principal_id",
+        "public_key_base64",
+        "roles",
+        "status"
+      ],
+      "properties": {
+        "key_id": { "$ref": "#/$defs/stableId" },
+        "principal_id": { "$ref": "#/$defs/stableId" },
+        "public_key_base64": {
+          "type": "string",
+          "minLength": 44,
+          "maxLength": 44,
+          "pattern": "^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=$",
+          "description": "Canonical padded RFC 4648 base64 encoding of exactly 32 Ed25519 public-key bytes, including canonical pad bits. The verifier must decode and validate the key."
+        },
+        "roles": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/role" },
+          "description": "Roles this key may sign for its principal. Consumers must reject evidence whose role is not listed here."
+        },
+        "status": { "enum": ["active", "revoked"] }
+      },
+      "description": "A declared public-key binding. JSON Schema cannot enforce uniqueness of key_id across separate array entries or authenticate this binding."
+    }
+  }
+}

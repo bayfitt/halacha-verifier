@@ -1,0 +1,296 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/bayfitt/halacha-verifier/blob/main/schema/claim-review-bundle-v1.schema.json",
+  "title": "Halacha Verifier authenticated claim review v1 records",
+  "description": "Strict v1 schemas for claim review bundles, coordinator-signed assignments, signed stage submissions, and the externally trusted pseudonymous reviewer-key registry input.",
+  "oneOf": [
+    { "$ref": "#/$defs/claimReviewBundle" },
+    { "$ref": "#/$defs/assignmentManifest" },
+    { "$ref": "#/$defs/reviewSubmission" },
+    { "$ref": "#/$defs/reviewerKeyRegistry" }
+  ],
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,79}$"
+    },
+    "principalId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{0,79}$"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "dateTime": {
+      "type": "string",
+      "format": "date-time",
+      "minLength": 20,
+      "maxLength": 40
+    },
+    "signatureBase64": {
+      "type": "string",
+      "description": "Canonical padded RFC 4648 base64 encoding of exactly 64 Ed25519 signature bytes.",
+      "pattern": "^[A-Za-z0-9+/]{86}==$"
+    },
+    "reviewStage": {
+      "enum": ["source_review", "adversarial_review", "adjudication"]
+    },
+    "assignment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["assignment_id", "finding_id", "stage", "role", "principal"],
+      "properties": {
+        "assignment_id": { "$ref": "#/$defs/id" },
+        "finding_id": { "$ref": "#/$defs/id" },
+        "stage": { "$ref": "#/$defs/reviewStage" },
+        "role": { "$ref": "#/$defs/reviewStage" },
+        "principal": { "$ref": "#/$defs/principalId" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "stage": { "const": "source_review" } }, "required": ["stage"] },
+          "then": { "properties": { "role": { "const": "source_review" } } }
+        },
+        {
+          "if": { "properties": { "stage": { "const": "adversarial_review" } }, "required": ["stage"] },
+          "then": { "properties": { "role": { "const": "adversarial_review" } } }
+        },
+        {
+          "if": { "properties": { "stage": { "const": "adjudication" } }, "required": ["stage"] },
+          "then": { "properties": { "role": { "const": "adjudication" } } }
+        }
+      ]
+    },
+    "assignmentPayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "record_type",
+        "audit_id",
+        "package_sha256",
+        "reviewer_registry_sha256",
+        "issued_at",
+        "coordinator",
+        "assignments"
+      ],
+      "properties": {
+        "schema_version": { "const": 1 },
+        "record_type": { "const": "assignment_manifest" },
+        "audit_id": { "$ref": "#/$defs/id" },
+        "package_sha256": { "$ref": "#/$defs/sha256" },
+        "reviewer_registry_sha256": { "$ref": "#/$defs/sha256" },
+        "issued_at": { "$ref": "#/$defs/dateTime" },
+        "coordinator": { "$ref": "#/$defs/principalId" },
+        "assignments": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100000,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/assignment" }
+        }
+      }
+    },
+    "signedAssignmentManifest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["payload", "signature"],
+      "properties": {
+        "payload": { "$ref": "#/$defs/assignmentPayload" },
+        "signature": { "$ref": "#/$defs/signatureBase64" }
+      }
+    },
+    "issueResolution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["issue_id", "status", "reason", "source_submission_sha256", "adversarial_submission_sha256"],
+      "properties": {
+        "issue_id": { "$ref": "#/$defs/id" },
+        "status": {
+          "enum": ["accepted", "rejected", "partially_accepted", "unresolved", "escalated"]
+        },
+        "reason": { "type": "string", "minLength": 1, "maxLength": 8192, "pattern": "\\S" },
+        "source_submission_sha256": { "$ref": "#/$defs/sha256" },
+        "adversarial_submission_sha256": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "reviewCommon": {
+      "type": "object",
+      "properties": {
+        "schema_version": { "const": 1 },
+        "record_type": { "const": "review_submission" },
+        "submission_id": { "$ref": "#/$defs/id" },
+        "audit_id": { "$ref": "#/$defs/id" },
+        "finding_id": { "$ref": "#/$defs/id" },
+        "assignment_id": { "$ref": "#/$defs/id" },
+        "stage": { "$ref": "#/$defs/reviewStage" },
+        "role": { "$ref": "#/$defs/reviewStage" },
+        "principal": { "$ref": "#/$defs/principalId" },
+        "package_sha256": { "$ref": "#/$defs/sha256" },
+        "reviewer_registry_sha256": { "$ref": "#/$defs/sha256" },
+        "assignment_manifest_sha256": { "$ref": "#/$defs/sha256" },
+        "submitted_at": { "$ref": "#/$defs/dateTime" },
+        "decision": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 16384, "pattern": "\\S" },
+        "raised_issue_ids": {
+          "type": "array",
+          "uniqueItems": true,
+          "maxItems": 10000,
+          "items": { "$ref": "#/$defs/id" }
+        },
+        "issue_resolutions": {
+          "type": "array",
+          "uniqueItems": true,
+          "maxItems": 10000,
+          "items": { "$ref": "#/$defs/issueResolution" }
+        }
+      },
+      "required": [
+        "schema_version",
+        "record_type",
+        "submission_id",
+        "audit_id",
+        "finding_id",
+        "assignment_id",
+        "stage",
+        "role",
+        "principal",
+        "package_sha256",
+        "reviewer_registry_sha256",
+        "assignment_manifest_sha256",
+        "submitted_at",
+        "decision",
+        "summary",
+        "raised_issue_ids",
+        "issue_resolutions"
+      ]
+    },
+    "sourceReviewPayload": {
+      "unevaluatedProperties": false,
+      "allOf": [
+        { "$ref": "#/$defs/reviewCommon" },
+        {
+          "type": "object",
+          "properties": {
+            "stage": { "const": "source_review" },
+            "role": { "const": "source_review" },
+            "decision": { "enum": ["supported", "partially_supported", "not_supported", "unable_to_assess"] },
+            "issue_resolutions": { "maxItems": 0 }
+          }
+        }
+      ],
+      "if": {
+        "properties": { "decision": { "const": "supported" } },
+        "required": ["decision"]
+      },
+      "then": { "properties": { "raised_issue_ids": { "maxItems": 0 } } },
+      "else": { "properties": { "raised_issue_ids": { "minItems": 1 } } }
+    },
+    "adversarialReviewPayload": {
+      "unevaluatedProperties": false,
+      "allOf": [
+        { "$ref": "#/$defs/reviewCommon" },
+        {
+          "type": "object",
+          "properties": {
+            "stage": { "const": "adversarial_review" },
+            "role": { "const": "adversarial_review" },
+            "decision": { "enum": ["no_challenge", "challenge", "unable_to_assess"] },
+            "issue_resolutions": { "maxItems": 0 }
+          }
+        }
+      ],
+      "if": {
+        "properties": { "decision": { "const": "challenge" } },
+        "required": ["decision"]
+      },
+      "then": { "properties": { "raised_issue_ids": { "minItems": 1 } } },
+      "else": { "properties": { "raised_issue_ids": { "maxItems": 0 } } }
+    },
+    "adjudicationPayload": {
+      "unevaluatedProperties": false,
+      "allOf": [
+        { "$ref": "#/$defs/reviewCommon" },
+        {
+          "type": "object",
+          "properties": {
+            "stage": { "const": "adjudication" },
+            "role": { "const": "adjudication" },
+            "decision": { "enum": ["confirmed", "conditional", "not_confirmed", "unresolved", "escalated"] },
+            "raised_issue_ids": { "maxItems": 0 }
+          }
+        }
+      ]
+    },
+    "reviewSubmission": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["payload", "signature"],
+      "properties": {
+        "payload": {
+          "oneOf": [
+            { "$ref": "#/$defs/sourceReviewPayload" },
+            { "$ref": "#/$defs/adversarialReviewPayload" },
+            { "$ref": "#/$defs/adjudicationPayload" }
+          ]
+        },
+        "signature": { "$ref": "#/$defs/signatureBase64" }
+      }
+    },
+    "assignmentManifest": {
+      "$ref": "#/$defs/signedAssignmentManifest"
+    },
+    "claimReviewBundle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema_version", "record_type", "reviewer_registry_sha256", "assignment_manifest", "submissions"],
+      "properties": {
+        "schema_version": { "const": 1 },
+        "record_type": { "const": "claim_review_bundle" },
+        "reviewer_registry_sha256": { "$ref": "#/$defs/sha256" },
+        "assignment_manifest": { "$ref": "#/$defs/signedAssignmentManifest" },
+        "submissions": {
+          "type": "array",
+          "maxItems": 300000,
+          "items": { "$ref": "#/$defs/reviewSubmission" }
+        }
+      }
+    },
+    "reviewerKey": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["public_key", "roles", "active"],
+      "properties": {
+        "public_key": {
+          "type": "string",
+          "description": "Lowercase hexadecimal encoding of exactly 32 Ed25519 public-key bytes.",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "roles": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "enum": ["coordinator", "source_review", "adversarial_review", "adjudication"] }
+        },
+        "active": { "type": "boolean" }
+      }
+    },
+    "reviewerKeyRegistry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema_version", "record_type", "principals"],
+      "properties": {
+        "schema_version": { "const": 1 },
+        "record_type": { "const": "reviewer_key_registry" },
+        "principals": {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 100000,
+          "propertyNames": { "$ref": "#/$defs/principalId" },
+          "additionalProperties": { "$ref": "#/$defs/reviewerKey" }
+        }
+      }
+    }
+  }
+}

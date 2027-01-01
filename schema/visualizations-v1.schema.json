@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/bayfitt/halacha-verifier/blob/main/schema/visualizations-v1.schema.json",
+  "title": "HSA claim visualization manifest v1",
+  "description": "Lists derived claim graph artifacts for a site. This schema validates manifest shape only: it cannot prove that the package and verifier-report digests belong together or recompute a graph projection's self-hash. A runtime builder or consumer must verify those bindings. graph_json_sha256 and graph_mermaid_sha256 are file digests; graph_sha256 is the graph projection's internal self-hash. uniqueItems rejects identical rows; consumers must also reject duplicate audit/claim/finding identities when rows differ.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "graphs"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "graphs": {
+      "type": "array",
+      "description": "At most 100 graph artifact records. An empty list is valid.",
+      "maxItems": 100,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "audit_id",
+          "claim_id",
+          "finding_id",
+          "source_package_sha256",
+          "verifier_report_sha256",
+          "graph_sha256",
+          "graph_json_url",
+          "graph_json_sha256",
+          "graph_mermaid_url",
+          "graph_mermaid_sha256"
+        ],
+        "properties": {
+          "audit_id": {
+            "$ref": "#/$defs/package_id"
+          },
+          "claim_id": {
+            "$ref": "#/$defs/package_id"
+          },
+          "finding_id": {
+            "$ref": "#/$defs/package_id"
+          },
+          "source_package_sha256": {
+            "$ref": "#/$defs/sha256"
+          },
+          "verifier_report_sha256": {
+            "$ref": "#/$defs/sha256"
+          },
+          "graph_sha256": {
+            "$ref": "#/$defs/sha256"
+          },
+          "graph_json_url": {
+            "$ref": "#/$defs/graph_url"
+          },
+          "graph_json_sha256": {
+            "$ref": "#/$defs/sha256"
+          },
+          "graph_mermaid_url": {
+            "$ref": "#/$defs/graph_url"
+          },
+          "graph_mermaid_sha256": {
+            "$ref": "#/$defs/sha256"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "package_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "pattern": "^[a-z][a-z0-9_-]{0,79}(?![\\s\\S])",
+      "description": "Stable package identifier: lowercase ASCII letter first, followed by lowercase ASCII letters, digits, underscore, or hyphen."
+    },
+    "sha256": {
+      "type": "string",
+      "minLength": 64,
+      "maxLength": 64,
+      "pattern": "^[0-9a-f]{64}(?![\\s\\S])",
+      "description": "Exactly 64 lowercase hexadecimal SHA-256 characters."
+    },
+    "graph_url": {
+      "type": "string",
+      "minLength": 9,
+      "maxLength": 512,
+      "pattern": "^/graphs/[A-Za-z0-9_-][A-Za-z0-9._~-]*(?:/[A-Za-z0-9_-][A-Za-z0-9._~-]*)*(?![\\s\\S])",
+      "description": "A same-origin root-relative path beneath /graphs/. Scheme, host, query, fragment, percent escapes, backslash, empty segments, and dot segments are not allowed."
+    }
+  }
+}

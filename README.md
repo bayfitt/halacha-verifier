@@ -14,6 +14,8 @@ The package builder also emits claim-bound MM0/MM1 attachments for positive link
 
 This verifies relations among the propositions in the package. Each premise has an automated source-mapping record with an excerpt, locator, fingerprint and plain-language rationale. Claim schema version 6 also requires a bilingual meaning and assessed rationale for every formula atom, tied to its conclusion and premise occurrences. These automated assessments remain reviewable evidence, not theorems about translation or interpretation. Audit schema version 6 requires `material_claim_inventory_complete: true` as an editor's attestation that the submitted findings include every material claim. The checker verifies the field but cannot prove that no claim was omitted. It also does not prove that a Hebrew or Aramaic reading is faithful to the cited edition, implement a complete deontic logic, choose a halachic priority rule or issue a practical ruling. The modality tags keep facts, obligations, permissions and related claims distinct; they do not supply those rules. The current challenge configuration permits only `propext`, `Classical.choice` and `Quot.sound`; the paranoid comparator checks transitive axioms against that list.
 
+The repository also has a separate Rattle/AnTT check for the synthetic library-gap example. The pinned x86-64 compiler now passes the full five-stage pipeline against its exact 42-root logic manifest. This remains an experimental, detached proof lane: it does not gate package verification or public publishing, and the local model witness still has no typed connection to Rattle's function results. See the [Rattle check and its current gate](formal/rattle/README.md).
+
 Every material claim in a published item must have a checked formal result. Every premise/source pair and every formula atom must also have a pinned automated mapping assessment and bilingual reason. Missing, unsupported, conflicting or ambiguous mappings block publication. The package checker recomputes the analysis input and output hashes, but does not authenticate the analyzer or prove the reading is correct. See the [verification model](docs/verification-model.md) for the exact meanings of the formal results and the [release review](docs/release-review.md) for the publication gates.
 
 There is not yet a production Hebrew/Aramaic semantic analyzer. The current HSA workflow uses Luna Max agents only for scoped review assistance; it does not run self-hosted model inference on Debian, Doran, Modal or another host. Luna Max drafts remain supporting material and cannot serve as benchmark gold or production analyzer output. The required benchmark and approval gate are documented in the [semantic analyzer evaluation](docs/semantic-analyzer-evaluation.md).
@@ -60,7 +62,22 @@ The command adds deterministic MM0 source attachments for eligible positive link
 
 `verify` replays every Lean proof and formula-derived cvc5 check, plus every attached MM0 reference-checker check that the package declares. MM0 is conditional: it covers only eligible positive links in the bounded fragment above. The report and JSON output identify which checks ran. A passing replay proves the packaged propositions and encoded relations pass these checkers; it does not prove the source reading or that the editor included every material claim.
 
-The Lean/cvc5 replay runs locally on Linux x86_64. Modal is the default place for full builds that need clean space or additional compute. Run the repository-tracked pipeline from the repository root with `modal run scripts/modal_verify.py`; it uses the shared Cargo cache, saves command and checker provenance, and retrieves digest-checked artifacts. See `docs/build-toolchain.md`.
+The Lean/cvc5 replay runs locally on Linux x86_64. Modal remains an optional route for full builds that need clean space or additional compute. When a task selects Modal, run the repository-tracked pipeline from the repository root with `modal run scripts/modal_verify.py`; it uses the shared Cargo cache, saves command and checker provenance, and retrieves digest-checked artifacts. See `docs/build-toolchain.md`.
+
+## Export a claim graph
+
+```sh
+halacha-verifier graph-export AUDIT.zip CLAIM_ID --output-dir graph/CLAIM_ID
+halacha-verifier graph-export-all AUDIT.zip --output-dir graph/AUDIT
+```
+
+Both commands require an exact ZIP and rerun its full verifier. The batch command verifies once, then writes one `graph.json` and deterministic Mermaid source `graph.mmd` per claim. Outputs are detached derived views and never rulings. During a Site build, the feed builder runs the batch command once per accepted package, checks each graph against the package and verifier report, and writes `visualizations.json` plus digest-qualified graph files. The bilingual Site lazily checks and displays those graphs as accessible text and browser-created SVG; Mermaid is available as a source download and is never executed in the page. The checked-in analyzer registry currently approves no production analyzer, so the public audit list and graph manifest are empty. See the [claim review and visualization design](docs/claim-review-and-visualization-design.md).
+
+## Authenticated public review
+
+Every nonempty public audit feed requires one signed review bundle at `dist/reviews/<audit_id>.json` per audit and a reviewer registry stored outside `dist`. Set `HSA_REVIEWER_REGISTRY` to that external registry and `HSA_REVIEWER_REGISTRY_SHA256` to its canonical JSON SHA-256 from protected deployment configuration. The bundle is bound to the exact ZIP, finding inventory, package issue links, signed assignment manifest, and reviewer registry. V1 requires distinct source, adversarial, and adjudication reviewers for every finding; unresolved or escalated issues block release. Signature checks authenticate key use, while identity, qualifications, role scope, conflicts, and revocation still require an external enrollment process. The current checkout has no production analyzer approval or configured human registry, so only synthetic fixtures exercise the nonempty review path and the checked-in public feed remains empty. See the [review protocol](docs/claim-review-protocol-v1.md).
+
+The builder also emits `dist/review-manifest.json`, a deterministic index sorted by audit ID that binds each public audit to its package SHA-256, protected reviewer-registry SHA-256, same-origin bundle URL, and exact sidecar-byte SHA-256. The UI checks that the index covers exactly the loaded public audits and that package digests match before exposing a bundle link. The index itself is unsigned; its digest is a download consistency check, while cryptographic signatures live in each review bundle. `build_feeds.py --check` rejects a stale index or review-bundle set.
 
 ## Find review candidates
 
@@ -89,5 +106,7 @@ The library example is fictional and demonstrates only how an added premise can 
 ## Code and contribution
 
 The original project code is dual licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE). Third-party texts and translations retain their own licensing and attribution.
+
+The planned business model keeps published audit evidence and replayable results free, with possible paid institutional workflow, hosting, integration, and support. See the [monetization and editorial independence policy](docs/monetization-and-editorial-independence.md) and its [unpriced pilot quote template](docs/paid-pilot-brief.md); paid access cannot change a finding or bypass a review gate.
 
 GitHub Actions runs the Rust and Site checks, replays the synthetic package through the Site gate, checks the Lean core with its paranoid comparator, and replays both the standalone MM0 smoke fixture and the claim-bound package proof. The synthetic example is only a logic demonstration; no real halachic audit is currently included in the Site feed.
