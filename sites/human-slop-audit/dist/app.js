@@ -7,6 +7,24 @@
     en: { all: "All findings", supported: "Supported", conditional: "Conditional", logical_gap: "Logical gap", contradiction: "Contradiction", internal_inconsistency: "Internal inconsistency", finding: "Finding", claim: "CLAIM", download: "Download the proof package", claimDownload: "Download the proof package for claim", source: "Sources", coverage: "Coverage of the full work", coverageNotice: "The unit list, completion assertion, and unit statuses are supplied by the editor; the logic checker does not confirm that every unit is present or audited.", claimInventory: "Material-claim inventory: editor attested complete. The verifier checks submitted claims only and cannot prove that none were omitted.", sourceAnalysis: "Automated source analysis", sourceAnalysisLimit: "The trace and hashes are checked; they do not prove that the reading is correct.", unitCount: "units", noMatches: "No checked audits match that search.", loadFailure: "The audits could not be verified and are not being shown.", errorTitle: "THE FEED COULD NOT BE VERIFIED", errorHeading: "The audits are unavailable right now.", errorBody: "No audit has been shown because its data could not be checked.", queued: "Queued", in_review: "In review", audited: "Editor marked audited", excluded: "Excluded", sourceId: "Publisher source ID", parentUnit: "Parent unit" },
     he: { all: "כל הממצאים", supported: "נתמך", conditional: "מותנה", logical_gap: "פער לוגי", contradiction: "סתירה", internal_inconsistency: "חוסר עקביות פנימי", finding: "ממצא", claim: "טענה", download: "להורדת חבילת ההוכחות", claimDownload: "להורדת חבילת ההוכחות לטענה", source: "מקורות", coverage: "יחידות החיבור", coverageNotice: "רשימת היחידות, הצהרת השלמות ומצבי היחידות נמסרו בידי העורך; בודק ההיגיון אינו מאשר שכל היחידות כלולות או שנבדקו.", claimInventory: "מלאי הטענות המהותיות: העורך הצהיר שהוא שלם. המאמת בודק רק את הטענות שהוגשו ואינו יכול להוכיח שלא הושמטה טענה.", sourceAnalysis: "ניתוח מקורות אוטומטי", sourceAnalysisLimit: "העקבה והגיבובים נבדקו; אין בכך הוכחה שהקריאה נכונה.", unitCount: "יחידות", noMatches: "לא נמצאו בדיקות מתאימות לחיפוש.", loadFailure: "לא ניתן לאמת את הבדיקות ולכן הן אינן מוצגות.", errorTitle: "לא ניתן לאמת את העדכון", errorHeading: "הבדיקות אינן זמינות כעת.", errorBody: "בדיקות לא הוצגו משום שלא ניתן לבדוק את הנתונים שלהן.", queued: "בתור", in_review: "בבדיקה", audited: "סומנה כנבדקת בידי העורך", excluded: "הוחרגה", sourceId: "מזהה המקור אצל המוציא לאור", parentUnit: "יחידת אב" }
   };
+  const reviewBundleLabels = {
+    en: {
+      link: "Signed review bundle",
+      linkAria: "Download the signed review bundle JSON. Manifest-listed SHA-256",
+      digest: "Bundle SHA-256 (manifest)",
+      loading: "Checking the public review manifest…",
+      manifestFailure: "Signed review bundle unavailable: the public review manifest is missing or invalid.",
+      noMatch: "No signed review bundle matches this audit package."
+    },
+    he: {
+      link: "חבילת ביקורת חתומה",
+      linkAria: "הורדת קובץ JSON של חבילת הביקורת החתומה. גיבוב SHA-256 לפי המניפסט",
+      digest: "SHA-256 של חבילת הביקורת לפי המניפסט",
+      loading: "בודק את מניפסט הביקורות הציבורי…",
+      manifestFailure: "חבילת ביקורת חתומה אינה זמינה: מניפסט הביקורות הציבורי חסר או אינו תקין.",
+      noMatch: "לא נמצאה במניפסט חבילת ביקורת חתומה התואמת לחבילת בדיקה זו."
+    }
+  };
   const queueLabels = {
     en: { all: "All queue statuses", queued: "Queued", in_review: "In review", audited: "Published audit", excluded: "Excluded", units: "publication units", authorPending: "No publisher-checked author or institution", publishedItem: "Open published item", auditResult: "Open checked audit", noMatches: "No publication units match this search.", loadFailure: "The review queue could not be verified.", emptyTitle: "NO QUEUE ITEMS MATCH", emptyBody: "Try another title, author or queue status.", errorTitle: "THE QUEUE COULD NOT BE VERIFIED", errorBody: "Queue metadata is unavailable because its inventory, author evidence, unit boundaries or source links failed validation.", contributorRoles: { author: "Author", publisher: "Publisher", editor: "Editor", translator: "Translator", commentator: "Commentator", source_text_author: "Source text author", source_text_provider: "Source text provider", unknown: "Unknown role" }, contributorEntities: { human: "person", institution: "institution", system: "system", unknown: "unknown entity" }, evidenceStates: { publisher_page_checked: "publisher page checked", feed_observed: "feed metadata only", unverified: "unverified" }, boundaryKinds: { publisher_contents_entry: "Publisher contents entry", page_range: "Page range", section_heading: "Section heading", reply_letter: "Reply letter", whole_document: "Whole document", editorial_boundary: "Editorial boundary", other: "Other boundary" }, attributionEvidence: "Attribution evidence", boundaryEvidence: "Unit boundary evidence", evidenceLink: "Open evidence page", bylineText: "Publisher byline record", boundaryText: "Recorded unit boundary" },
     he: { all: "כל מצבי התור", queued: "בתור", in_review: "בבדיקה", audited: "ביקורת שפורסמה", excluded: "הוחרגה", units: "יחידות פרסום", authorPending: "טרם נבדק מחבר או מוסד בדף המוציא לאור", publishedItem: "לפתיחת הפרסום", auditResult: "לפתיחת הביקורת שנבדקה", noMatches: "לא נמצאו יחידות פרסום מתאימות לחיפוש.", loadFailure: "לא ניתן לאמת את תור הבדיקה.", emptyTitle: "אין פריטים מתאימים בתור", emptyBody: "נסו כותרת, מחבר או מצב אחר.", errorTitle: "לא ניתן לאמת את התור", errorBody: "מטא־נתוני התור אינם זמינים משום שרשימת הפריטים, ראיות הייחוס, גבולות היחידה או קישורי המקור לא עברו בדיקה.", contributorRoles: { author: "מחבר/ת", publisher: "מוציא/ה לאור", editor: "עורך/ת", translator: "מתרגם/ת", commentator: "פרשן/נית", source_text_author: "מחבר/ת המקור", source_text_provider: "ספק הטקסט המקורי", unknown: "תפקיד לא ידוע" }, contributorEntities: { human: "אדם", institution: "מוסד", system: "מערכת", unknown: "ישות לא ידועה" }, evidenceStates: { publisher_page_checked: "נבדק בדף המוציא לאור", feed_observed: "מטא־נתוני הזנה בלבד", unverified: "לא אומת" }, boundaryKinds: { publisher_contents_entry: "רשומת תוכן אצל המוציא לאור", page_range: "טווח עמודים", section_heading: "כותרת סעיף", reply_letter: "מכתב תשובה", whole_document: "המסמך כולו", editorial_boundary: "גבול עריכתי", other: "גבול אחר" }, attributionEvidence: "ראיות לייחוס", boundaryEvidence: "ראיות לגבולות היחידה", evidenceLink: "פתיחת דף הראיות", bylineText: "רשומת הייחוס של המוציא לאור", boundaryText: "גבול היחידה המתועד" }
@@ -31,8 +49,78 @@
     en: "Quotations come from my personal database. Sefaria links are provided for reference. I cannot guarantee that every letter matches.",
     he: "הציטוטים לקוחים ממסד הנתונים האישי שלי. קישורים לספריא מובאים לעיון. איני יכול להבטיח התאמה של כל אות ואות."
   };
-  const claimIdPattern = /^[a-z][a-z0-9_-]{0,79}$/;
+  const graphLabels = {
+    en: {
+      summary: "Claim graph · derived evidence view",
+      authority: "Derived evidence view. It has no halakhic ruling authority.",
+      loading: "Loading graph evidence…",
+      openToLoad: "Open to load the graph evidence.",
+      manifestFailure: "Claim graph unavailable: the graph manifest could not be verified.",
+      bindingFailure: "Claim graph unavailable: its manifest row does not bind uniquely to this audit package.",
+      loadFailure: "Claim graph unavailable: its data or digest checks failed.",
+      graphTitle: "Claim evidence graph",
+      graphDescription: "A visual view of the claim, premises, passages, formula atoms, finding, and their recorded links. The ordered premise list follows.",
+      textualView: "Textual evidence view",
+      nodes: "Graph records",
+      premiseOrder: "Ordered inference premises",
+      noPremises: "No premise records were listed for this inference.",
+      packageDigest: "Source package SHA-256",
+      reportDigest: "Verifier report SHA-256",
+      graphDigest: "Graph projection SHA-256",
+      graphFileDigest: "Graph JSON file SHA-256",
+      mermaidDownload: "Download Mermaid source",
+      claimNode: "Claim",
+      findingNode: "Finding",
+      premiseNode: "Premise",
+      passageNode: "Passage",
+      atomNode: "Formula atom",
+      inference: "Inference",
+      findingForClaim: "Finding for claim",
+      passageSupportsPremise: "Passage supports premise",
+      formulaUsesAtom: "Formula uses atom"
+    },
+    he: {
+      summary: "גרף הטענה · תצוגת ראיות נגזרת",
+      authority: "תצוגת ראיות נגזרת. אין לה סמכות פסיקה הלכתית.",
+      loading: "טוען את ראיות הגרף…",
+      openToLoad: "פתחו כדי לטעון את ראיות הגרף.",
+      manifestFailure: "גרף הטענה אינו זמין: לא ניתן לאמת את רשימת הגרפים.",
+      bindingFailure: "גרף הטענה אינו זמין: רשומת המניפסט אינה קשורה באופן ייחודי לחבילת הבדיקה הזו.",
+      loadFailure: "גרף הטענה אינו זמין: נתוניו או בדיקות הגיבוב שלו נכשלו.",
+      graphTitle: "גרף ראיות הטענה",
+      graphDescription: "תצוגה חזותית של הטענה, הנחות, מובאות, אטומי נוסחה, ממצא והקשרים המתועדים ביניהם. אחריה מופיעה רשימת ההנחות לפי הסדר.",
+      textualView: "תצוגת ראיות טקסטואלית",
+      nodes: "רשומות הגרף",
+      premiseOrder: "הנחות ההיסק לפי הסדר",
+      noPremises: "לא נרשמו הנחות להיסק זה.",
+      packageDigest: "SHA-256 של חבילת המקור",
+      reportDigest: "SHA-256 של דוח המאמת",
+      graphDigest: "SHA-256 של גרף ההיטל",
+      graphFileDigest: "SHA-256 של קובץ JSON של הגרף",
+      mermaidDownload: "הורדת מקור Mermaid",
+      claimNode: "טענה",
+      findingNode: "ממצא",
+      premiseNode: "הנחה",
+      passageNode: "מובאה",
+      atomNode: "אטום נוסחה",
+      inference: "היסק",
+      findingForClaim: "ממצא עבור טענה",
+      passageSupportsPremise: "מובאה תומכת בהנחה",
+      formulaUsesAtom: "נוסחה משתמשת באטום"
+    }
+  };
+  const claimIdPattern = /^[a-z][a-z0-9_-]{0,79}(?![\s\S])/;
   const linkIdPattern = /^[a-z][a-z0-9_-]{0,79}$/;
+  const maxGraphRecords = 500;
+  const maxGraphSourceIdsPerEdge = 128;
+  const maxGraphSourceReferences = 4096;
+  const maxGraphLabelBytes = 4096;
+  const maxGraphTotalLabelBytes = 128 * 1024;
+  const maxGraphArtifactBytes = 2 * 1024 * 1024;
+  const maxGraphManifestBytes = 256 * 1024;
+  const maxReviewManifestBytes = 256 * 1024;
+  const maxGraphCacheBytes = 8 * 1024 * 1024;
+  const maxConcurrentGraphLoads = 4;
   const unitKinds = new Set(["whole_work","complete_siman","complete_teshuvah","self_contained_chapter","standalone_essay"]);
   const queueKinds = new Set(["biographical_essay","complete_siman","complete_teshuvah","correction","editorial","editorial_notices","eulogy","historical_essay","research_essay","response","self_contained_chapter","standalone_essay","textual_study","whole_work"]);
   const completeQueueKinds = new Set(["complete_siman","complete_teshuvah","self_contained_chapter","standalone_essay","whole_work"]);
@@ -47,6 +135,18 @@
   let items = [];
   let loadError = false;
   let auditDataLoaded = false;
+  let visualizationManifest = null;
+  let visualizationReady = false;
+  let visualizationError = false;
+  let reviewManifest = null;
+  let reviewManifestReady = false;
+  let reviewManifestError = false;
+  const graphLoadCache = new Map();
+  let graphCacheBytes = 0;
+  let activeGraphLoads = 0;
+  const graphLoadWaiters = [];
+  let activeGraphDetails = null;
+  let graphRenderCounter = 0;
   let queueIssues = [];
   let queueLoadError = false;
   let queueLoaded = false;
@@ -307,6 +407,585 @@
     if (text !== undefined) node.textContent = text;
     return node;
   }
+  function isSha256(value) {
+    return typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
+  }
+  function hasExactObjectKeys(value, expectedKeys) {
+    if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+    const keys = Object.keys(value);
+    return keys.length === expectedKeys.length && expectedKeys.every(key => Object.prototype.hasOwnProperty.call(value, key));
+  }
+  function isReviewAuditId(value) {
+    return typeof value === "string" && claimIdPattern.test(value);
+  }
+  function isSafeGraphAssetUrl(value, origin) {
+    if (typeof value !== "string" || value.length > 512 || !value.startsWith("/graphs/") || /[%\\?#\u0000-\u0020\u007f]/.test(value)) return false;
+    const segments = value.slice(1).split("/");
+    if (segments.some(segment => !segment || segment === "." || segment === ".." || !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(segment))) return false;
+    try {
+      const url = new URL(value, origin);
+      return url.origin === origin && url.pathname === value && !url.search && !url.hash && !url.username && !url.password;
+    } catch (_) {
+      return false;
+    }
+  }
+  function validVisualizationManifest(manifest) {
+    if (!manifest || manifest.schema_version !== 1 || !Array.isArray(manifest.graphs) || manifest.graphs.length > 100) throw new Error("Invalid graph manifest");
+    const identities = new Set();
+    for (const row of manifest.graphs) {
+      if (!row || !claimIdPattern.test(row.audit_id || "") || !claimIdPattern.test(row.claim_id || "") || !claimIdPattern.test(row.finding_id || "")) throw new Error("Invalid graph identity");
+      for (const field of ["source_package_sha256", "verifier_report_sha256", "graph_sha256", "graph_json_sha256", "graph_mermaid_sha256"]) if (!isSha256(row[field])) throw new Error("Invalid graph digest");
+      if (!isSafeGraphAssetUrl(row.graph_json_url, location.origin) || !isSafeGraphAssetUrl(row.graph_mermaid_url, location.origin)) throw new Error("Unsafe graph artifact URL");
+      const identity = row.audit_id + "\u0000" + row.claim_id + "\u0000" + row.finding_id;
+      if (identities.has(identity)) throw new Error("Duplicate graph identity");
+      identities.add(identity);
+    }
+    return manifest;
+  }
+  function validReviewManifest(manifest) {
+    if (!hasExactObjectKeys(manifest, ["schema_version", "record_type", "audits"]) || manifest.schema_version !== 1 || manifest.record_type !== "public_review_manifest" || !Array.isArray(manifest.audits) || manifest.audits.length > 1000) throw new Error("Invalid review manifest");
+    const auditIds = new Set();
+    let previousAuditId = "";
+    for (const row of manifest.audits) {
+      if (!hasExactObjectKeys(row, ["audit_id", "package_sha256", "reviewer_registry_sha256", "bundle_url", "bundle_sha256"]) || !isReviewAuditId(row.audit_id) || auditIds.has(row.audit_id)) throw new Error("Invalid or duplicate review audit ID");
+      if (previousAuditId && row.audit_id <= previousAuditId) throw new Error("Review manifest audit rows are not sorted");
+      if (!isSha256(row.package_sha256) || !isSha256(row.reviewer_registry_sha256) || !isSha256(row.bundle_sha256)) throw new Error("Invalid review manifest digest");
+      if (row.bundle_url !== "/reviews/" + row.audit_id + ".json") throw new Error("Invalid review bundle URL");
+      auditIds.add(row.audit_id);
+      previousAuditId = row.audit_id;
+    }
+    return manifest;
+  }
+  function findVisualizationMatch(rows, item, finding) {
+    const matches = rows.filter(row => row.audit_id === item.id && row.finding_id === finding.id);
+    if (matches.length === 0) return { row: null, reason: "missing" };
+    if (matches.length !== 1) return { row: null, reason: "duplicate" };
+    if (matches[0].source_package_sha256 !== item.package.sha256) return { row: null, reason: "package" };
+    return { row: matches[0], reason: "matched" };
+  }
+  function findReviewManifestMatch(rows, item) {
+    const matches = rows.filter(row => row.audit_id === item.id);
+    if (matches.length === 0) return { row: null, reason: "missing" };
+    if (matches.length !== 1) return { row: null, reason: "duplicate" };
+    if (matches[0].package_sha256 !== item.package.sha256) return { row: null, reason: "package" };
+    return { row: matches[0], reason: "matched" };
+  }
+  function validateReviewManifestAuditBindings(manifest, audits) {
+    if (!manifest || !Array.isArray(manifest.audits) || !Array.isArray(audits)) throw new Error("Review manifest audit binding inputs are invalid");
+    const feedIds = audits.map(item => item.id).sort();
+    const manifestIds = manifest.audits.map(row => row.audit_id);
+    if (feedIds.length !== manifestIds.length || feedIds.some((id, index) => id !== manifestIds[index])) throw new Error("Review manifest audit IDs do not match the public audit feed");
+    for (const item of audits) {
+      if (findReviewManifestMatch(manifest.audits, item).reason !== "matched") throw new Error("Review manifest package digest does not match the public audit feed");
+    }
+    return manifest;
+  }
+  function bindReviewManifestToLoadedAudits() {
+    if (!auditDataLoaded || !reviewManifestReady || reviewManifestError || !reviewManifest) return;
+    try {
+      validateReviewManifestAuditBindings(reviewManifest, itemsByLanguage.en);
+    } catch (_) {
+      reviewManifest = null;
+      reviewManifestError = true;
+    }
+  }
+  function graphBindingMatches(graph, row, item, finding) {
+    return Boolean(graph && graph.schema_version === 1 && graph.audit_id === item.id && graph.audit_id === row.audit_id && graph.claim_id === row.claim_id && graph.finding_id === finding.id && graph.finding_id === row.finding_id && graph.source_package_sha256 === item.package.sha256 && graph.source_package_sha256 === row.source_package_sha256 && graph.verifier_report_sha256 === row.verifier_report_sha256 && graph.graph_sha256 === row.graph_sha256);
+  }
+  function graphLoadCacheKey(row, item, finding) {
+    return JSON.stringify([
+      row.graph_json_url,
+      row.graph_json_sha256,
+      row.audit_id,
+      row.claim_id,
+      row.finding_id,
+      row.source_package_sha256,
+      row.verifier_report_sha256,
+      row.graph_sha256,
+      item.id,
+      item.package.sha256,
+      finding.id
+    ]);
+  }
+  function getGraphCacheEntry(cacheKey) {
+    const entry = graphLoadCache.get(cacheKey);
+    if (!entry) return null;
+    graphLoadCache.delete(cacheKey);
+    graphLoadCache.set(cacheKey, entry);
+    return entry;
+  }
+  function deleteGraphCacheEntry(cacheKey, expectedEntry) {
+    const entry = graphLoadCache.get(cacheKey);
+    if (!entry || (expectedEntry && entry !== expectedEntry)) return false;
+    graphLoadCache.delete(cacheKey);
+    graphCacheBytes -= entry.size || 0;
+    return true;
+  }
+  function retainGraphCacheEntry(cacheKey, entry, byteLength) {
+    if (!Number.isSafeInteger(byteLength) || byteLength < 0 || byteLength > maxGraphCacheBytes) {
+      deleteGraphCacheEntry(cacheKey, entry);
+      return false;
+    }
+    if (graphLoadCache.get(cacheKey) !== entry) return false;
+    graphCacheBytes -= entry.size || 0;
+    entry.size = 0;
+    while (graphCacheBytes + byteLength > maxGraphCacheBytes) {
+      let oldestReadyKey = null;
+      for (const [candidateKey, candidate] of graphLoadCache) {
+        if (candidateKey !== cacheKey && candidate.size > 0) {
+          oldestReadyKey = candidateKey;
+          break;
+        }
+      }
+      if (oldestReadyKey === null) break;
+      deleteGraphCacheEntry(oldestReadyKey);
+    }
+    if (graphCacheBytes + byteLength > maxGraphCacheBytes) return false;
+    entry.size = byteLength;
+    graphCacheBytes += byteLength;
+    getGraphCacheEntry(cacheKey);
+    return true;
+  }
+  async function withGraphLoadSlot(load) {
+    if (activeGraphLoads >= maxConcurrentGraphLoads) {
+      await new Promise(resolve => graphLoadWaiters.push(resolve));
+    } else {
+      activeGraphLoads += 1;
+    }
+    try {
+      return await load();
+    } finally {
+      const next = graphLoadWaiters.shift();
+      if (next) next();
+      else activeGraphLoads -= 1;
+    }
+  }
+  function addGraphLabelBytes(label, budget) {
+    if (!label || typeof label.en !== "string" || typeof label.he !== "string") throw new Error("Invalid bilingual graph label");
+    for (const value of [label.en, label.he]) {
+      const byteLength = new TextEncoder().encode(value).byteLength;
+      if (byteLength > maxGraphLabelBytes) throw new Error("Graph label exceeds its size limit");
+      budget.total += byteLength;
+      if (budget.total > maxGraphTotalLabelBytes) throw new Error("Graph labels exceed their total size limit");
+    }
+  }
+  function orderedInferencePremises(edge, nodeById) {
+    return edge.from.map(id => nodeById.get(id));
+  }
+  function graphDigestContents(graph) {
+    const nodes = graph.nodes.map(node => {
+      const value = { id: node.id, kind: node.kind, label: { en: node.label.en, he: node.label.he }, canonical_ref: node.canonical_ref };
+      if (Object.prototype.hasOwnProperty.call(node, "passage")) value.passage = { claim_id: node.passage.claim_id, premise_id: node.passage.premise_id, source_id: node.passage.source_id, locator: node.passage.locator, language: node.passage.language, excerpt_sha256: node.passage.excerpt_sha256 };
+      if (Object.prototype.hasOwnProperty.call(node, "atom")) value.atom = { id: node.atom.id, modality: node.atom.modality };
+      if (Object.prototype.hasOwnProperty.call(node, "finding_status")) value.finding_status = node.finding_status;
+      if (Object.prototype.hasOwnProperty.call(node, "first_issue_link_id")) value.first_issue_link_id = node.first_issue_link_id;
+      return value;
+    });
+    const edges = graph.edges.map(edge => {
+      const value = { id: edge.id, kind: edge.kind, from: edge.from, to: edge.to };
+      if (Object.prototype.hasOwnProperty.call(edge, "relation")) value.relation = edge.relation;
+      if (Object.prototype.hasOwnProperty.call(edge, "status")) value.status = edge.status;
+      if (Object.prototype.hasOwnProperty.call(edge, "source_assessment")) value.source_assessment = edge.source_assessment;
+      if (Object.prototype.hasOwnProperty.call(edge, "label")) value.label = { en: edge.label.en, he: edge.label.he };
+      value.canonical_ref = edge.canonical_ref;
+      return value;
+    });
+    return {
+      schema_version: graph.schema_version,
+      projection_id: graph.projection_id,
+      audit_id: graph.audit_id,
+      claim_id: graph.claim_id,
+      finding_id: graph.finding_id,
+      source_package_sha256: graph.source_package_sha256,
+      verifier_report_sha256: graph.verifier_report_sha256,
+      nodes,
+      edges
+    };
+  }
+  function validateGraphShape(graph, row, item, finding) {
+    if (!graphBindingMatches(graph, row, item, finding) || !isSha256(graph.graph_sha256) || typeof graph.projection_id !== "string" || !/^g_[a-f0-9]{64}$/.test(graph.projection_id)) throw new Error("Graph binding mismatch");
+    const allowedRootKeys = ["schema_version", "projection_id", "audit_id", "claim_id", "finding_id", "source_package_sha256", "verifier_report_sha256", "nodes", "edges", "graph_sha256"];
+    if (Object.keys(graph).some(key => !allowedRootKeys.includes(key))) throw new Error("Unknown graph projection field");
+    if (!Array.isArray(graph.nodes) || graph.nodes.length > maxGraphRecords || !Array.isArray(graph.edges) || graph.edges.length > maxGraphRecords) throw new Error("Invalid graph record lists");
+    const nodeById = new Map();
+    const nodeKinds = new Set(["claim", "finding", "premise", "passage", "atom"]);
+    const labelBudget = { total: 0 };
+    let claimCount = 0;
+    let findingCount = 0;
+    for (const node of graph.nodes) {
+      if (!node || typeof node.id !== "string" || !/^[a-z]_[a-f0-9]{64}$/.test(node.id) || nodeById.has(node.id) || !nodeKinds.has(node.kind) || !node.label || typeof node.label.en !== "string" || typeof node.label.he !== "string" || typeof node.canonical_ref !== "string") throw new Error("Invalid graph node");
+      if (Object.keys(node).some(key => !["id", "kind", "label", "canonical_ref", "passage", "atom", "finding_status", "first_issue_link_id"].includes(key))) throw new Error("Unknown graph node field");
+      addGraphLabelBytes(node.label, labelBudget);
+      nodeById.set(node.id, node);
+      if (node.kind === "claim") claimCount += 1;
+      if (node.kind === "finding") findingCount += 1;
+    }
+    const edgeKinds = new Set(["finding_for_claim", "passage_supports_premise", "formula_uses_atom", "inference"]);
+    const edgeIds = new Set();
+    const passageEdgeSources = new Map();
+    const atomEdgeTargets = new Set();
+    let findingEdgeCount = 0;
+    let inferenceCount = 0;
+    let totalSourceReferences = 0;
+    for (const edge of graph.edges) {
+      if (!edge || typeof edge.id !== "string" || !/^e_[a-f0-9]{64}$/.test(edge.id) || !edgeKinds.has(edge.kind) || !Array.isArray(edge.from) || edge.from.length === 0 || typeof edge.to !== "string" || typeof edge.canonical_ref !== "string") throw new Error("Invalid graph edge");
+      if (edgeIds.has(edge.id)) throw new Error("Duplicate graph edge ID");
+      edgeIds.add(edge.id);
+      if (edge.from.length > maxGraphSourceIdsPerEdge || new Set(edge.from).size !== edge.from.length) throw new Error("Invalid graph source list");
+      totalSourceReferences += edge.from.length;
+      if (totalSourceReferences > maxGraphSourceReferences) throw new Error("Graph exceeds its total source reference limit");
+      if (edge.from.includes(edge.to)) throw new Error("Graph edge cannot target one of its sources");
+      if (edge.kind !== "inference" && edge.from.length !== 1) throw new Error("Non-inference edge must have one source");
+      if (edge.kind === "inference" && (!edge.label || typeof edge.label.en !== "string" || typeof edge.label.he !== "string")) throw new Error("Inference edge has no bilingual reason");
+      if (Object.keys(edge).some(key => !["id", "kind", "from", "to", "relation", "status", "source_assessment", "label", "canonical_ref"].includes(key))) throw new Error("Unknown graph edge field");
+      if (Object.prototype.hasOwnProperty.call(edge, "label")) addGraphLabelBytes(edge.label, labelBudget);
+      if (edge.from.some(id => !nodeById.has(id)) || !nodeById.has(edge.to)) throw new Error("Graph edge references a missing node");
+      const sourceKinds = edge.from.map(id => nodeById.get(id).kind);
+      const targetKind = nodeById.get(edge.to).kind;
+      const endpointsMatch = edge.kind === "finding_for_claim"
+        ? sourceKinds.length === 1 && sourceKinds[0] === "claim" && targetKind === "finding"
+        : edge.kind === "passage_supports_premise"
+          ? sourceKinds.length === 1 && sourceKinds[0] === "passage" && targetKind === "premise"
+          : edge.kind === "formula_uses_atom"
+            ? sourceKinds.length === 1 && ["claim", "premise"].includes(sourceKinds[0]) && targetKind === "atom"
+            : sourceKinds.every(kind => ["claim", "premise"].includes(kind)) && ["claim", "premise"].includes(targetKind);
+      if (!endpointsMatch) throw new Error("Graph edge endpoint kinds do not match its kind");
+      if (edge.kind === "finding_for_claim") findingEdgeCount += 1;
+      if (edge.kind === "passage_supports_premise") {
+        const passageId = edge.from[0];
+        passageEdgeSources.set(passageId, (passageEdgeSources.get(passageId) || 0) + 1);
+      }
+      if (edge.kind === "formula_uses_atom") atomEdgeTargets.add(edge.to);
+      if (edge.kind === "inference") inferenceCount += 1;
+    }
+    for (const node of graph.nodes) {
+      if (node.kind === "passage" && passageEdgeSources.get(node.id) !== 1) throw new Error("Passage node must have exactly one premise edge");
+      if (node.kind === "atom" && !atomEdgeTargets.has(node.id)) throw new Error("Formula atom node is not used by any formula");
+    }
+    if (claimCount !== 1 || findingCount !== 1 || findingEdgeCount !== 1 || inferenceCount < 1) throw new Error("Incomplete graph projection");
+    return nodeById;
+  }
+  async function sha256Hex(bytes) {
+    const digest = await crypto.subtle.digest("SHA-256", bytes);
+    return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+  }
+  async function readGraphBytes(response, maxBytes = maxGraphArtifactBytes, artifactName = "Graph artifact") {
+    if (!response.body || typeof response.body.getReader !== "function") throw new Error("Graph response streaming is unavailable");
+    const reader = response.body.getReader();
+    const chunks = [];
+    let total = 0;
+    try {
+      while (true) {
+        const part = await reader.read();
+        if (part.done) break;
+        total += part.value.byteLength;
+        if (total > maxBytes) {
+          await reader.cancel();
+          throw new Error(artifactName + " exceeds its size limit");
+        }
+        chunks.push(part.value);
+      }
+    } finally {
+      reader.releaseLock();
+    }
+    const bytes = new Uint8Array(total);
+    let offset = 0;
+    for (const chunk of chunks) {
+      bytes.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+    return bytes;
+  }
+  async function readGraphManifest(response) {
+    const bytes = await readGraphBytes(response, maxGraphManifestBytes, "Graph manifest");
+    return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+  }
+  async function readReviewManifest(response) {
+    const bytes = await readGraphBytes(response, maxReviewManifestBytes, "Review manifest");
+    return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+  }
+  async function loadGraphProjection(row, item, finding) {
+    const cacheKey = graphLoadCacheKey(row, item, finding);
+    const cached = getGraphCacheEntry(cacheKey);
+    if (cached) return cached.promise;
+    const entry = { promise: null, size: 0 };
+    graphLoadCache.set(cacheKey, entry);
+    entry.promise = withGraphLoadSlot(async () => {
+      try {
+        const response = await fetch(row.graph_json_url, { cache: "no-cache", credentials: "same-origin" });
+        if (!response.ok) throw new Error("Graph JSON unavailable");
+        const bytes = await readGraphBytes(response);
+        if (await sha256Hex(bytes) !== row.graph_json_sha256) throw new Error("Graph JSON file digest mismatch");
+        const graph = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+        const nodeById = validateGraphShape(graph, row, item, finding);
+        if (await sha256Hex(new TextEncoder().encode(JSON.stringify(graphDigestContents(graph)))) !== row.graph_sha256) throw new Error("Graph projection digest mismatch");
+        retainGraphCacheEntry(cacheKey, entry, bytes.byteLength);
+        return { graph, nodeById };
+      } catch (error) {
+        deleteGraphCacheEntry(cacheKey, entry);
+        throw error;
+      }
+    });
+    return entry.promise;
+  }
+  function graphSvgElement(name, attributes) {
+    const node = document.createElementNS("http://www.w3.org/2000/svg", name);
+    for (const [key, value] of Object.entries(attributes || {})) node.setAttribute(key, String(value));
+    return node;
+  }
+  function graphNodeKindLabel(kind, lang) {
+    const keys = { claim: "claimNode", finding: "findingNode", premise: "premiseNode", passage: "passageNode", atom: "atomNode" };
+    return graphLabels[lang][keys[kind]];
+  }
+  function wrappedGraphLabel(value, width, maxLines) {
+    const lineWidth = Math.max(1, Math.floor(width) || 1);
+    const lineLimit = Math.max(1, Math.floor(maxLines) || 1);
+    const iterator = String(value ?? "")[Symbol.iterator]();
+    const maxScanCharacters = lineWidth * lineLimit;
+    let prefix = "";
+    let scannedCharacters = 0;
+    let sourceEnded = false;
+    while (scannedCharacters < maxScanCharacters) {
+      const next = iterator.next();
+      if (next.done) {
+        sourceEnded = true;
+        break;
+      }
+      prefix += next.value;
+      scannedCharacters += 1;
+    }
+    const truncated = !sourceEnded && !iterator.next().done;
+    const words = prefix.trim().split(/\s+/).filter(Boolean);
+    const lines = [];
+    let line = "";
+    let needsEllipsis = truncated;
+    for (const word of words) {
+      const characters = Array.from(word);
+      while (characters.length) {
+        const lineCharacters = Array.from(line).length;
+        const available = lineWidth - lineCharacters - (line ? 1 : 0);
+        if (available <= 0) {
+          lines.push(line);
+          line = "";
+          if (lines.length === lineLimit) {
+            needsEllipsis = true;
+            break;
+          }
+          continue;
+        }
+        if (characters.length <= available) {
+          const piece = characters.splice(0).join("");
+          line = line ? line + " " + piece : piece;
+          break;
+        }
+        if (line) {
+          lines.push(line);
+          line = "";
+          if (lines.length === lineLimit) {
+            needsEllipsis = true;
+            break;
+          }
+          continue;
+        }
+        lines.push(characters.splice(0, lineWidth).join(""));
+        if (lines.length === lineLimit) {
+          if (characters.length) needsEllipsis = true;
+          break;
+        }
+      }
+      if (lines.length === lineLimit) break;
+    }
+    if (line && lines.length < lineLimit) lines.push(line);
+    if (needsEllipsis && lines.length) {
+      const lastIndex = lines.length - 1;
+      const last = Array.from(lines[lastIndex]);
+      if (last.length >= lineWidth) last.length = lineWidth - 1;
+      lines[lastIndex] = last.join("") + "…";
+    }
+    return lines.length ? lines : [""];
+  }
+  function appendGraphSvgText(parent, x, y, text, className, lang, width, maxLines) {
+    const node = graphSvgElement("text", { x, y, class: className, "text-anchor": "middle", "font-family": "system-ui, sans-serif", "font-size": "12", "direction": lang === "he" ? "rtl" : "ltr" });
+    const lines = wrappedGraphLabel(text, width, maxLines);
+    lines.forEach((line, index) => {
+      const span = graphSvgElement("tspan", { x, dy: index === 0 ? "0" : "1.25em" });
+      span.textContent = line;
+      node.append(span);
+    });
+    parent.append(node);
+    return node;
+  }
+  function renderGraphProjection(parent, graph, nodeById, row, item, lang) {
+    parent.replaceChildren();
+    parent.append(el("p", "claim-graph-authority", graphLabels[lang].authority));
+    const digests = document.createElement("dl");
+    digests.className = "claim-graph-digests";
+    for (const [label, value] of [[graphLabels[lang].packageDigest, row.source_package_sha256], [graphLabels[lang].reportDigest, row.verifier_report_sha256], [graphLabels[lang].graphDigest, row.graph_sha256], [graphLabels[lang].graphFileDigest, row.graph_json_sha256]]) {
+      const term = el("dt", "", label);
+      const description = document.createElement("dd");
+      const code = el("code", "", value);
+      description.append(code);
+      digests.append(term, description);
+    }
+    parent.append(digests);
+    graphRenderCounter += 1;
+    const titleId = "claim-graph-title-" + graphRenderCounter;
+    const descriptionId = "claim-graph-description-" + graphRenderCounter;
+    const svg = graphSvgElement("svg", { class: "claim-graph-svg", viewBox: "0 0 1030 420", role: "img", "aria-labelledby": titleId + " " + descriptionId, direction: lang === "he" ? "rtl" : "ltr" });
+    const title = graphSvgElement("title", { id: titleId });
+    title.textContent = graphLabels[lang].graphTitle;
+    const description = graphSvgElement("desc", { id: descriptionId });
+    description.textContent = graphLabels[lang].graphDescription;
+    svg.append(title, description);
+    const columns = { claim: 20, passage: 220, premise: 420, atom: 620, finding: 820 };
+    const counts = { claim: 0, passage: 0, premise: 0, atom: 0, finding: 0 };
+    const positions = new Map();
+    const nodeWidth = 170;
+    for (const node of graph.nodes) {
+      const x = columns[node.kind];
+      const y = 42 + counts[node.kind] * 105;
+      counts[node.kind] += 1;
+      positions.set(node.id, { x, y, cx: x + nodeWidth / 2, cy: y + 34 });
+    }
+    const visualHeight = Math.max(300, 42 + Math.max(...Object.values(counts)) * 105);
+    svg.setAttribute("viewBox", "0 0 1030 " + visualHeight);
+    const markerId = "claim-graph-arrow-" + graphRenderCounter;
+    const defs = graphSvgElement("defs", {});
+    const marker = graphSvgElement("marker", { id: markerId, markerWidth: "8", markerHeight: "8", refX: "7", refY: "4", orient: "auto", markerUnits: "strokeWidth" });
+    marker.append(graphSvgElement("path", { d: "M0,0 L8,4 L0,8 z", class: "claim-graph-arrowhead" }));
+    defs.append(marker);
+    svg.append(defs);
+    graph.edges.forEach((edge, index) => {
+      const target = positions.get(edge.to);
+      if (edge.kind === "inference") {
+        const sources = orderedInferencePremises(edge, nodeById).map(node => positions.get(node.id));
+        const hubX = (Math.max(...sources.map(source => source.x + nodeWidth)) + target.x) / 2;
+        const hubY = sources.reduce((sum, source) => sum + source.cy, 0) / sources.length;
+        for (const source of sources) svg.append(graphSvgElement("path", { d: "M" + (source.x + nodeWidth) + " " + source.cy + " L" + hubX + " " + hubY, class: "claim-graph-edge" }));
+        svg.append(graphSvgElement("path", { d: "M" + hubX + " " + hubY + " L" + target.x + " " + target.cy, class: "claim-graph-edge", "marker-end": "url(#" + markerId + ")" }));
+        svg.append(graphSvgElement("circle", { cx: hubX, cy: hubY, r: "11", class: "claim-graph-hub" }));
+        appendGraphSvgText(svg, hubX, hubY + 4, String(index + 1), "claim-graph-hub-label", lang, 5, 1);
+      } else {
+        const source = positions.get(edge.from[0]);
+        svg.append(graphSvgElement("path", { d: "M" + (source.x + nodeWidth) + " " + source.cy + " L" + target.x + " " + target.cy, class: "claim-graph-edge", "marker-end": "url(#" + markerId + ")" }));
+      }
+    });
+    for (const node of graph.nodes) {
+      const position = positions.get(node.id);
+      const group = graphSvgElement("g", { class: "claim-graph-node claim-graph-node-" + node.kind });
+      group.append(graphSvgElement("rect", { x: position.x, y: position.y, width: nodeWidth, height: "68", rx: "10", class: "claim-graph-node-box" }));
+      appendGraphSvgText(group, position.cx, position.y + 17, graphNodeKindLabel(node.kind, lang), "claim-graph-node-kind", lang, 22, 1);
+      appendGraphSvgText(group, position.cx, position.y + 38, node.label[lang], "claim-graph-node-label", lang, 23, 2);
+      svg.append(group);
+    }
+    const visual = el("div", "claim-graph-visual");
+    visual.append(svg);
+    parent.append(visual);
+    const textView = el("section", "claim-graph-text-view");
+    textView.append(el("h5", "", graphLabels[lang].textualView));
+    const nodeList = document.createElement("ul");
+    nodeList.className = "claim-graph-node-list";
+    for (const node of graph.nodes) nodeList.append(el("li", "", graphNodeKindLabel(node.kind, lang) + ": " + node.label[lang]));
+    textView.append(el("h6", "", graphLabels[lang].nodes), nodeList);
+    const inferenceList = document.createElement("ol");
+    inferenceList.className = "claim-graph-inference-list";
+    for (const edge of graph.edges.filter(candidate => candidate.kind === "inference")) {
+      const entry = document.createElement("li");
+      entry.append(el("p", "claim-graph-inference-label", graphLabels[lang].inference + ": " + edge.label[lang]));
+      const premises = document.createElement("ol");
+      premises.className = "claim-graph-premise-list";
+      const ordered = orderedInferencePremises(edge, nodeById);
+      for (const premise of ordered) premises.append(el("li", "", premise.label[lang]));
+      if (ordered.length === 0) premises.append(el("li", "", graphLabels[lang].noPremises));
+      entry.append(el("h6", "", graphLabels[lang].premiseOrder), premises);
+      inferenceList.append(entry);
+    }
+    textView.append(inferenceList);
+    parent.append(textView);
+    if (isSafeGraphAssetUrl(row.graph_mermaid_url, location.origin)) {
+      const download = el("a", "claim-graph-download", graphLabels[lang].mermaidDownload);
+      download.href = row.graph_mermaid_url;
+      download.download = "";
+      parent.append(download);
+    }
+  }
+  function createGraphFailure(text) {
+    const failure = el("p", "claim-graph-status", text);
+    failure.setAttribute("role", "status");
+    failure.setAttribute("aria-live", "polite");
+    return failure;
+  }
+  async function loadGraphInto(details, row, item, finding) {
+    const body = details.querySelector(".claim-graph-content");
+    if (!body || !details.open || activeGraphDetails !== details) return;
+    body.replaceChildren(createGraphFailure(graphLabels[language].loading));
+    try {
+      const { graph, nodeById } = await loadGraphProjection(row, item, finding);
+      if (!details.isConnected || !details.open || activeGraphDetails !== details) return;
+      renderGraphProjection(body, graph, nodeById, row, item, language);
+    } catch (_) {
+      if (details.isConnected && details.open && activeGraphDetails === details) body.replaceChildren(createGraphFailure(graphLabels[language].loadFailure));
+    }
+  }
+  function clearGraphDetails(details) {
+    if (!details) return;
+    const body = details.querySelector(".claim-graph-content");
+    if (body) body.replaceChildren();
+    if (activeGraphDetails === details) activeGraphDetails = null;
+  }
+  function activateGraphDetails(details) {
+    if (activeGraphDetails && activeGraphDetails !== details) {
+      const previous = activeGraphDetails;
+      previous.open = false;
+      clearGraphDetails(previous);
+    }
+    activeGraphDetails = details;
+  }
+  function graphUiForFinding(item, finding) {
+    if (!visualizationReady) return createGraphFailure(graphLabels[language].loading);
+    if (visualizationError || !visualizationManifest) return createGraphFailure(graphLabels[language].manifestFailure);
+    const match = findVisualizationMatch(visualizationManifest.graphs, item, finding);
+    if (match.reason === "missing") return null;
+    if (!match.row) return createGraphFailure(graphLabels[language].bindingFailure);
+    const details = document.createElement("details");
+    details.className = "claim-graph-details";
+    details.append(el("summary", "", graphLabels[language].summary + " · " + finding.id));
+    const body = el("div", "claim-graph-content");
+    body.append(createGraphFailure(graphLabels[language].openToLoad));
+    details.append(body);
+    details.addEventListener("toggle", () => {
+      if (details.open) {
+        activateGraphDetails(details);
+        loadGraphInto(details, match.row, item, finding);
+      } else {
+        clearGraphDetails(details);
+      }
+    });
+    return details;
+  }
+  function reviewBundleUiForAudit(item) {
+    const status = (message) => {
+      const node = el("p", "review-bundle-status", message);
+      node.setAttribute("role", "status");
+      return node;
+    };
+    if (!reviewManifestReady) return status(reviewBundleLabels[language].loading);
+    if (reviewManifestError || !reviewManifest) return status(reviewBundleLabels[language].manifestFailure);
+    const match = findReviewManifestMatch(reviewManifest.audits, item);
+    if (!match.row) return status(reviewBundleLabels[language].noMatch);
+    const link = el("a", "package-link review-bundle-link", reviewBundleLabels[language].link);
+    link.href = match.row.bundle_url;
+    link.download = "";
+    link.setAttribute("aria-label", reviewBundleLabels[language].linkAria + ". SHA-256 " + match.row.bundle_sha256);
+    const digest = el("p", "review-bundle-digest");
+    digest.append(document.createTextNode(reviewBundleLabels[language].digest + ": "));
+    const code = el("code", "", match.row.bundle_sha256);
+    code.dir = "ltr";
+    digest.append(code);
+    const block = el("div", "review-bundle");
+    block.append(link, digest);
+    return block;
+  }
   function matchesAllTerms(searchableText, queryText, lang = language) {
     const normalizedText = searchableText.toLocaleLowerCase(lang);
     const terms = queryText.toLocaleLowerCase(lang).trim().split(/\s+/).filter(Boolean);
@@ -385,6 +1064,8 @@
         issue.append(el("strong","",firstIssueLabels[language][finding.status] + ":"),document.createTextNode(" " + finding.first_issue_summary[language] + " "),link);
         entry.append(issue);
       }
+      const graphUi = graphUiForFinding(item, finding);
+      if (graphUi) entry.append(graphUi);
       list.append(entry);
     }
     findings.append(list);
@@ -422,11 +1103,16 @@
     pkg.download = "";
     pkg.setAttribute("aria-label",labels[language].download + ": " + item.title + ", SHA-256 " + item.package.sha256);
     pkg.append(el("span","",labels[language].download),el("span","package-details","SHA-256 " + item.package.sha256));
-    card.append(findings,sourceSection,sourceAnalysis,pkg);
+    card.append(findings,sourceSection,sourceAnalysis,pkg,reviewBundleUiForAudit(item));
     return card;
   }
   function draw() {
     if (!cards) return;
+    if (activeGraphDetails) {
+      const previous = activeGraphDetails;
+      previous.open = false;
+      clearGraphDetails(previous);
+    }
     cards.replaceChildren();
     errorState.replaceChildren();
     errorState.hidden = !loadError;
@@ -600,6 +1286,7 @@
     itemsByLanguage={en:validDataset(en),he:validDataset(he)};
     if(languageShape(itemsByLanguage.en)!==languageShape(itemsByLanguage.he))throw new Error("Translated audits do not match");
     auditDataLoaded=true;
+    bindReviewManifestToLoadedAudits();
     showLanguage(language);
   }).catch(()=>{
     loadError=true;
@@ -621,6 +1308,31 @@
     queueLoaded=true;
     queueIssues=[];
     drawQueue();
+  });
+  fetch("./visualizations.json",{cache:"no-cache"}).then(response=>{
+    if(!response.ok)throw new Error("Graph manifest unavailable");
+    return readGraphManifest(response);
+  }).then(manifest=>{
+    visualizationManifest=validVisualizationManifest(manifest);
+    visualizationReady=true;
+    draw();
+  }).catch(()=>{
+    visualizationError=true;
+    visualizationReady=true;
+    draw();
+  });
+  fetch("./review-manifest.json",{cache:"no-cache",credentials:"same-origin"}).then(response=>{
+    if(!response.ok)throw new Error("Review manifest unavailable");
+    return readReviewManifest(response);
+  }).then(manifest=>{
+    reviewManifest=validReviewManifest(manifest);
+    reviewManifestReady=true;
+    bindReviewManifestToLoadedAudits();
+    draw();
+  }).catch(()=>{
+    reviewManifestError=true;
+    reviewManifestReady=true;
+    draw();
   });
   showLanguage(language);
 })();

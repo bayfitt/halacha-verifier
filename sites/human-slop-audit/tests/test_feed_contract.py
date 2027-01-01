@@ -1,6 +1,8 @@
+import base64
 import hashlib
 import importlib.util
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -9,6 +11,10 @@ import unittest
 from unittest import mock
 import xml.etree.ElementTree as ET
 import zipfile
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from test_review_bundle import make_valid_review_fixture
+from scripts.human_evidence_signatures import canonical_payload_bytes
 from scripts.semantic_analyzer_registry import (
     ACCEPTANCE_POLICY_ID,
     CI_METHOD,
@@ -61,6 +67,61 @@ EVALUATION_TASK_IDS = (
 _EVALUATION_TEMP = None
 FIXTURE_EVALUATION_BYTES = b""
 FIXTURE_EVALUATION_SHA256 = ""
+FIXTURE_TRUST_BUNDLE_PATH = None
+FIXTURE_TRUST_BUNDLE_SHA256 = ""
+
+SOURCE_ROLE = "source_language_reader"
+FORMAL_ROLE = "formal_methods_reviewer"
+# Deterministic TEST-ONLY Ed25519 keys. Never use these fixtures as approvals.
+_TEST_SIGNER_SEEDS = {
+    "annotator-one": (13, SOURCE_ROLE),
+    "annotator-two": (39, FORMAL_ROLE),
+    "fixture-adjudicator": (87, SOURCE_ROLE),
+    "fixture-source-reviewer": (131, SOURCE_ROLE),
+    "fixture-formal-reviewer": (193, FORMAL_ROLE),
+}
+_TEST_PRIVATE_KEYS = {
+    principal_id: Ed25519PrivateKey.from_private_bytes(
+        bytes((seed + offset) % 256 for offset in range(32))
+    )
+    for principal_id, (seed, _) in _TEST_SIGNER_SEEDS.items()
+}
+
+
+def _test_public_key_base64(principal_id):
+    raw_key = _TEST_PRIVATE_KEYS[principal_id].public_key().public_bytes(
+        encoding=serialization.Encoding.Raw,
+        format=serialization.PublicFormat.Raw,
+    )
+    return base64.b64encode(raw_key).decode("ascii")
+
+
+def _test_trust_bundle():
+    return {
+        "schema_version": 1,
+        "keys": [
+            {
+                "key_id": f"test-only-{principal_id}",
+                "principal_id": principal_id,
+                "public_key_base64": _test_public_key_base64(principal_id),
+                "roles": [role],
+                "status": "active",
+            }
+            for principal_id, (_, role) in _TEST_SIGNER_SEEDS.items()
+        ],
+    }
+
+
+def _sign_test_document(document, principal_id):
+    signed = dict(document)
+    signed.pop("signature", None)
+    signature = _TEST_PRIVATE_KEYS[principal_id].sign(canonical_payload_bytes(signed))
+    signed["signature"] = {
+        "algorithm": "Ed25519",
+        "key_id": f"test-only-{principal_id}",
+        "value_base64": base64.b64encode(signature).decode("ascii"),
+    }
+    return signed
 
 
 def _evaluation_evidence(directory, name, document=None):
@@ -80,6 +141,7 @@ def _fixture_evaluation_record(directory):
     test_items = ["he-test-item", "aramaic-test-item"]
     test_work_ids = ["he-test-work", "aramaic-test-work"]
     test_edition_ids = ["he-test-edition", "aramaic-test-edition"]
+    edition_by_item = dict(zip(test_items, test_edition_ids))
     split_items = [
         {
             "item_id": "train-item",
@@ -125,15 +187,14 @@ def _fixture_evaluation_record(directory):
     for item_id in test_items:
         annotations = []
         for annotator_id, role in (
-            ("annotator-one", "source_language_reader"),
-            ("annotator-two", "formal_methods_reviewer"),
+            ("annotator-one", SOURCE_ROLE),
+            ("annotator-two", FORMAL_ROLE),
         ):
-            evidence = _evaluation_evidence(
-                directory,
-                f"annotations/{item_id}/{annotator_id}.json",
+            annotation_document = _sign_test_document(
                 {
-                    "schema_version": 2,
+                    "schema_version": 3,
                     "item_id": item_id,
+                    "source_edition_id": edition_by_item[item_id],
                     "annotator_id": annotator_id,
                     "actor_type": "human",
                     "role": role,
@@ -142,18 +203,23 @@ def _fixture_evaluation_record(directory):
                     "model_evidence_exposure": "none",
                     "task_labels": task_labels,
                 },
+                annotator_id,
+            )
+            evidence = _evaluation_evidence(
+                directory,
+                f"annotations/{item_id}/{annotator_id}.json",
+                annotation_document,
             )
             annotations.append({"annotator_id": annotator_id, "evidence": evidence})
         annotation_rows.append({"item_id": item_id, "annotations": annotations})
-        outcome = _evaluation_evidence(
-            directory,
-            f"adjudications/{item_id}.json",
+        adjudication_document = _sign_test_document(
             {
-                "schema_version": 2,
+                "schema_version": 3,
                 "item_id": item_id,
+                "source_edition_id": edition_by_item[item_id],
                 "adjudicator_id": "fixture-adjudicator",
                 "actor_type": "human",
-                "role": "source_language_reader",
+                "role": SOURCE_ROLE,
                 "qualification": "Synthetic fixture adjudicator qualification",
                 "qualification_attestation": "self_attested",
                 "independence_attestation": "self_attested",
@@ -161,6 +227,12 @@ def _fixture_evaluation_record(directory):
                 "model_evidence_exposure": "none",
                 "task_labels": task_labels,
             },
+            "fixture-adjudicator",
+        )
+        outcome = _evaluation_evidence(
+            directory,
+            f"adjudications/{item_id}.json",
+            adjudication_document,
         )
         adjudication_rows.append({"item_id": item_id, "outcome": outcome})
         for run in runs:
@@ -178,7 +250,7 @@ def _fixture_evaluation_record(directory):
                 },
             )
             run["items"].append({"item_id": item_id, "output": output})
-    return {
+    record = {
         "schema_version": 2,
         "evaluation_id": "test-fixture-only-v1",
         "acceptance_policy_id": ACCEPTANCE_POLICY_ID,
@@ -210,12 +282,12 @@ def _fixture_evaluation_record(directory):
             "annotation_manifest": _evaluation_evidence(
                 directory,
                 "annotation-manifest.json",
-                {"schema_version": 2, "items": annotation_rows},
+                {"schema_version": 3, "items": annotation_rows},
             ),
             "adjudicated_labels": _evaluation_evidence(
                 directory,
                 "adjudicated-labels.json",
-                {"schema_version": 2, "items": adjudication_rows},
+                {"schema_version": 3, "items": adjudication_rows},
             ),
             "source_work_count": 2,
             "source_edition_count": 2,
@@ -232,6 +304,7 @@ def _fixture_evaluation_record(directory):
             ),
             "hardware_profile": _evaluation_evidence(directory, "hardware-profile.json"),
             "repeated_run_count": 2,
+            "source_work_cluster_sizes": [2, 2],
             "compared_item_count": 2,
             "stable_item_count": 2,
         },
@@ -269,28 +342,39 @@ def _fixture_evaluation_record(directory):
             "decision": "approved",
             "date": "2026-12-22",
             "rationale": "TEST FIXTURE ONLY; this synthetic record exists to exercise feed validation, not to claim an analyzer evaluation.",
-            "reviewers": [
-                {
-                    "name": "Fixture source-language reviewer",
-                    "role": "source_language_reader",
-                    "qualification": "TEST FIXTURE ONLY; not a person or review.",
-                    "date": "2026-12-22",
-                    "decision": "approved",
-                },
-                {
-                    "name": "Fixture formal-methods reviewer",
-                    "role": "formal_methods_reviewer",
-                    "qualification": "TEST FIXTURE ONLY; not a person or review.",
-                    "date": "2026-12-22",
-                    "decision": "approved",
-                },
-            ],
+            "reviewers": [],
         },
     }
+    review_subject = {key: value for key, value in record.items() if key != "review"}
+    subject_digest = hashlib.sha256(canonical_payload_bytes(review_subject)).hexdigest()
+    record["review"]["reviewers"] = [
+        _sign_test_document(
+            {
+                "schema_version": 3,
+                "reviewer_id": reviewer_id,
+                "actor_type": "human",
+                "role": role,
+                "qualification": f"TEST FIXTURE ONLY; synthetic {role} qualification.",
+                "qualification_attestation": "self_attested",
+                "model_evidence_exposure": "none",
+                "date": "2026-12-22",
+                "decision": "approved",
+                "evaluation_subject_sha256": subject_digest,
+                "rationale": record["review"]["rationale"],
+            },
+            reviewer_id,
+        )
+        for reviewer_id, role in (
+            ("fixture-source-reviewer", SOURCE_ROLE),
+            ("fixture-formal-reviewer", FORMAL_ROLE),
+        )
+    ]
+    return record
 
 
 def setUpModule():
     global _EVALUATION_TEMP, FIXTURE_EVALUATION_BYTES, FIXTURE_EVALUATION_SHA256
+    global FIXTURE_TRUST_BUNDLE_PATH, FIXTURE_TRUST_BUNDLE_SHA256
     evaluations_root = REPO / "evaluations"
     evaluations_root.mkdir(parents=True, exist_ok=True)
     _EVALUATION_TEMP = tempfile.TemporaryDirectory(
@@ -301,11 +385,33 @@ def setUpModule():
         record, sort_keys=True, separators=(",", ":")
     ).encode("utf-8")
     FIXTURE_EVALUATION_SHA256 = hashlib.sha256(FIXTURE_EVALUATION_BYTES).hexdigest()
+    FIXTURE_TRUST_BUNDLE_PATH = Path(_EVALUATION_TEMP.name) / "human-evidence-trust.json"
+    trust_bytes = json.dumps(
+        _test_trust_bundle(), sort_keys=True, separators=(",", ":")
+    ).encode("utf-8")
+    FIXTURE_TRUST_BUNDLE_PATH.write_bytes(trust_bytes)
+    FIXTURE_TRUST_BUNDLE_SHA256 = hashlib.sha256(trust_bytes).hexdigest()
 
 
 def tearDownModule():
     if _EVALUATION_TEMP is not None:
         _EVALUATION_TEMP.cleanup()
+
+
+_REAL_LOAD_APPROVED_ANALYZERS = build_feeds.load_approved_analyzers
+_REAL_REQUIRE_APPROVED_ANALYZER = build_feeds.require_approved_analyzer
+
+
+def _load_approved_analyzers_with_test_trust(*args, **kwargs):
+    kwargs["trust_bundle_path"] = FIXTURE_TRUST_BUNDLE_PATH
+    kwargs["trust_bundle_sha256"] = FIXTURE_TRUST_BUNDLE_SHA256
+    return _REAL_LOAD_APPROVED_ANALYZERS(*args, **kwargs)
+
+
+def _require_approved_analyzer_with_test_trust(*args, **kwargs):
+    kwargs["trust_bundle_path"] = FIXTURE_TRUST_BUNDLE_PATH
+    kwargs["trust_bundle_sha256"] = FIXTURE_TRUST_BUNDLE_SHA256
+    return _REAL_REQUIRE_APPROVED_ANALYZER(*args, **kwargs)
 
 
 def audited_item(lang, package, *, status="supported", first_issue=None):
@@ -540,11 +646,70 @@ def prepare_dist(root, en, he, *, claim_files=None, archive_extra=None, omit_int
                 raise AssertionError("test work coverage produces inconsistent queue unit data")
     queue_data = {"schema_version": 2, "issues": list(queue_issues.values())}
     (dist / "review-queue.json").write_text(json.dumps(queue_data, ensure_ascii=False), encoding="utf-8")
+    if en["items"]:
+        item = en["items"][0]
+        claims_by_finding = {
+            claim.get("finding_id"): claim
+            for claim in package_claims
+            if isinstance(claim, dict) and isinstance(claim.get("finding_id"), str)
+        }
+        if set(claims_by_finding) == {finding["id"] for finding in item["findings"]}:
+            try:
+                issue_ids_by_finding = {
+                    finding_id: [
+                        link["id"]
+                        for link in claim["argument_chain"]
+                        if link["status"] in build_feeds.ISSUE_STATUSES
+                    ]
+                    for finding_id, claim in claims_by_finding.items()
+                }
+                fixture = make_valid_review_fixture(
+                    audit_id=item["id"],
+                    package_sha256=item["package"]["sha256"],
+                    finding_ids=[finding["id"] for finding in item["findings"]],
+                    issue_ids_by_finding=issue_ids_by_finding,
+                )
+            except (KeyError, TypeError, ValueError):
+                fixture = None
+            if fixture is not None:
+                review_dir = dist / "reviews"
+                review_dir.mkdir()
+                registry_path = root / "trusted-reviewer-registry.json"
+                registry_path.write_bytes(
+                    json.dumps(
+                        fixture["registry"],
+                        ensure_ascii=False,
+                        sort_keys=True,
+                        separators=(",", ":"),
+                    ).encode("utf-8")
+                )
+                (review_dir / f"{item['id']}.json").write_text(
+                    json.dumps(fixture["bundle"], ensure_ascii=False, separators=(",", ":")),
+                    encoding="utf-8",
+                )
+                os.environ["HSA_REVIEWER_REGISTRY"] = str(registry_path)
+                os.environ["HSA_REVIEWER_REGISTRY_SHA256"] = fixture[
+                    "expected_registry_sha256"
+                ]
     return dist
 
 
 class FeedContractTests(unittest.TestCase):
     def setUp(self):
+        original_review_registry = os.environ.get("HSA_REVIEWER_REGISTRY")
+        original_review_registry_sha256 = os.environ.get("HSA_REVIEWER_REGISTRY_SHA256")
+
+        def restore_review_registry_environment():
+            if original_review_registry is None:
+                os.environ.pop("HSA_REVIEWER_REGISTRY", None)
+            else:
+                os.environ["HSA_REVIEWER_REGISTRY"] = original_review_registry
+            if original_review_registry_sha256 is None:
+                os.environ.pop("HSA_REVIEWER_REGISTRY_SHA256", None)
+            else:
+                os.environ["HSA_REVIEWER_REGISTRY_SHA256"] = original_review_registry_sha256
+
+        self.addCleanup(restore_review_registry_environment)
         local_tmp = REPO / "local" / "tmp"
         local_tmp.mkdir(parents=True, exist_ok=True)
         self.registry_temp = tempfile.TemporaryDirectory(
@@ -575,6 +740,21 @@ class FeedContractTests(unittest.TestCase):
         )
         self.registry_patch.start()
         self.addCleanup(self.registry_patch.stop)
+
+        self.trust_loader_patch = mock.patch.object(
+            build_feeds,
+            "load_approved_analyzers",
+            _load_approved_analyzers_with_test_trust,
+        )
+        self.trust_loader_patch.start()
+        self.addCleanup(self.trust_loader_patch.stop)
+        self.trust_requirement_patch = mock.patch.object(
+            build_feeds,
+            "require_approved_analyzer",
+            _require_approved_analyzer_with_test_trust,
+        )
+        self.trust_requirement_patch.start()
+        self.addCleanup(self.trust_requirement_patch.stop)
 
         self.formal_checker = mock.patch.object(
             build_feeds,
@@ -826,15 +1006,45 @@ class FeedContractTests(unittest.TestCase):
             self.assertEqual(len(ET.fromstring(left).findall("./channel/item")), 0)
             self.assertEqual(len(ET.fromstring(right).findall("./channel/item")), 0)
 
+    def test_nonempty_public_feed_requires_external_review_registry_pin(self):
+        en = dataset([audited_item("en", {})])
+        he = dataset([audited_item("he", {})])
+        with tempfile.TemporaryDirectory() as directory:
+            dist = prepare_dist(Path(directory), en, he)
+            with mock.patch.dict(os.environ):
+                os.environ.pop("HSA_REVIEWER_REGISTRY", None)
+                os.environ.pop("HSA_REVIEWER_REGISTRY_SHA256", None)
+                with self.assertRaisesRegex(ValueError, "external reviewer registry"):
+                    build_feeds.build(dist, BASE, require_verifier_provenance=False)
+
+    def test_tampered_signed_review_blocks_nonempty_feed_build(self):
+        en = dataset([audited_item("en", {})])
+        he = dataset([audited_item("he", {})])
+        with tempfile.TemporaryDirectory() as directory:
+            dist = prepare_dist(Path(directory), en, he)
+            review_path = dist / "reviews" / f"{en['items'][0]['id']}.json"
+            bundle = json.loads(review_path.read_text(encoding="utf-8"))
+            bundle["submissions"][0]["signature"] = "A" * 88
+            review_path.write_text(json.dumps(bundle), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "authenticated review gate failed"):
+                build_feeds.build(dist, BASE, require_verifier_provenance=False)
+
     def test_check_mode_does_not_mutate_downloadable_package(self):
         en = dataset([audited_item("en", {})])
         he = dataset([audited_item("he", {})])
         local_tmp = REPO / "local" / "tmp"
         with tempfile.TemporaryDirectory(dir=local_tmp) as directory:
             dist = prepare_dist(Path(directory), en, he)
-            english, hebrew = build_feeds.build(dist, BASE, require_verifier_provenance=False)
+            (english, hebrew), _, review_manifest = build_feeds._build_verified(
+                dist, BASE, require_verifier_provenance=False
+            )
             (dist / "feed.xml").write_bytes(english)
             (dist / "feed-he.xml").write_bytes(hebrew)
+            (dist / build_feeds.REVIEW_MANIFEST_NAME).write_bytes(review_manifest)
+            # --check now verifies the deterministic visualization manifest
+            # too, so give this fixture the same generated baseline as a built
+            # Site distribution before checking that the package stays intact.
+            build_feeds.build_visualizations(en["items"], dist)
 
             archive = dist / "packages" / "fixture-only-logic.zip"
             before_bytes = archive.read_bytes()

@@ -11,9 +11,29 @@ The Linux x86_64 package verifier uses:
 
 `scripts/install-checkers.sh` verifies the pinned Lean and cvc5 release archive digests before installing them. The verifier also checks the installed cvc5 binary against SHA-256 `f8ddc08a292b0d21ff0ec68371c742c14abe09df3a118ba913ec7e47459b602c`, so a replacement binary cannot pass by printing the expected version alone. `halacha-verifier doctor --json` checks the expected tool versions. The verification report records checker versions and binary digests. The Site feed builder runs `halacha-verifier verify --json` for every package it is about to include.
 
+## Optimized release CLI
+
+CI builds the `halacha-verifier` release profile and runs `scripts/test_release_cli.py` against the exact `target/release/halacha-verifier` executable. The smoke checks `doctor`, creates and replays the synthetic package, exports the same graph twice, validates its schema and package/report bindings, compares every graph byte, and checks the CLI's authority boundary. Reproduce it from the repository root after installing the pinned checkers and Python dependencies used by the Site review gate:
+
+```sh
+cargo +1.99.1 build --release --locked -p halacha-verifier
+release_deps=$(mktemp -d)
+trap 'rm -rf "$release_deps"' EXIT
+python3 -m pip install --disable-pip-version-check --target "$release_deps" \
+  attrs==25.3.0 \
+  cryptography==51.0.1 \
+  jsonschema-specifications==2023.12.1 \
+  referencing==0.36.2 \
+  rpds-py==0.21.0 \
+  jsonschema==4.19.2
+PYTHONPATH="$release_deps" python3 scripts/test_release_cli.py target/release/halacha-verifier
+```
+
+The release smoke uses the fictional `examples/library-gap` package. It verifies optimized CLI behavior and deterministic derived output; it is not evidence of a real halachic audit or a Rattle proof.
+
 ## Modal builds
 
-Modal is the default build host when a clean Rust build or extra compute is useful. Use the existing shared Volume v2 `snixos-build-vol`, mounted at `/vol`, with stable repository cache paths:
+Modal is an optional build host when a clean Rust build or extra compute is useful. Use the existing shared Volume v2 `snixos-build-vol`, mounted at `/vol`, with stable repository cache paths when Modal is selected for a task:
 
 ```text
 CARGO_HOME=/vol/cargo/halacha-verifier

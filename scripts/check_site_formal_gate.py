@@ -4,16 +4,27 @@
 from __future__ import annotations
 
 import argparse
+import base64
 import hashlib
 import importlib.util
 import json
+import os
+import sys
 from pathlib import Path
 import tempfile
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 import zipfile
 
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 REPO = Path(__file__).resolve().parents[1]
+SCRIPT_DIR = REPO / "scripts"
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+from human_evidence_signatures import canonical_payload_bytes  # noqa: E402
+
 SITE_BUILDER = REPO / "sites" / "human-slop-audit" / "build_feeds.py"
 SPEC = importlib.util.spec_from_file_location("build_feeds", SITE_BUILDER)
 if SPEC is None or SPEC.loader is None:
@@ -34,6 +45,63 @@ TEST_APPROVAL_ID = "test-fixture-only-v1"
 TEST_EVALUATION_ID = "synthetic-gate-test-only-v1"
 TEST_DATE = "2026-01-01"
 TEST_QUEUE_SOURCE_ID_START = 9001
+
+
+def build_test_signers() -> tuple[dict, dict]:
+    """Create deterministic, disposable Ed25519 identities for this synthetic gate."""
+    specs = (
+        ("gate-reader-a", "gate-reader-a-key", "source_language_reader", 11),
+        ("gate-reader-b", "gate-reader-b-key", "formal_methods_reviewer", 29),
+        ("gate-adjudicator", "gate-adjudicator-key", "source_language_reader", 47),
+        (
+            "gate-evaluation-source-reviewer",
+            "gate-evaluation-source-key",
+            "source_language_reader",
+            71,
+        ),
+        (
+            "gate-evaluation-formal-reviewer",
+            "gate-evaluation-formal-key",
+            "formal_methods_reviewer",
+            97,
+        ),
+    )
+    signers = {}
+    trust_keys = []
+    for principal_id, key_id, role, seed in specs:
+        private_key = Ed25519PrivateKey.from_private_bytes(
+            bytes((seed + offset) % 256 for offset in range(32))
+        )
+        public_key = private_key.public_key().public_bytes(
+            encoding=serialization.Encoding.Raw,
+            format=serialization.PublicFormat.Raw,
+        )
+        signers[principal_id] = {
+            "key_id": key_id,
+            "role": role,
+            "private_key": private_key,
+        }
+        trust_keys.append(
+            {
+                "key_id": key_id,
+                "principal_id": principal_id,
+                "public_key_base64": base64.b64encode(public_key).decode("ascii"),
+                "roles": [role],
+                "status": "active",
+            }
+        )
+    return signers, {"schema_version": 1, "keys": trust_keys}
+
+
+def sign_test_document(document: dict, signer: dict) -> dict:
+    signed = dict(document)
+    signature = signer["private_key"].sign(canonical_payload_bytes(signed))
+    signed["signature"] = {
+        "algorithm": "Ed25519",
+        "key_id": signer["key_id"],
+        "value_base64": base64.b64encode(signature).decode("ascii"),
+    }
+    return signed
 
 
 def digest(path: Path) -> str:
@@ -76,7 +144,7 @@ def write_test_evidence(root: Path, name: str, document: dict) -> dict:
     }
 
 
-def build_test_evaluation_record(root: Path, binding: dict) -> dict:
+def build_test_evaluation_record(root: Path, binding: dict, signers: dict) -> dict:
     """Build a structurally valid, test-only record for the temporary registry.
 
     The fixture's perfect metrics are intentionally synthetic and are used only
@@ -143,71 +211,76 @@ def build_test_evaluation_record(root: Path, binding: dict) -> dict:
     )
     annotation_rows = []
     adjudication_rows = []
-    for item_id in test_ids:
-        annotation_rows.append(
+    for item in test_items:
+        item_id = item["item_id"]
+        annotations = []
+        for annotator_id, role in (
+            ("gate-reader-a", "source_language_reader"),
+            ("gate-reader-b", "formal_methods_reviewer"),
+        ):
+            evidence = sign_test_document(
+                {
+                    "schema_version": 3,
+                    "item_id": item_id,
+                    "source_edition_id": item["source_edition_id"],
+                    "annotator_id": annotator_id,
+                    "actor_type": "human",
+                    "role": role,
+                    "qualification": f"Synthetic fixture {role} qualification",
+                    "qualification_attestation": "self_attested",
+                    "model_evidence_exposure": "none",
+                    "task_labels": {
+                        task_id: ["test-fixture-only"] for task_id in TASK_IDS
+                    },
+                },
+                signers[annotator_id],
+            )
+            annotations.append(
+                {
+                    "annotator_id": annotator_id,
+                    "evidence": write_test_evidence(
+                        root, f"annotation-{item_id}-{annotator_id}", evidence
+                    ),
+                }
+            )
+        annotation_rows.append({"item_id": item_id, "annotations": annotations})
+
+        outcome = sign_test_document(
             {
+                "schema_version": 3,
                 "item_id": item_id,
-                "annotations": [
-                    {
-                        "annotator_id": annotator_id,
-                        "evidence": write_test_evidence(
-                            root,
-                            f"annotation-{item_id}-{annotator_id}",
-                            {
-                                "schema_version": 2,
-                                "item_id": item_id,
-                                "annotator_id": annotator_id,
-                                "actor_type": "human",
-                                "role": role,
-                                "qualification": f"Synthetic fixture {role} qualification",
-                                "qualification_attestation": "self_attested",
-                                "model_evidence_exposure": "none",
-                                "task_labels": {
-                                    task_id: ["test-fixture-only"] for task_id in TASK_IDS
-                                },
-                            },
-                        ),
-                    }
-                    for annotator_id, role in (
-                        ("gate-reader-a", "source_language_reader"),
-                        ("gate-reader-b", "formal_methods_reviewer"),
-                    )
-                ],
-            }
+                "source_edition_id": item["source_edition_id"],
+                "adjudicator_id": "gate-adjudicator",
+                "actor_type": "human",
+                "role": "source_language_reader",
+                "qualification": "Synthetic fixture adjudicator qualification",
+                "qualification_attestation": "self_attested",
+                "independence_attestation": "self_attested",
+                "independent_of": ["gate-reader-a", "gate-reader-b"],
+                "model_evidence_exposure": "none",
+                "task_labels": {
+                    task_id: ["test-fixture-only"] for task_id in TASK_IDS
+                },
+            },
+            signers["gate-adjudicator"],
         )
         adjudication_rows.append(
             {
                 "item_id": item_id,
                 "outcome": write_test_evidence(
-                    root,
-                    f"adjudication-{item_id}",
-                    {
-                        "schema_version": 2,
-                        "item_id": item_id,
-                        "adjudicator_id": "gate-adjudicator",
-                        "actor_type": "human",
-                        "role": "source_language_reader",
-                        "qualification": "Synthetic fixture adjudicator qualification",
-                        "qualification_attestation": "self_attested",
-                        "independence_attestation": "self_attested",
-                        "independent_of": ["gate-reader-a", "gate-reader-b"],
-                        "model_evidence_exposure": "none",
-                        "task_labels": {
-                            task_id: ["test-fixture-only"] for task_id in TASK_IDS
-                        },
-                    },
+                    root, f"adjudication-{item_id}", outcome
                 ),
             }
         )
     annotation_ref = write_test_evidence(
         root,
         "annotation-manifest",
-        {"schema_version": 2, "items": annotation_rows},
+        {"schema_version": 3, "items": annotation_rows},
     )
     adjudication_ref = write_test_evidence(
         root,
         "adjudication-manifest",
-        {"schema_version": 2, "items": adjudication_rows},
+        {"schema_version": 3, "items": adjudication_rows},
     )
     run_rows = []
     for run_id in ("gate-run-a", "gate-run-b"):
@@ -244,7 +317,7 @@ def build_test_evaluation_record(root: Path, binding: dict) -> dict:
         {"schema_version": 1, "runs": run_rows},
     )
 
-    return {
+    record = {
         "schema_version": 2,
         "evaluation_id": TEST_EVALUATION_ID,
         "acceptance_policy_id": ACCEPTANCE_POLICY_ID,
@@ -282,6 +355,7 @@ def build_test_evaluation_record(root: Path, binding: dict) -> dict:
                 root, "hardware-profile", {"fixture": "test-only"}
             ),
             "repeated_run_count": 2,
+            "source_work_cluster_sizes": [2, 2],
             "compared_item_count": len(test_items),
             "stable_item_count": len(test_items),
         },
@@ -319,28 +393,49 @@ def build_test_evaluation_record(root: Path, binding: dict) -> dict:
             "decision": "approved",
             "date": TEST_DATE,
             "rationale": "Temporary synthetic record only; it is not a production analyzer evaluation or approval.",
-            "reviewers": [
-                {
-                    "name": "Synthetic source-language fixture reviewer",
-                    "role": "source_language_reader",
-                    "qualification": "Test fixture only; no linguistic review occurred.",
-                    "date": TEST_DATE,
-                    "decision": "approved",
-                },
-                {
-                    "name": "Synthetic formal-methods fixture reviewer",
-                    "role": "formal_methods_reviewer",
-                    "qualification": "Test fixture only; no analyzer evaluation occurred.",
-                    "date": TEST_DATE,
-                    "decision": "approved",
-                },
-            ],
+            "reviewers": [],
         },
     }
+
+    review_rationale = record["review"]["rationale"]
+    review_subject = {key: value for key, value in record.items() if key != "review"}
+    review_subject_sha256 = hashlib.sha256(
+        canonical_payload_bytes(review_subject)
+    ).hexdigest()
+    reviewers = []
+    for reviewer_id, role in (
+        ("gate-evaluation-source-reviewer", "source_language_reader"),
+        ("gate-evaluation-formal-reviewer", "formal_methods_reviewer"),
+    ):
+        reviewer = {
+            "schema_version": 3,
+            "reviewer_id": reviewer_id,
+            "actor_type": "human",
+            "role": role,
+            "qualification": f"Synthetic fixture {role} qualification",
+            "qualification_attestation": "self_attested",
+            "model_evidence_exposure": "none",
+            "date": TEST_DATE,
+            "decision": "approved",
+            "evaluation_subject_sha256": review_subject_sha256,
+            "rationale": review_rationale,
+        }
+        reviewers.append(sign_test_document(reviewer, signers[reviewer_id]))
+    record["review"]["reviewers"] = reviewers
+    return record
 
 
 def prepare_test_approval(root: Path, package: Path) -> tuple[dict, Path, Path]:
     """Bind a temporary, explicitly synthetic analyzer approval to a test ZIP."""
+
+    signers, trust_bundle = build_test_signers()
+    temp_trust_path = root / "config" / "human-evidence-trust.json"
+    temp_trust_path.parent.mkdir(parents=True, exist_ok=True)
+    trust_bytes = (
+        json.dumps(trust_bundle, sort_keys=True, indent=2) + "\n"
+    ).encode("utf-8")
+    temp_trust_path.write_bytes(trust_bytes)
+    os.environ["HSA_HUMAN_EVIDENCE_TRUST_SHA256"] = hashlib.sha256(trust_bytes).hexdigest()
 
     with zipfile.ZipFile(package) as archive:
         files = {
@@ -410,7 +505,7 @@ def prepare_test_approval(root: Path, package: Path) -> tuple[dict, Path, Path]:
     )
     analysis["approval_id"] = TEST_APPROVAL_ID
     binding = {field: analysis[field] for field in BINDING_KEYS}
-    evaluation_record = build_test_evaluation_record(root, binding)
+    evaluation_record = build_test_evaluation_record(root, binding, signers)
     evaluation_path = root / "evaluations" / "test-only" / "evaluation-record.json"
     evaluation_path.parent.mkdir(parents=True, exist_ok=True)
     evaluation_bytes = (
@@ -597,6 +692,55 @@ def make_dist(root: Path, audit: dict, package: Path) -> Path:
     return dist
 
 
+
+def add_test_public_review_bundle(
+    root: Path, dist: Path, audit: dict, package: Path
+) -> tuple[Path, str]:
+    """Attach an ephemeral, signed reviewer fixture for the synthetic public audit."""
+    fixture_path = REPO / "sites" / "human-slop-audit" / "tests" / "test_review_bundle.py"
+    fixture_spec = importlib.util.spec_from_file_location(
+        "hsa_test_review_bundle_fixture", fixture_path
+    )
+    if fixture_spec is None or fixture_spec.loader is None:
+        raise RuntimeError("could not load the test-only public review fixture")
+    fixture_module = importlib.util.module_from_spec(fixture_spec)
+    fixture_spec.loader.exec_module(fixture_module)
+
+    with zipfile.ZipFile(package) as archive:
+        claim_documents = [
+            json.loads(archive.read(name).decode("utf-8"))
+            for name in sorted(archive.namelist())
+            if name.startswith("claims/") and name.endswith(".json")
+        ]
+    issue_ids_by_finding = {
+        claim["finding_id"]: [
+            link["id"]
+            for link in claim["argument_chain"]
+            if link["status"] in build_feeds.ISSUE_STATUSES
+        ]
+        for claim in claim_documents
+    }
+    fixture = fixture_module.make_valid_review_fixture(
+        audit_id=audit["id"],
+        package_sha256=digest(package),
+        finding_ids=[finding["id"] for finding in audit["findings"]],
+        issue_ids_by_finding=issue_ids_by_finding,
+    )
+    registry_path = root / "reviewer-registry-test-only.json"
+    registry_path.write_text(
+        json.dumps(fixture["registry"], ensure_ascii=False, sort_keys=True, indent=2)
+        + "\n",
+        encoding="utf-8",
+    )
+    review_dir = dist / "reviews"
+    review_dir.mkdir(parents=True, exist_ok=True)
+    (review_dir / f"{audit['id']}.json").write_text(
+        json.dumps(fixture["bundle"], ensure_ascii=False, sort_keys=True, indent=2)
+        + "\n",
+        encoding="utf-8",
+    )
+    return registry_path, fixture["expected_registry_sha256"]
+
 def tamper_with_file(source: Path, destination: Path, suffix: str, replacement: bytes) -> None:
     with zipfile.ZipFile(source) as archive:
         files = {name: archive.read(name) for name in archive.namelist() if not name.endswith("/")}
@@ -622,11 +766,16 @@ def main() -> int:
         root = Path(temp)
         audit, test_package, registry_path = prepare_test_approval(root, args.package)
         dist = make_dist(root / "valid", audit, test_package)
+        reviewer_registry_path, reviewer_registry_sha256 = add_test_public_review_bundle(
+            root, dist, audit, test_package
+        )
         en_feed, he_feed = build_feeds.build(
             dist,
             BASE,
             analyzer_registry_path=registry_path,
             analyzer_repo_root=root,
+            reviewer_registry_path=reviewer_registry_path,
+            reviewer_registry_sha256=reviewer_registry_sha256,
         )
         if b"cvc5" not in en_feed or b"cvc5" not in he_feed:
             raise RuntimeError("valid synthetic package did not produce checked bilingual feeds")

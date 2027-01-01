@@ -126,16 +126,28 @@ class TrustedVerifierTests(unittest.TestCase):
         dist = Path(self.temporary.name) / "dist"
         dist.mkdir()
         expected_feed = b"<rss/>"
+        expected_manifest = build_feeds.render_review_manifest([])
         (dist / "feed.xml").write_bytes(expected_feed)
         (dist / "feed-he.xml").write_bytes(expected_feed)
+        (dist / build_feeds.REVIEW_MANIFEST_NAME).write_bytes(expected_manifest)
         with (
-            mock.patch.object(build_feeds, "build", return_value=(expected_feed, expected_feed)) as build,
+            mock.patch.object(
+                build_feeds,
+                "_build_verified",
+                return_value=((expected_feed, expected_feed), [], expected_manifest),
+            ) as build,
+            mock.patch.object(build_feeds, "build_visualizations") as visualizations,
             mock.patch.object(sys, "argv", ["build_feeds.py", "--base-url", "https://example.test", "--dist", str(dist), "--check"]),
         ):
             self.assertEqual(build_feeds.main(), 0)
         build.assert_called_once_with(
-            dist, "https://example.test", require_verifier_provenance=True
+            dist,
+            "https://example.test",
+            require_verifier_provenance=True,
+            reviewer_registry_path=None,
+            reviewer_registry_sha256=None,
         )
+        visualizations.assert_called_once_with([], dist, check=True)
 
 
 if __name__ == "__main__":

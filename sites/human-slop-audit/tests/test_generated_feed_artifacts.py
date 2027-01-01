@@ -62,6 +62,20 @@ class GeneratedFeedArtifactTests(unittest.TestCase):
         registry_patch = mock.patch.object(build_feeds, "ANALYZER_REGISTRY", registry_path)
         registry_patch.start()
         self.addCleanup(registry_patch.stop)
+        loader_patch = mock.patch.object(
+            build_feeds,
+            "load_approved_analyzers",
+            fixture._load_approved_analyzers_with_test_trust,
+        )
+        loader_patch.start()
+        self.addCleanup(loader_patch.stop)
+        approval_patch = mock.patch.object(
+            build_feeds,
+            "require_approved_analyzer",
+            fixture._require_approved_analyzer_with_test_trust,
+        )
+        approval_patch.start()
+        self.addCleanup(approval_patch.stop)
         checker_patch = mock.patch.object(
             build_feeds,
             "run_formal_verifier",

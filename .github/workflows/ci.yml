@@ -40,6 +40,9 @@ jobs:
           cargo +1.99.1 fmt --all -- --check
           cargo +1.99.1 test --workspace --locked
 
+      - name: Build optimized verifier
+        run: cargo +1.99.1 build --release --locked -p halacha-verifier
+
       - name: Install pinned formal checkers
         run: |
           ./scripts/install-checkers.sh
@@ -55,13 +58,15 @@ jobs:
         run: |
           cargo +1.99.1 run --locked -- doctor --json
           cargo +1.99.1 run --locked -- package examples/library-gap --output target/library-gap-verified.zip --json
-          cargo +1.99.1 run --locked -- verify target/library-gap-verified.zip --json
+          cargo +1.99.1 run --locked -- verify target/library-gap-verified.zip --json > target/library-gap-verification.json
 
       - name: Record verifier binary digest for feeds
         run: |
           sha256sum target/debug/halacha-verifier | cut -d' ' -f1 > target/debug/halacha-verifier.sha256
 
       - name: Check synthetic Site formal gate
+        env:
+          HSA_HUMAN_EVIDENCE_TRUST_SHA256: ${{ vars.HSA_HUMAN_EVIDENCE_TRUST_SHA256 }}
         run: python3 scripts/check_site_formal_gate.py target/library-gap-verified.zip
 
       - name: Replay every proof package linked from the Site
@@ -112,15 +117,42 @@ jobs:
           mm0_bin="$HOME/.local/share/halacha-verifier/mm0/toolchain-d2ba6e7d019bdd6134dd89b477becb7fc6e71e43/bin"
           PATH="$mm0_bin:$PATH" ./scripts/check_mm0_demo.sh
 
+      - name: Install pinned Python JSON Schema validator
+        run: |
+          python3 -m pip install --disable-pip-version-check --target "$RUNNER_TEMP/hsa-python-deps" \
+            attrs==25.3.0 \
+            cryptography==51.0.1 \
+            jsonschema-specifications==2023.12.1 \
+            referencing==0.36.2 \
+            rpds-py==0.21.0 \
+            jsonschema==4.19.2
+          echo "PYTHONPATH=$RUNNER_TEMP/hsa-python-deps" >> "$GITHUB_ENV"
+
       - name: Check bilingual Site and RSS contract
+        env:
+          HSA_HUMAN_EVIDENCE_TRUST_SHA256: ${{ vars.HSA_HUMAN_EVIDENCE_TRUST_SHA256 }}
         run: |
           python3 -m json.tool schema/audit.schema.json > /dev/null
           python3 -m json.tool schema/claim.schema.json > /dev/null
+          python3 -m json.tool schema/claim-graph-v1.schema.json > /dev/null
+          python3 -m json.tool schema/rattle-receipt-v1.schema.json > /dev/null
+          python3 -m json.tool schema/review-manifest-v1.schema.json > /dev/null
           python3 -m json.tool schema/approved-analyzers.schema.json > /dev/null
+          python3 -m json.tool schema/human-evidence-v3.schema.json > /dev/null
+          python3 -m json.tool schema/human-evidence-trust-bundle-v1.schema.json > /dev/null
+          python3 -m json.tool config/human-evidence-trust.json > /dev/null
+          python3 -m json.tool schema/visualizations-v1.schema.json > /dev/null
           python3 -m json.tool config/approved-analyzers.json > /dev/null
           python3 -m unittest discover -s scripts -p 'test_*.py' -v
           python3 -m unittest discover -s sites/human-slop-audit/tests -v
           node --check sites/human-slop-audit/dist/app.js
+          node sites/human-slop-audit/tests/test_search_contract.js
+          node scripts/test_site_browser.mjs
+          python3 scripts/test_graph_export_cli.py \
+            target/debug/halacha-verifier \
+            target/library-gap-verified.zip \
+            target/library-gap-verification.json
+          python3 scripts/test_release_cli.py target/release/halacha-verifier
           python3 sites/human-slop-audit/build_feeds.py --base-url https://human-slop-audit.benfitty12.chatgpt.site --check
 
       - name: Check publication review queue manifests

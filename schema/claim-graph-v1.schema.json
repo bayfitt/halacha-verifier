@@ -1,0 +1,494 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/bayfitt/halacha-verifier/blob/main/schema/claim-graph-v1.schema.json",
+  "title": "HSA claim graph projection v1",
+  "x-hsa-limits": {
+    "max_nodes": 500,
+    "max_edges": 500,
+    "max_sources_per_edge": 128,
+    "max_edge_source_references": 4096,
+    "max_label_field_utf8_bytes": 4096,
+    "max_total_label_utf8_bytes": 131072,
+    "max_passage_locator_utf8_bytes": 4096,
+    "max_canonical_ref_utf8_bytes": 512,
+    "max_artifact_bytes": 2097152,
+    "max_batch_artifact_bytes": 67108864
+  },
+  "description": "The canonical JSON shape emitted for Rust GraphProjection schema version 1. Optional Rust fields are omitted when absent. Inference edge from arrays are ordered and their order must be preserved. This schema cannot prove that node and edge references resolve to the intended records, that the package and verifier report digests belong together, or that projection_id or graph_sha256 were computed correctly; runtime validation must establish those properties.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "projection_id",
+    "audit_id",
+    "claim_id",
+    "finding_id",
+    "source_package_sha256",
+    "verifier_report_sha256",
+    "nodes",
+    "edges",
+    "graph_sha256"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "projection_id": {
+      "$ref": "#/$defs/projection_id"
+    },
+    "audit_id": {
+      "$ref": "#/$defs/package_id"
+    },
+    "claim_id": {
+      "$ref": "#/$defs/package_id"
+    },
+    "finding_id": {
+      "$ref": "#/$defs/package_id"
+    },
+    "source_package_sha256": {
+      "$ref": "#/$defs/sha256",
+      "description": "SHA-256 of the exact source package archive. Shape validation does not establish which archive it hashes."
+    },
+    "verifier_report_sha256": {
+      "$ref": "#/$defs/sha256",
+      "description": "SHA-256 of the separately serialized verifier report. Shape validation does not establish its binding to the package."
+    },
+    "nodes": {
+      "type": "array",
+      "description": "Graph nodes; the serialized array order is retained. Valid projections contain exactly one claim and one finding node.",
+      "minItems": 2,
+      "maxItems": 500,
+      "items": {
+        "$ref": "#/$defs/node"
+      },
+      "contains": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "const": "claim"
+          }
+        },
+        "required": ["kind"]
+      },
+      "minContains": 1,
+      "maxContains": 1,
+      "allOf": [
+        {
+          "contains": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "finding"
+              }
+            },
+            "required": ["kind"]
+          },
+          "minContains": 1,
+          "maxContains": 1
+        }
+      ]
+    },
+    "edges": {
+      "type": "array",
+      "description": "Graph edges; a multi-premise inference remains one edge whose ordered from array contains all inputs.",
+      "minItems": 2,
+      "maxItems": 500,
+      "items": {
+        "$ref": "#/$defs/edge"
+      },
+      "contains": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "const": "finding_for_claim"
+          }
+        },
+        "required": ["kind"]
+      },
+      "minContains": 1,
+      "maxContains": 1,
+      "allOf": [
+        {
+          "contains": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "inference"
+              }
+            },
+            "required": ["kind"]
+          },
+          "minContains": 1
+        }
+      ]
+    },
+    "graph_sha256": {
+      "$ref": "#/$defs/sha256",
+      "description": "The projection self-hash over compact canonical JSON for every root field except graph_sha256. JSON Schema checks only its lowercase SHA-256 format."
+    }
+  },
+  "$defs": {
+    "package_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "pattern": "^[a-z][a-z0-9_-]{0,79}(?![\\s\\S])",
+      "description": "Stable package identifier: lowercase ASCII letter first, followed by lowercase ASCII letters, digits, underscore, or hyphen."
+    },
+    "sha256": {
+      "type": "string",
+      "minLength": 64,
+      "maxLength": 64,
+      "pattern": "^[0-9a-f]{64}(?![\\s\\S])",
+      "description": "Exactly 64 lowercase hexadecimal SHA-256 characters."
+    },
+    "projection_id": {
+      "type": "string",
+      "minLength": 66,
+      "maxLength": 66,
+      "pattern": "^g_[0-9a-f]{64}(?![\\s\\S])",
+      "description": "Generated graph identifier: g_ followed by a lowercase SHA-256 digest."
+    },
+    "node_id": {
+      "type": "string",
+      "minLength": 66,
+      "maxLength": 66,
+      "pattern": "^n_[0-9a-f]{64}(?![\\s\\S])",
+      "description": "Generated node identifier: n_ followed by a lowercase SHA-256 digest."
+    },
+    "edge_id": {
+      "type": "string",
+      "minLength": 66,
+      "maxLength": 66,
+      "pattern": "^e_[0-9a-f]{64}(?![\\s\\S])",
+      "description": "Generated edge identifier: e_ followed by a lowercase SHA-256 digest."
+    },
+    "graph_label": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["en", "he"],
+      "properties": {
+        "en": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096,
+          "description": "Runtime validation also caps the UTF-8 byte length at 4096."
+        },
+        "he": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096,
+          "description": "Runtime validation also caps the UTF-8 byte length at 4096."
+        }
+      }
+    },
+    "finding_status": {
+      "type": "string",
+      "enum": [
+        "supported",
+        "conditional",
+        "logical_gap",
+        "contradiction",
+        "internal_inconsistency"
+      ]
+    },
+    "relation_kind": {
+      "type": "string",
+      "enum": [
+        "supports",
+        "interprets",
+        "adds_premise",
+        "applies_exception",
+        "outranks",
+        "challenges"
+      ]
+    },
+    "source_assessment": {
+      "type": "string",
+      "enum": [
+        "supported",
+        "unsupported",
+        "ambiguous",
+        "conflicting"
+      ]
+    },
+    "passage_ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "claim_id",
+        "premise_id",
+        "source_id",
+        "locator",
+        "language",
+        "excerpt_sha256"
+      ],
+      "properties": {
+        "claim_id": {
+          "$ref": "#/$defs/package_id"
+        },
+        "premise_id": {
+          "$ref": "#/$defs/package_id"
+        },
+        "source_id": {
+          "$ref": "#/$defs/package_id"
+        },
+        "locator": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096,
+          "description": "Runtime validation also caps the UTF-8 byte length at 4096."
+        },
+        "language": {
+          "type": "string",
+          "enum": ["hebrew", "aramaic", "english", "other"]
+        },
+        "excerpt_sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "atom_ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "modality"],
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "modality": {
+          "type": "string",
+          "enum": [
+            "factual",
+            "obligation",
+            "prohibition",
+            "permission",
+            "exempted",
+            "exception",
+            "uncertain",
+            "other"
+          ]
+        }
+      }
+    },
+    "node": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "label", "canonical_ref"],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/node_id"
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["claim", "finding", "premise", "passage", "atom"]
+        },
+        "label": {
+          "$ref": "#/$defs/graph_label"
+        },
+        "canonical_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "description": "Package-relative record and JSON pointer; runtime validation caps UTF-8 byte length at 512. It is data, not an executable URL."
+        },
+        "passage": {
+          "$ref": "#/$defs/passage_ref"
+        },
+        "atom": {
+          "$ref": "#/$defs/atom_ref"
+        },
+        "finding_status": {
+          "$ref": "#/$defs/finding_status"
+        },
+        "first_issue_link_id": {
+          "$ref": "#/$defs/package_id"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {"kind": {"const": "claim"}},
+            "required": ["kind"]
+          },
+          "then": {
+            "not": {
+              "anyOf": [
+                {"required": ["passage"]},
+                {"required": ["atom"]},
+                {"required": ["finding_status"]},
+                {"required": ["first_issue_link_id"]}
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {"kind": {"const": "finding"}},
+            "required": ["kind"]
+          },
+          "then": {
+            "required": ["finding_status"],
+            "not": {
+              "anyOf": [
+                {"required": ["passage"]},
+                {"required": ["atom"]}
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {"kind": {"const": "premise"}},
+            "required": ["kind"]
+          },
+          "then": {
+            "not": {
+              "anyOf": [
+                {"required": ["passage"]},
+                {"required": ["atom"]},
+                {"required": ["finding_status"]},
+                {"required": ["first_issue_link_id"]}
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {"kind": {"const": "passage"}},
+            "required": ["kind"]
+          },
+          "then": {
+            "required": ["passage"],
+            "not": {
+              "anyOf": [
+                {"required": ["atom"]},
+                {"required": ["finding_status"]},
+                {"required": ["first_issue_link_id"]}
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {"kind": {"const": "atom"}},
+            "required": ["kind"]
+          },
+          "then": {
+            "required": ["atom"],
+            "not": {
+              "anyOf": [
+                {"required": ["passage"]},
+                {"required": ["finding_status"]},
+                {"required": ["first_issue_link_id"]}
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "edge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "from", "to", "canonical_ref"],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/edge_id"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "finding_for_claim",
+            "passage_supports_premise",
+            "formula_uses_atom",
+            "inference"
+          ]
+        },
+        "from": {
+          "type": "array",
+          "description": "Ordered source node IDs. For inference edges this is one ordered hyperedge, not a set of separate pairwise inferences.",
+          "minItems": 1,
+          "maxItems": 128,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/node_id"
+          }
+        },
+        "to": {
+          "$ref": "#/$defs/node_id"
+        },
+        "relation": {
+          "$ref": "#/$defs/relation_kind"
+        },
+        "status": {
+          "$ref": "#/$defs/finding_status"
+        },
+        "source_assessment": {
+          "$ref": "#/$defs/source_assessment"
+        },
+        "label": {
+          "$ref": "#/$defs/graph_label"
+        },
+        "canonical_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "description": "Package-relative record and JSON pointer; runtime validation caps UTF-8 byte length at 512. It is data, not an executable URL."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {"kind": {"enum": ["finding_for_claim", "formula_uses_atom"]}},
+            "required": ["kind"]
+          },
+          "then": {
+            "properties": {
+              "from": {"maxItems": 1}
+            },
+            "not": {
+              "anyOf": [
+                {"required": ["relation"]},
+                {"required": ["status"]},
+                {"required": ["source_assessment"]},
+                {"required": ["label"]}
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {"kind": {"const": "passage_supports_premise"}},
+            "required": ["kind"]
+          },
+          "then": {
+            "required": ["source_assessment", "label"],
+            "properties": {
+              "from": {"maxItems": 1}
+            },
+            "not": {
+              "anyOf": [
+                {"required": ["relation"]},
+                {"required": ["status"]}
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {"kind": {"const": "inference"}},
+            "required": ["kind"]
+          },
+          "then": {
+            "required": ["relation", "status", "label"],
+            "not": {
+              "required": ["source_assessment"]
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/bayfitt/halacha-verifier/blob/main/schema/approved-analyzers.schema.json",
   "title": "Semantic analyzer approvals and evaluation records",
-  "description": "The approval list is empty by default. Each referenced evaluation record must meet the structured held-out benchmark, repeatability, metrics, error-analysis and review contract.",
+  "description": "The approval list is empty by default. Each referenced evaluation record must meet the structured held-out benchmark, repeatability, metrics, error-analysis and review contract. Human evidence signatures cover canonical UTF-8 JSON with the top-level signature field removed, object keys recursively sorted, compact separators, Unicode preserved, array order preserved, and non-finite or non-JSON values rejected. Semantic validation also rejects duplicate JSON keys and verifies each key against an externally pinned trust bundle.",
   "$defs": {
     "sha256": {
       "type": "string",
@@ -15,6 +15,22 @@
     "stableId": {
       "type": "string",
       "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+    },
+    "humanEvidenceSignature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["algorithm", "key_id", "value_base64"],
+      "properties": {
+        "algorithm": { "const": "Ed25519" },
+        "key_id": { "$ref": "#/$defs/stableId" },
+        "value_base64": {
+          "type": "string",
+          "minLength": 88,
+          "maxLength": 88,
+          "pattern": "^[A-Za-z0-9+/]{85}[AQgw]==$"
+        }
+      },
+      "description": "Canonical padded RFC 4648 base64 for exactly 64 Ed25519 signature bytes. The schema constrains alphabet, length, padding, and canonical pad bits; runtime verification decodes and re-encodes the value and checks the Ed25519 signature."
     },
     "repoJsonPath": {
       "type": "string",
@@ -206,13 +222,49 @@
     "reviewer": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["name", "role", "qualification", "date", "decision"],
+      "required": [
+        "schema_version",
+        "reviewer_id",
+        "actor_type",
+        "role",
+        "qualification",
+        "qualification_attestation",
+        "model_evidence_exposure",
+        "date",
+        "decision",
+        "evaluation_subject_sha256",
+        "rationale",
+        "signature"
+      ],
       "properties": {
-        "name": { "type": "string", "minLength": 1 },
+        "schema_version": { "const": 3 },
+        "reviewer_id": { "$ref": "#/$defs/stableId" },
+        "actor_type": { "const": "human" },
         "role": { "enum": ["source_language_reader", "formal_methods_reviewer"] },
-        "qualification": { "type": "string", "minLength": 1 },
-        "date": { "type": "string", "format": "date" },
-        "decision": { "enum": ["approved", "rejected"] }
+        "qualification": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048,
+          "pattern": "^(?!\\s)(?![\\s\\S]*\\s$)[\\s\\S]+$"
+        },
+        "qualification_attestation": { "const": "self_attested" },
+        "model_evidence_exposure": { "const": "none" },
+        "date": {
+          "type": "string",
+          "format": "date",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "decision": { "enum": ["approved", "rejected"] },
+        "evaluation_subject_sha256": { "$ref": "#/$defs/sha256" },
+        "rationale": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16384,
+          "pattern": "^\\S(?:[\\s\\S]*\\S)?$"
+        },
+        "signature": { "$ref": "#/$defs/humanEvidenceSignature" }
       }
     },
     "evaluationRecord": {
@@ -259,7 +311,7 @@
             "source_work_ids": { "$ref": "#/$defs/evidenceFile" },
             "annotation_manifest": { "$ref": "#/$defs/evidenceFile" },
             "adjudicated_labels": { "$ref": "#/$defs/evidenceFile" },
-            "source_work_count": { "type": "integer", "minimum": 1 },
+            "source_work_count": { "type": "integer", "minimum": 2 },
             "source_edition_count": { "type": "integer", "minimum": 1 },
             "sample_count": { "type": "integer", "minimum": 1 },
             "languages": {
@@ -291,6 +343,7 @@
             "raw_output_manifest",
             "hardware_profile",
             "repeated_run_count",
+            "source_work_cluster_sizes",
             "compared_item_count",
             "stable_item_count"
           ],
@@ -300,6 +353,12 @@
             "raw_output_manifest": { "$ref": "#/$defs/evidenceFile" },
             "hardware_profile": { "$ref": "#/$defs/evidenceFile" },
             "repeated_run_count": { "type": "integer", "minimum": 2 },
+            "source_work_cluster_sizes": {
+              "type": "array",
+              "minItems": 2,
+              "items": { "type": "integer", "minimum": 1 },
+              "description": "Sorted item-by-run observation counts per held-out source work, derived from the split manifest."
+            },
             "compared_item_count": { "type": "integer", "minimum": 1 },
             "stable_item_count": { "type": "integer", "minimum": 0 }
           }
@@ -317,8 +376,19 @@
           "required": ["decision", "date", "rationale", "reviewers"],
           "properties": {
             "decision": { "enum": ["approved", "rejected"] },
-            "date": { "type": "string", "format": "date" },
-            "rationale": { "type": "string", "minLength": 1 },
+            "date": {
+              "type": "string",
+              "format": "date",
+              "minLength": 10,
+              "maxLength": 10,
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            "rationale": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 16384,
+              "pattern": "^(?!\\s)(?![\\s\\S]*\\s$)[\\s\\S]+$"
+            },
             "reviewers": {
               "type": "array",
               "minItems": 2,

@@ -24,3 +24,7 @@ The RSS feeds contain only released, checked audits. The weekly cadence is an ed
 4. Publish the checked source and package through the Site workflow. Open the live English and Hebrew pages and feed URLs, confirm the attachment downloads and replay its package. Keep user-private database files, private notes and local paths out of the public release.
 
 A successful formal check verifies the encoded argument under the package's logic and toolchain. The source-analysis trace shows the automated assessment and its reasons. It does not authenticate the cited edition, guarantee a correct translation, or prove the source-to-premise mapping as a mathematical theorem. Unit tests stub the verifier only to test feed formatting; release CI uses the actual checker built from the exact repository commit.
+
+## Source-history release gate
+
+The checked-in Sefaria metadata files are minimized projections, but the former public commit `93cab7e5a4351e04e2fe23da1f79d756370ca66b` still resolves through GitHub's public commit API even though current `main` and PR branch refs do not contain it. Do not claim the omitted response bodies have been removed from public access based only on clean current branch ancestry. Resolve the rights status of those historical fields or pursue an appropriate history purge before declaring source-history cleanup complete.

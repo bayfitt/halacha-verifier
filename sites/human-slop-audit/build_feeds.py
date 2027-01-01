@@ -5,9 +5,11 @@ import argparse
 import email.utils
 import fcntl
 import hashlib
+import io
 import json
 import os
 import re
+import shutil
 import stat
 import subprocess
 import sys
@@ -17,13 +19,18 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urljoin, urlsplit
 import xml.etree.ElementTree as ET
+from jsonschema import Draft202012Validator
 
 DIST = Path(__file__).resolve().parent / "dist"
 REPO_ROOT = Path(__file__).resolve().parents[2]
+SITE_ROOT = Path(__file__).resolve().parent
 ANALYZER_REGISTRY = REPO_ROOT / "config" / "approved-analyzers.json"
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
+if str(SITE_ROOT) not in sys.path:
+    sys.path.insert(0, str(SITE_ROOT))
 from scripts.semantic_analyzer_registry import load_approved_analyzers, require_approved_analyzer
+from review_bundle import validate_review_bundle
 
 STATUSES = {"supported", "conditional", "logical_gap", "contradiction", "internal_inconsistency"}
 ISSUE_STATUSES = {"logical_gap", "contradiction", "internal_inconsistency"}
@@ -93,6 +100,7 @@ AUDIT_ID = re.compile(r"^[a-z][a-z0-9_-]{0,79}$")
 CLAIM_ID = re.compile(r"^[a-z][a-z0-9_-]{0,79}$")
 LINK_ID = re.compile(r"^[a-z][a-z0-9_-]{0,79}$")
 SHA256 = re.compile(r"^[a-f0-9]{64}$")
+MAX_REVIEW_BUNDLE_BYTES = 4 * 1024 * 1024
 CVC5_BINARY_SHA256 = "f8ddc08a292b0d21ff0ec68371c742c14abe09df3a118ba913ec7e47459b602c"
 VERIFIER_RELATIVE_PATH = Path("target") / "debug" / "halacha-verifier"
 VERIFIER_DIGEST_RELATIVE_PATH = Path("target") / "debug" / "halacha-verifier.sha256"
@@ -108,6 +116,44 @@ AUDIT_SCHEMA_VERSION = 6
 CLAIM_SCHEMA_VERSION = 6
 INTEGRITY_SCHEMA_VERSION = 2
 FORMAL_REPORT_SCHEMA_VERSION = 6
+GRAPH_PROJECTION_SCHEMA_VERSION = 1
+VISUALIZATION_MANIFEST_SCHEMA_VERSION = 1
+VISUALIZATION_MANIFEST_NAME = "visualizations.json"
+REVIEW_MANIFEST_SCHEMA_VERSION = 1
+REVIEW_MANIFEST_NAME = "review-manifest.json"
+GRAPH_EXPORT_TIMEOUT_SECONDS = 1800
+GRAPH_PROJECTION_SCHEMA_PATH = REPO_ROOT / "schema" / "claim-graph-v1.schema.json"
+GRAPH_PROJECTION_SCHEMA = json.loads(GRAPH_PROJECTION_SCHEMA_PATH.read_text(encoding="utf-8"))
+REVIEW_MANIFEST_SCHEMA_PATH = REPO_ROOT / "schema" / "review-manifest-v1.schema.json"
+REVIEW_MANIFEST_SCHEMA = json.loads(REVIEW_MANIFEST_SCHEMA_PATH.read_text(encoding="utf-8"))
+GRAPH_LIMITS = GRAPH_PROJECTION_SCHEMA["x-hsa-limits"]
+GRAPH_MAX_NODES = GRAPH_LIMITS["max_nodes"]
+GRAPH_MAX_EDGES = GRAPH_LIMITS["max_edges"]
+GRAPH_MAX_RECORDS = max(GRAPH_MAX_NODES, GRAPH_MAX_EDGES)
+GRAPH_MAX_SOURCES_PER_EDGE = GRAPH_LIMITS["max_sources_per_edge"]
+GRAPH_MAX_EDGE_SOURCE_REFERENCES = GRAPH_LIMITS["max_edge_source_references"]
+GRAPH_MAX_LABEL_FIELD_BYTES = GRAPH_LIMITS["max_label_field_utf8_bytes"]
+GRAPH_MAX_TOTAL_LABEL_BYTES = GRAPH_LIMITS["max_total_label_utf8_bytes"]
+GRAPH_MAX_PASSAGE_LOCATOR_BYTES = GRAPH_LIMITS["max_passage_locator_utf8_bytes"]
+GRAPH_MAX_CANONICAL_REF_BYTES = GRAPH_LIMITS["max_canonical_ref_utf8_bytes"]
+GRAPH_MAX_ARTIFACT_BYTES = GRAPH_LIMITS["max_artifact_bytes"]
+GRAPH_MAX_BATCH_ARTIFACT_BYTES = GRAPH_LIMITS["max_batch_artifact_bytes"]
+
+
+def _load_graph_projection_validator() -> Draft202012Validator:
+    schema = GRAPH_PROJECTION_SCHEMA
+    Draft202012Validator.check_schema(schema)
+    return Draft202012Validator(schema)
+
+
+def _load_review_manifest_validator() -> Draft202012Validator:
+    schema = REVIEW_MANIFEST_SCHEMA
+    Draft202012Validator.check_schema(schema)
+    return Draft202012Validator(schema)
+
+
+GRAPH_PROJECTION_VALIDATOR = _load_graph_projection_validator()
+REVIEW_MANIFEST_VALIDATOR = _load_review_manifest_validator()
 
 
 def check_url(value: object, base: str, *, local_ok: bool = True) -> str:
@@ -990,6 +1036,14 @@ def verify_package(
                 if archive.getinfo(claim_json_path).file_size > 10 * 1024 * 1024:
                     raise ValueError(f"claim {finding['id']} JSON is too large to validate")
                 package_claims.append(validate_claim_document(archive.read(claim_json_path), finding, {source["id"] for source in item["sources"]}))
+            item["_package_review_issue_ids"] = {
+                claim["finding_id"]: [
+                    link["id"]
+                    for link in claim["argument_chain"]
+                    if link["status"] in ISSUE_STATUSES
+                ]
+                for claim in package_claims
+            }
             input_digest, output_digest = source_analysis_digests(package_audit, package_claims)
             analysis = package_audit.get("source_analysis", {})
             if input_digest != analysis.get("input_sha256"):
@@ -1186,6 +1240,184 @@ def parity(english: dict, hebrew: dict) -> None:
         he_sources = [(s["id"], s["title"], s["url"], s.get("reference"), s["contributors"]) for s in other["sources"]]
         if en_sources != he_sources:
             raise ValueError(f"{audit_id}: source links differ across languages")
+
+
+def _strict_json_object(pairs: list[tuple[str, object]]) -> dict:
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate JSON object key: {key}")
+        result[key] = value
+    return result
+
+
+def _read_review_document(path: Path, *, site_root: Path | None = None) -> tuple[dict, bytes]:
+    if path.is_symlink():
+        raise ValueError("review documents must not be symbolic links")
+    try:
+        resolved = path.resolve(strict=True)
+        if site_root is not None:
+            resolved.relative_to(site_root)
+    except (OSError, ValueError) as error:
+        raise ValueError("review document is missing or escapes its permitted root") from error
+    if not resolved.is_file():
+        raise ValueError("review document is not a regular file")
+    content = resolved.read_bytes()
+    if not content or len(content) > MAX_REVIEW_BUNDLE_BYTES:
+        raise ValueError("review document is empty or exceeds its size limit")
+    try:
+        document = json.loads(content.decode("utf-8"), object_pairs_hook=_strict_json_object)
+    except (UnicodeDecodeError, json.JSONDecodeError) as error:
+        raise ValueError("review document is not valid UTF-8 JSON") from error
+    if not isinstance(document, dict):
+        raise ValueError("review document root must be an object")
+    return document, content
+
+
+def _review_canonical_json_bytes(document: dict) -> bytes:
+    try:
+        encoded = json.dumps(
+            document,
+            ensure_ascii=False,
+            allow_nan=False,
+            sort_keys=True,
+            separators=(",", ":"),
+        )
+    except (TypeError, ValueError) as error:
+        raise ValueError("review document cannot be canonically encoded") from error
+    return encoded.encode("utf-8")
+
+
+def validate_public_review_bundles(
+    items: list[dict],
+    dist: Path,
+    *,
+    reviewer_registry_path: Path | str | None = None,
+    reviewer_registry_sha256: str | None = None,
+) -> list[dict]:
+    """Require signed, package-bound human reviews for every public audit."""
+
+    if not items:
+        review_dir = dist.resolve() / "reviews"
+        if review_dir.is_symlink():
+            raise ValueError("review bundle directory must not be a symbolic link")
+        if review_dir.exists():
+            if not review_dir.is_dir():
+                raise ValueError("review bundle directory is not a regular directory")
+            entries = list(review_dir.iterdir())
+            if any(entry.is_symlink() or not entry.is_file() for entry in entries):
+                raise ValueError("review bundle directory contains a non-regular entry")
+            if entries:
+                raise ValueError("review bundle directory does not exactly cover the public audit set")
+        return []
+    registry_path = (
+        reviewer_registry_path
+        if reviewer_registry_path is not None
+        else os.environ.get("HSA_REVIEWER_REGISTRY")
+    )
+    expected_registry_sha256 = (
+        reviewer_registry_sha256
+        if reviewer_registry_sha256 is not None
+        else os.environ.get("HSA_REVIEWER_REGISTRY_SHA256")
+    )
+    if registry_path is None or expected_registry_sha256 is None:
+        raise ValueError(
+            "non-empty public audit feeds require an external reviewer registry and its protected SHA-256"
+        )
+    if not SHA256.fullmatch(str(expected_registry_sha256)):
+        raise ValueError("reviewer registry SHA-256 must be 64 lowercase hexadecimal characters")
+    registry_file = Path(registry_path)
+    try:
+        registry_resolved = registry_file.resolve(strict=True)
+        registry_resolved.relative_to(dist.resolve())
+    except ValueError:
+        pass
+    except OSError as error:
+        raise ValueError("external reviewer registry is unavailable") from error
+    else:
+        raise ValueError("reviewer registry must be outside the public Site directory")
+    registry, _ = _read_review_document(registry_file)
+    actual_registry_sha256 = hashlib.sha256(_review_canonical_json_bytes(registry)).hexdigest()
+    if actual_registry_sha256 != expected_registry_sha256:
+        raise ValueError("reviewer registry does not match its protected SHA-256")
+
+    site_root = dist.resolve()
+    review_dir = site_root / "reviews"
+    if review_dir.is_symlink():
+        raise ValueError("review bundle directory must not be a symbolic link")
+    if not review_dir.is_dir():
+        raise ValueError("non-empty public audit feeds require a reviews directory")
+    expected_bundle_names = {f"{item['id']}.json" for item in items}
+    observed_bundle_names = set()
+    for entry in review_dir.iterdir():
+        if entry.is_symlink() or not entry.is_file():
+            raise ValueError("review bundle directory contains a non-regular entry")
+        observed_bundle_names.add(entry.name)
+    if observed_bundle_names != expected_bundle_names:
+        raise ValueError("review bundle directory does not exactly cover the public audit set")
+    manifest_audits = []
+    for item in items:
+        audit_id = item["id"]
+        bundle_path = review_dir / f"{audit_id}.json"
+        try:
+            bundle, bundle_bytes = _read_review_document(bundle_path, site_root=site_root)
+            validate_review_bundle(
+                bundle,
+                registry,
+                expected_registry_sha256=actual_registry_sha256,
+                audit_id=audit_id,
+                package_sha256=item["package"]["sha256"],
+                finding_ids=[finding["id"] for finding in item["findings"]],
+                issue_ids_by_finding=item.get("_package_review_issue_ids", {}),
+            )
+        except (OSError, ValueError) as error:
+            raise ValueError(f"{audit_id}: authenticated review gate failed: {error}") from error
+        manifest_audits.append(
+            {
+                "audit_id": audit_id,
+                "package_sha256": item["package"]["sha256"],
+                "reviewer_registry_sha256": actual_registry_sha256,
+                "bundle_url": f"/reviews/{audit_id}.json",
+                "bundle_sha256": hashlib.sha256(bundle_bytes).hexdigest(),
+            }
+        )
+    return manifest_audits
+
+
+def render_review_manifest(audits: list[dict]) -> bytes:
+    """Return deterministic public review index bytes from validated sidecars."""
+
+    if not isinstance(audits, list) or any(not isinstance(audit, dict) for audit in audits):
+        raise ValueError("review manifest audits must be a list of objects")
+    if any(not isinstance(audit.get("audit_id"), str) for audit in audits):
+        raise ValueError("review manifest audit IDs must be strings")
+    ordered_audits = sorted(audits, key=lambda audit: audit["audit_id"])
+    audit_ids = [audit["audit_id"] for audit in ordered_audits]
+    if len(set(audit_ids)) != len(audit_ids):
+        raise ValueError("review manifest contains duplicate audit IDs")
+    for audit in ordered_audits:
+        audit_id = audit.get("audit_id")
+        if not isinstance(audit_id, str) or audit.get("bundle_url") != f"/reviews/{audit_id}.json":
+            raise ValueError("review manifest bundle URL must match its audit ID")
+    document = {
+        "schema_version": REVIEW_MANIFEST_SCHEMA_VERSION,
+        "record_type": "public_review_manifest",
+        "audits": ordered_audits,
+    }
+    errors = sorted(
+        REVIEW_MANIFEST_VALIDATOR.iter_errors(document),
+        key=lambda error: tuple(str(part) for part in error.absolute_path),
+    )
+    if errors:
+        raise ValueError(f"review manifest violates its schema: {errors[0].message}")
+    encoded = json.dumps(
+        document,
+        ensure_ascii=False,
+        allow_nan=False,
+        sort_keys=True,
+        indent=2,
+    )
+    return (encoded + "\n").encode("utf-8")
 
 
 def validate_queue_reconciliation(english: dict, queue_data: object) -> None:
@@ -1483,14 +1715,16 @@ def render(data: dict, lang: str, base: str) -> bytes:
     return ET.tostring(rss, encoding="utf-8", xml_declaration=True)
 
 
-def build(
+def _build_verified(
     dist: Path,
     base_url: str,
     *,
     analyzer_registry_path: Path | str | None = None,
     analyzer_repo_root: Path | str | None = None,
     require_verifier_provenance: bool = True,
-) -> tuple[bytes, bytes]:
+    reviewer_registry_path: Path | str | None = None,
+    reviewer_registry_sha256: str | None = None,
+) -> tuple[tuple[bytes, bytes], list[dict], bytes]:
     parsed = urlsplit(base_url)
     if parsed.scheme != "https" or not parsed.netloc or parsed.username is not None or parsed.password is not None or parsed.path not in ("", "/") or parsed.query or parsed.fragment:
         raise ValueError("base URL must be a site-root HTTPS origin without credentials, query, or fragment")
@@ -1516,6 +1750,12 @@ def build(
         require_verifier_provenance=require_verifier_provenance,
     )
     parity(english, hebrew)
+    review_audits = validate_public_review_bundles(
+        english["items"],
+        dist,
+        reviewer_registry_path=reviewer_registry_path,
+        reviewer_registry_sha256=reviewer_registry_sha256,
+    )
     try:
         queue_data = json.loads((dist / "review-queue.json").read_text(encoding="utf-8"))
     except OSError as error:
@@ -1527,21 +1767,614 @@ def build(
             ET.fromstring(content)
     except ET.ParseError as error:
         raise ValueError(f"rendered RSS feed contains invalid XML: {error}") from error
+    review_manifest = render_review_manifest(review_audits)
+    return feeds, english["items"], review_manifest
+
+
+def build(
+    dist: Path,
+    base_url: str,
+    *,
+    analyzer_registry_path: Path | str | None = None,
+    analyzer_repo_root: Path | str | None = None,
+    require_verifier_provenance: bool = True,
+    reviewer_registry_path: Path | str | None = None,
+    reviewer_registry_sha256: str | None = None,
+) -> tuple[bytes, bytes]:
+    feeds, _, _ = _build_verified(
+        dist,
+        base_url,
+        analyzer_registry_path=analyzer_registry_path,
+        analyzer_repo_root=analyzer_repo_root,
+        require_verifier_provenance=require_verifier_provenance,
+        reviewer_registry_path=reviewer_registry_path,
+        reviewer_registry_sha256=reviewer_registry_sha256,
+    )
     return feeds
+
+
+def _graph_projection_digest(projection: dict) -> str:
+    fields = (
+        "schema_version", "projection_id", "audit_id", "claim_id", "finding_id",
+        "source_package_sha256", "verifier_report_sha256", "nodes", "edges",
+    )
+    contents = {field: projection[field] for field in fields}
+    encoded = json.dumps(
+        contents, ensure_ascii=False, allow_nan=False, separators=(",", ":")
+    ).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()
+
+
+def _graph_projection_id(projection: dict) -> str:
+    contents = [
+        projection["schema_version"],
+        projection["audit_id"],
+        projection["claim_id"],
+        projection["finding_id"],
+        projection["source_package_sha256"],
+        projection["verifier_report_sha256"],
+    ]
+    encoded = json.dumps(
+        contents, ensure_ascii=False, allow_nan=False, separators=(",", ":")
+    ).encode("utf-8")
+    return "g_" + hashlib.sha256(encoded).hexdigest()
+
+
+def _graph_json_object(pairs: list[tuple[str, object]]) -> dict:
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("graph projection JSON contains a duplicate object key")
+        result[key] = value
+    return result
+
+
+def _validate_graph_capacity(projection: dict, claim_id: str) -> None:
+    total_label_bytes = 0
+
+    def add_label(label: dict, field: str) -> None:
+        nonlocal total_label_bytes
+        for language in ("en", "he"):
+            encoded_size = len(label[language].encode("utf-8"))
+            if encoded_size > GRAPH_MAX_LABEL_FIELD_BYTES:
+                raise ValueError(
+                    f"graph {field} {language} label exceeds the {GRAPH_MAX_LABEL_FIELD_BYTES}-byte limit for {claim_id}"
+                )
+            total_label_bytes += encoded_size
+            if total_label_bytes > GRAPH_MAX_TOTAL_LABEL_BYTES:
+                raise ValueError(
+                    f"graph labels exceed the {GRAPH_MAX_TOTAL_LABEL_BYTES}-byte total limit for {claim_id}"
+                )
+
+    for node in projection["nodes"]:
+        add_label(node["label"], "node")
+        if len(node["canonical_ref"].encode("utf-8")) > GRAPH_MAX_CANONICAL_REF_BYTES:
+            raise ValueError(
+                f"graph node canonical reference exceeds the {GRAPH_MAX_CANONICAL_REF_BYTES}-byte limit for {claim_id}"
+            )
+        passage = node.get("passage")
+        if passage is not None and len(passage["locator"].encode("utf-8")) > GRAPH_MAX_PASSAGE_LOCATOR_BYTES:
+            raise ValueError(
+                f"graph passage locator exceeds the {GRAPH_MAX_PASSAGE_LOCATOR_BYTES}-byte limit for {claim_id}"
+            )
+
+    total_edge_source_references = 0
+    for edge in projection["edges"]:
+        if len(edge["canonical_ref"].encode("utf-8")) > GRAPH_MAX_CANONICAL_REF_BYTES:
+            raise ValueError(
+                f"graph edge canonical reference exceeds the {GRAPH_MAX_CANONICAL_REF_BYTES}-byte limit for {claim_id}"
+            )
+        if len(edge["from"]) > GRAPH_MAX_SOURCES_PER_EDGE:
+            raise ValueError(
+                f"graph edge exceeds the {GRAPH_MAX_SOURCES_PER_EDGE}-source limit for {claim_id}"
+            )
+        total_edge_source_references += len(edge["from"])
+        if total_edge_source_references > GRAPH_MAX_EDGE_SOURCE_REFERENCES:
+            raise ValueError(
+                f"graph exceeds the {GRAPH_MAX_EDGE_SOURCE_REFERENCES} edge source reference limit for {claim_id}"
+            )
+        if "label" in edge:
+            add_label(edge["label"], "edge")
+
+
+def _validate_graph_projection(projection: dict, claim_id: str) -> None:
+    errors = list(GRAPH_PROJECTION_VALIDATOR.iter_errors(projection))
+    if errors:
+        error = min(errors, key=lambda entry: tuple(str(part) for part in entry.absolute_path))
+        pointer = "/" + "/".join(
+            str(part).replace("~", "~0").replace("/", "~1")
+            for part in error.absolute_path
+        )
+        raise ValueError(
+            f"graph exporter returned a projection that violates schema for {claim_id} at {pointer or '<root>'}"
+        )
+
+    _validate_graph_capacity(projection, claim_id)
+
+    if projection["projection_id"] != _graph_projection_id(projection):
+        raise ValueError(f"graph exporter projection ID does not bind its root fields for {claim_id}")
+
+    node_ids = [node["id"] for node in projection["nodes"]]
+    edge_ids = [edge["id"] for edge in projection["edges"]]
+    if len(node_ids) != len(set(node_ids)):
+        raise ValueError(f"graph exporter returned duplicate node IDs for {claim_id}")
+    if len(edge_ids) != len(set(edge_ids)):
+        raise ValueError(f"graph exporter returned duplicate edge IDs for {claim_id}")
+    node_by_id = {node["id"]: node for node in projection["nodes"]}
+    passage_edge_sources: dict[str, int] = {}
+    atom_edge_targets: set[str] = set()
+    finding_edge_count = 0
+    inference_edge_count = 0
+    for edge in projection["edges"]:
+        if edge["to"] not in node_by_id or any(source_id not in node_by_id for source_id in edge["from"]):
+            raise ValueError(f"graph exporter returned an unresolved edge reference for {claim_id}")
+        if edge["to"] in edge["from"]:
+            raise ValueError(f"graph exporter returned an edge self-loop for {claim_id}")
+
+        source_kinds = [node_by_id[source_id]["kind"] for source_id in edge["from"]]
+        target_kind = node_by_id[edge["to"]]["kind"]
+        kind = edge["kind"]
+        if kind == "finding_for_claim":
+            endpoints_match = source_kinds == ["claim"] and target_kind == "finding"
+            if endpoints_match:
+                finding_edge_count += 1
+        elif kind == "passage_supports_premise":
+            endpoints_match = source_kinds == ["passage"] and target_kind == "premise"
+            if endpoints_match:
+                source_id = edge["from"][0]
+                passage_edge_sources[source_id] = passage_edge_sources.get(source_id, 0) + 1
+        elif kind == "formula_uses_atom":
+            endpoints_match = (
+                len(source_kinds) == 1
+                and source_kinds[0] in {"claim", "premise"}
+                and target_kind == "atom"
+            )
+            if endpoints_match:
+                atom_edge_targets.add(edge["to"])
+        else:
+            endpoints_match = (
+                all(source_kind in {"claim", "premise"} for source_kind in source_kinds)
+                and target_kind in {"claim", "premise"}
+            )
+            if endpoints_match:
+                inference_edge_count += 1
+        if not endpoints_match:
+            raise ValueError(f"graph exporter returned invalid endpoint kinds for {kind} in {claim_id}")
+
+    if (
+        sum(node["kind"] == "claim" for node in projection["nodes"]) != 1
+        or sum(node["kind"] == "finding" for node in projection["nodes"]) != 1
+        or finding_edge_count != 1
+        or inference_edge_count < 1
+    ):
+        raise ValueError(f"graph exporter returned an incomplete claim/finding/inference projection for {claim_id}")
+
+    for node in projection["nodes"]:
+        if node["kind"] == "passage" and passage_edge_sources.get(node["id"], 0) != 1:
+            raise ValueError(f"graph exporter returned a passage without exactly one premise edge for {claim_id}")
+        if node["kind"] == "atom" and node["id"] not in atom_edge_targets:
+            raise ValueError(f"graph exporter returned an unused formula atom for {claim_id}")
+
+
+def _trusted_verifier_report_sha256(verification: dict) -> str:
+    report = {
+        key: value
+        for key, value in verification.items()
+        if key != "_verified_checker_sha256"
+    }
+    encoded = json.dumps(
+        report, ensure_ascii=False, allow_nan=False, separators=(",", ":")
+    ).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()
+
+
+def _verified_package_snapshot(item: dict, dist: Path) -> tuple[bytes, str]:
+    verification = item.get("_formal_verification")
+    package = item.get("package")
+    if not isinstance(verification, dict) or not isinstance(package, dict):
+        raise ValueError(f"{item.get('id', 'audit')}: graph export requires a trusted package verification")
+    package_sha256 = package.get("sha256")
+    if not isinstance(package_sha256, str) or not SHA256.fullmatch(package_sha256):
+        raise ValueError(f"{item.get('id', 'audit')}: verified package digest is invalid")
+    if verification.get("audit_sha256") != package_sha256:
+        raise ValueError(f"{item.get('id', 'audit')}: trusted verifier report does not bind this package")
+    checker_sha256 = verification.get("_verified_checker_sha256")
+    if not isinstance(checker_sha256, str) or not SHA256.fullmatch(checker_sha256):
+        raise ValueError(f"{item.get('id', 'audit')}: trusted verifier provenance is missing")
+    href = package.get("_href")
+    parsed = urlsplit(href) if isinstance(href, str) else None
+    if parsed is None or not parsed.path.startswith("/packages/") or parsed.query or parsed.fragment:
+        raise ValueError(f"{item.get('id', 'audit')}: verified package URL is invalid")
+    requested_path = dist.resolve() / unquote(parsed.path).lstrip("/")
+    if requested_path.is_symlink():
+        raise ValueError(f"{item['id']}: verified package must not be a symbolic link")
+    try:
+        package_path = requested_path.resolve(strict=True)
+        package_path.relative_to(dist.resolve())
+    except (OSError, ValueError) as error:
+        raise ValueError(f"{item['id']}: verified package path escapes the static site") from error
+    if not package_path.is_file():
+        raise ValueError(f"{item['id']}: verified package is not a regular file")
+    archive_bytes = package_path.read_bytes()
+    if hashlib.sha256(archive_bytes).hexdigest() != package_sha256:
+        raise ValueError(f"{item['id']}: package changed after trusted verification")
+    return archive_bytes, package_sha256
+
+
+def _export_verified_graphs(
+    package_bytes: bytes,
+    finding_by_claim: dict[str, str],
+    expected: dict,
+    *,
+    temp_root: Path,
+) -> dict[str, tuple[bytes, bytes, dict]]:
+    package_fd, package_name = tempfile.mkstemp(prefix="hsa-graph-package-", suffix=".zip")
+    graph_dir = temp_root / f"graph-batch-{len(list(temp_root.iterdir()))}"
+    try:
+        with os.fdopen(package_fd, "wb") as snapshot:
+            snapshot.write(package_bytes)
+            snapshot.flush()
+            os.fsync(snapshot.fileno())
+        verifier_fd, verifier_sha256 = verifier_snapshot(require_provenance=True)
+        try:
+            verifier = f"/proc/self/fd/{verifier_fd}"
+            try:
+                completed = subprocess.run(
+                    [verifier, "graph-export-all", package_name, "--output-dir", str(graph_dir)],
+                    check=False,
+                    capture_output=True,
+                    text=True,
+                    timeout=GRAPH_EXPORT_TIMEOUT_SECONDS,
+                    pass_fds=(verifier_fd,),
+                )
+            except (OSError, subprocess.TimeoutExpired) as error:
+                raise ValueError(f"could not run the fixed graph exporter: {error}") from error
+        finally:
+            os.close(verifier_fd)
+        if completed.returncode != 0:
+            detail = (completed.stderr or completed.stdout).strip().replace("\n", " ")[:500]
+            raise ValueError(f"graph exporter rejected package {expected['audit_id']}: {detail or 'no diagnostic'}")
+        if verifier_sha256 != expected["_verified_checker_sha256"]:
+            raise ValueError("graph exporter binary differs from the trusted package verifier")
+        if graph_dir.is_symlink() or not graph_dir.is_dir():
+            raise ValueError("graph exporter did not produce a regular batch output directory")
+        expected_claim_ids = set(finding_by_claim)
+        if {child.name for child in graph_dir.iterdir()} != expected_claim_ids:
+            raise ValueError(f"graph exporter claim inventory does not match trusted package {expected['audit_id']}")
+        exported: dict[str, tuple[bytes, bytes, dict]] = {}
+        report_digests: set[str] = set()
+        batch_artifact_bytes = 0
+        for claim_id, finding_id in sorted(finding_by_claim.items()):
+            claim_dir = graph_dir / claim_id
+            if claim_dir.is_symlink() or not claim_dir.is_dir():
+                raise ValueError(f"graph exporter did not produce a regular output directory for {claim_id}")
+            if {child.name for child in claim_dir.iterdir()} != {"graph.json", "graph.mmd"}:
+                raise ValueError(f"graph exporter artifact inventory is incomplete for {claim_id}")
+            graph_path = claim_dir / "graph.json"
+            mermaid_path = claim_dir / "graph.mmd"
+            if (
+                graph_path.is_symlink() or not graph_path.is_file()
+                or mermaid_path.is_symlink() or not mermaid_path.is_file()
+            ):
+                raise ValueError(f"graph exporter produced a non-regular artifact for {claim_id}")
+            if (
+                graph_path.stat().st_size > GRAPH_MAX_ARTIFACT_BYTES
+                or mermaid_path.stat().st_size > GRAPH_MAX_ARTIFACT_BYTES
+            ):
+                raise ValueError(f"graph exporter exceeded the artifact size limit for {claim_id}")
+            try:
+                graph_bytes = graph_path.read_bytes()
+                mermaid_bytes = mermaid_path.read_bytes()
+                projection = json.loads(graph_bytes, object_pairs_hook=_graph_json_object)
+            except (OSError, json.JSONDecodeError) as error:
+                raise ValueError(f"graph exporter did not produce valid artifacts for {claim_id}") from error
+            if not isinstance(projection, dict):
+                raise ValueError(f"graph exporter returned a non-object projection for {claim_id}")
+            batch_artifact_bytes += len(graph_bytes) + len(mermaid_bytes)
+            if batch_artifact_bytes > GRAPH_MAX_BATCH_ARTIFACT_BYTES:
+                raise ValueError(
+                    f"graph exporter exceeded the {GRAPH_MAX_BATCH_ARTIFACT_BYTES}-byte batch artifact limit for {expected['audit_id']}"
+                )
+            if (
+                not isinstance(projection.get("nodes"), list)
+                or len(projection["nodes"]) > GRAPH_MAX_NODES
+                or not isinstance(projection.get("edges"), list)
+                or len(projection["edges"]) > GRAPH_MAX_EDGES
+            ):
+                raise ValueError(f"graph exporter exceeded the record limit for {claim_id}")
+            _validate_graph_projection(projection, claim_id)
+            expected_fields = {
+                "audit_id": expected["audit_id"],
+                "claim_id": claim_id,
+                "finding_id": finding_id,
+                "source_package_sha256": expected["source_package_sha256"],
+            }
+            if (
+                type(projection.get("schema_version")) is not int
+                or projection.get("schema_version") != GRAPH_PROJECTION_SCHEMA_VERSION
+                or any(projection.get(field) != value for field, value in expected_fields.items())
+            ):
+                raise ValueError(f"graph exporter identifiers do not match the trusted package claim {claim_id}")
+            for field in ("verifier_report_sha256", "graph_sha256"):
+                if not isinstance(projection.get(field), str) or not SHA256.fullmatch(projection[field]):
+                    raise ValueError(f"graph exporter returned an invalid {field} for {claim_id}")
+            try:
+                calculated = _graph_projection_digest(projection)
+            except (KeyError, TypeError, ValueError) as error:
+                raise ValueError(f"graph exporter returned an incomplete projection for {claim_id}") from error
+            if calculated != projection["graph_sha256"]:
+                raise ValueError(f"graph exporter self-hash does not match its projection for {claim_id}")
+            report_digests.add(projection["verifier_report_sha256"])
+            exported[claim_id] = (graph_bytes, mermaid_bytes, projection)
+        if len(report_digests) != 1:
+            raise ValueError(f"graph exports disagree on the verifier report digest for {expected['audit_id']}")
+        if report_digests != {expected["_trusted_report_sha256"]}:
+            raise ValueError(f"graph exporter report digest differs from trusted verification for {expected['audit_id']}")
+        return exported
+    finally:
+        try:
+            os.unlink(package_name)
+        except FileNotFoundError:
+            pass
+        if graph_dir.is_symlink():
+            graph_dir.unlink()
+        elif graph_dir.exists():
+            shutil.rmtree(graph_dir)
+
+
+def _render_one_audit_visualizations(
+    item: dict,
+    dist: Path,
+    temp_root: Path,
+    *,
+    remaining_slots: int,
+) -> tuple[list[dict], dict[str, bytes]]:
+    audit_id = item.get("id")
+    if not isinstance(audit_id, str) or not AUDIT_ID.fullmatch(audit_id):
+        raise ValueError("verified package has an invalid audit ID")
+    archive_bytes, package_sha256 = _verified_package_snapshot(item, dist)
+    findings = item.get("findings")
+    if not isinstance(findings, list) or not findings:
+        raise ValueError(f"{audit_id}: verified package has no findings")
+    if any(
+        not isinstance(finding, dict)
+        or not isinstance(finding.get("id"), str)
+        or not CLAIM_ID.fullmatch(finding["id"])
+        for finding in findings
+    ) or len({finding["id"] for finding in findings}) != len(findings):
+        raise ValueError(f"{audit_id}: verified package has an invalid finding inventory")
+    expected_findings = {finding["id"]: finding for finding in findings}
+    try:
+        with zipfile.ZipFile(io.BytesIO(archive_bytes)) as archive:
+            package_audit = json.loads(archive.read("audit.json"))
+            if not isinstance(package_audit, dict) or package_audit.get("id") != audit_id:
+                raise ValueError(f"{audit_id}: package audit ID differs from trusted record")
+            claim_rows = []
+            for finding_id, finding in sorted(expected_findings.items()):
+                claim_document = json.loads(archive.read(f"claims/{finding_id}.json"))
+                claim_id = claim_document.get("id") if isinstance(claim_document, dict) else None
+                if (
+                    not isinstance(claim_id, str)
+                    or not LINK_ID.fullmatch(claim_id)
+                    or claim_document.get("finding_id") != finding_id
+                ):
+                    raise ValueError(f"{audit_id}: package claim does not bind finding {finding_id}")
+                claim_rows.append((claim_id, finding_id, finding))
+    except (KeyError, OSError, zipfile.BadZipFile, json.JSONDecodeError, UnicodeDecodeError) as error:
+        raise ValueError(f"{audit_id}: verified package claim inventory is unavailable") from error
+    if len({row[0] for row in claim_rows}) != len(claim_rows):
+        raise ValueError(f"{audit_id}: verified package has duplicate claim IDs")
+    if len(claim_rows) > remaining_slots:
+        raise ValueError(f"{audit_id}: visualization manifest supports at most 100 verified claims")
+    verification = item["_formal_verification"]
+    finding_by_claim = {claim_id: finding_id for claim_id, finding_id, _ in claim_rows}
+    exported = _export_verified_graphs(
+        archive_bytes,
+        finding_by_claim,
+        {
+            "_trusted_report_sha256": _trusted_verifier_report_sha256(verification),
+            "_verified_checker_sha256": verification["_verified_checker_sha256"],
+            "audit_id": audit_id,
+            "source_package_sha256": package_sha256,
+        },
+        temp_root=temp_root,
+    )
+    rows: list[dict] = []
+    artifacts: dict[str, bytes] = {}
+    for claim_id, finding_id, _finding in claim_rows:
+        graph_bytes, mermaid_bytes, projection = exported[claim_id]
+        prefix = f"graphs/{audit_id}/{package_sha256}/{claim_id}"
+        json_path = f"{prefix}/graph.json"
+        mermaid_path = f"{prefix}/graph.mmd"
+        if json_path in artifacts or mermaid_path in artifacts:
+            raise ValueError(f"{audit_id}: duplicate graph artifact path")
+        artifacts[json_path] = graph_bytes
+        artifacts[mermaid_path] = mermaid_bytes
+        rows.append({
+            "audit_id": audit_id,
+            "claim_id": claim_id,
+            "finding_id": finding_id,
+            "source_package_sha256": package_sha256,
+            "verifier_report_sha256": projection["verifier_report_sha256"],
+            "graph_sha256": projection["graph_sha256"],
+            "graph_json_url": "/" + json_path,
+            "graph_json_sha256": hashlib.sha256(graph_bytes).hexdigest(),
+            "graph_mermaid_url": "/" + mermaid_path,
+            "graph_mermaid_sha256": hashlib.sha256(mermaid_bytes).hexdigest(),
+        })
+    return rows, artifacts
+
+
+def _render_visualization_artifacts(items: list[dict], dist: Path) -> dict[str, bytes]:
+    rows: list[dict] = []
+    artifacts: dict[str, bytes] = {}
+    with tempfile.TemporaryDirectory(prefix="hsa-graph-export-") as temp_name:
+        temp_root = Path(temp_name)
+        for item in sorted(items, key=lambda row: row["id"]):
+            audit_id = item.get("id", "audit") if isinstance(item, dict) else "audit"
+            try:
+                audit_rows, audit_artifacts = _render_one_audit_visualizations(
+                    item,
+                    dist,
+                    temp_root,
+                    remaining_slots=100 - len(rows),
+                )
+                if any(path in artifacts for path in audit_artifacts):
+                    raise ValueError(f"{audit_id}: duplicate graph artifact path")
+            except (KeyError, OSError, TypeError, ValueError) as error:
+                print(f"warning: graph artifacts suppressed for {audit_id}: {error}", file=sys.stderr)
+                continue
+            rows.extend(audit_rows)
+            artifacts.update(audit_artifacts)
+    rows.sort(key=lambda row: (row["audit_id"], row["claim_id"]))
+    manifest = {
+        "schema_version": VISUALIZATION_MANIFEST_SCHEMA_VERSION,
+        "graphs": rows,
+    }
+    artifacts[VISUALIZATION_MANIFEST_NAME] = (
+        json.dumps(manifest, ensure_ascii=False, sort_keys=True, indent=2) + "\n"
+    ).encode("utf-8")
+    return artifacts
+
+
+def _safe_output_path(dist: Path, relative: str) -> Path:
+    root = dist.resolve()
+    path = root / relative
+    current = root
+    for part in Path(relative).parts:
+        current = current / part
+        if current.is_symlink():
+            raise ValueError(f"visualization output path contains a symbolic link: {relative}")
+    try:
+        path.resolve(strict=False).relative_to(root)
+    except ValueError as error:
+        raise ValueError(f"visualization output path escapes the static site: {relative}") from error
+    return path
+
+
+def _publish_root_artifacts_atomically(dist: Path, artifacts: dict[str, bytes]) -> None:
+    """Stage generated root files and replace each target atomically."""
+
+    root = dist.resolve()
+    stage_root = Path(tempfile.mkdtemp(prefix=".hsa-generated-", dir=root))
+    try:
+        staged_files: list[tuple[Path, Path]] = []
+        for relative, content in sorted(artifacts.items()):
+            if Path(relative).name != relative:
+                raise ValueError(f"generated root artifact must be a single file name: {relative}")
+            target = _safe_output_path(root, relative)
+            if target.exists() and not target.is_file():
+                raise ValueError(f"generated output path is not a regular file: {relative}")
+            staged = stage_root / relative
+            staged.write_bytes(content)
+            staged_files.append((staged, target))
+        for staged, target in staged_files:
+            os.replace(staged, target)
+    finally:
+        shutil.rmtree(stage_root, ignore_errors=True)
+
+
+def _check_visualization_artifacts(dist: Path, artifacts: dict[str, bytes]) -> None:
+    for relative, content in sorted(artifacts.items()):
+        path = _safe_output_path(dist, relative)
+        if not path.is_file() or path.read_bytes() != content:
+            raise ValueError(f"{relative} differs from the deterministic verified graph output")
+
+
+def _publish_visualization_artifacts(dist: Path, artifacts: dict[str, bytes]) -> None:
+    root = dist.resolve()
+    stage_root = Path(tempfile.mkdtemp(prefix=".hsa-visualizations-", dir=root))
+    staged_dirs: list[tuple[Path, Path]] = []
+    published_dirs: list[Path] = []
+    created_parents: list[Path] = []
+    manifest_published = False
+    try:
+        for relative, content in sorted(artifacts.items()):
+            staged_path = stage_root / relative
+            staged_path.parent.mkdir(parents=True, exist_ok=True)
+            staged_path.write_bytes(content)
+        graph_paths = [relative for relative in artifacts if relative.startswith("graphs/")]
+        claim_dirs = sorted({str(Path(relative).parent) for relative in graph_paths})
+        for relative in claim_dirs:
+            target = _safe_output_path(root, relative)
+            staged = stage_root / relative
+            if target.exists():
+                if target.is_symlink() or not target.is_dir():
+                    raise ValueError(f"graph output path is not a regular directory: {relative}")
+                expected_names = {Path(path).name for path in graph_paths if str(Path(path).parent) == relative}
+                if {child.name for child in target.iterdir()} != expected_names:
+                    raise ValueError(f"existing graph output directory has unexpected files: {relative}")
+                for name in expected_names:
+                    if (target / name).read_bytes() != (staged / name).read_bytes():
+                        raise ValueError(f"existing graph output differs from deterministic output: {relative}/{name}")
+                continue
+            missing_parents = []
+            parent = target.parent
+            while parent != root and not parent.exists():
+                missing_parents.append(parent)
+                parent = parent.parent
+            for parent in reversed(missing_parents):
+                parent.mkdir()
+                created_parents.append(parent)
+            staged_dirs.append((staged, target))
+        for staged, target in staged_dirs:
+            os.rename(staged, target)
+            published_dirs.append(target)
+        manifest_stage = stage_root / VISUALIZATION_MANIFEST_NAME
+        manifest_target = _safe_output_path(root, VISUALIZATION_MANIFEST_NAME)
+        os.replace(manifest_stage, manifest_target)
+        manifest_published = True
+    except Exception:
+        if not manifest_published:
+            for target in reversed(published_dirs):
+                shutil.rmtree(target, ignore_errors=True)
+            for parent in reversed(created_parents):
+                try:
+                    parent.rmdir()
+                except OSError:
+                    pass
+        raise
+    finally:
+        shutil.rmtree(stage_root, ignore_errors=True)
+
+
+def build_visualizations(items: list[dict], dist: Path, *, check: bool = False) -> None:
+    artifacts = _render_visualization_artifacts(items, dist)
+    if check:
+        _check_visualization_artifacts(dist, artifacts)
+    else:
+        _publish_visualization_artifacts(dist, artifacts)
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base-url", required=True, help="Published Site root, for example https://human-slop-audit.example.site")
     parser.add_argument("--dist", type=Path, default=DIST, help="Site static output directory")
-    parser.add_argument("--check", action="store_true", help="Validate JSON, feeds and cross-language package parity without writing")
+    parser.add_argument(
+        "--reviewer-registry",
+        type=Path,
+        default=os.environ.get("HSA_REVIEWER_REGISTRY"),
+        help="External pseudonymous reviewer registry JSON; never placed in the public Site",
+    )
+    parser.add_argument(
+        "--reviewer-registry-sha256",
+        default=os.environ.get("HSA_REVIEWER_REGISTRY_SHA256"),
+        help="Protected expected digest for the external reviewer registry",
+    )
+    parser.add_argument("--check", action="store_true", help="Validate JSON, feeds, package parity, review manifest, and graph artifacts without writing")
     args = parser.parse_args()
     try:
-        feeds = build(
+        feeds, verified_items, review_manifest = _build_verified(
             args.dist,
             args.base_url,
             require_verifier_provenance=True,
+            reviewer_registry_path=args.reviewer_registry,
+            reviewer_registry_sha256=args.reviewer_registry_sha256,
         )
+    except (OSError, json.JSONDecodeError, ValueError) as error:
+        parser.error(str(error))
+    try:
+        build_visualizations(verified_items, args.dist, check=args.check)
     except (OSError, json.JSONDecodeError, ValueError) as error:
         parser.error(str(error))
     if args.check:
@@ -1551,11 +2384,19 @@ def main() -> int:
             if not path.exists() or path.read_bytes() != content:
                 parser.error(f"{name} differs from the deterministic feed generated from audit data")
             print(f"OK {name}: valid RSS 2.0, parity checked")
+        review_manifest_path = args.dist / REVIEW_MANIFEST_NAME
+        if review_manifest_path.is_symlink() or not review_manifest_path.is_file() or review_manifest_path.read_bytes() != review_manifest:
+            parser.error(f"{REVIEW_MANIFEST_NAME} differs from the deterministic manifest generated from validated review sidecars")
+        print(f"OK {REVIEW_MANIFEST_NAME}: schema and sidecar digests checked")
         return 0
-    for name, content in zip(("feed.xml", "feed-he.xml"), feeds, strict=True):
-        path = args.dist / name
-        path.write_bytes(content)
-        print(f"Wrote {path}")
+    generated = {
+        "feed.xml": feeds[0],
+        "feed-he.xml": feeds[1],
+        REVIEW_MANIFEST_NAME: review_manifest,
+    }
+    _publish_root_artifacts_atomically(args.dist, generated)
+    for name in generated:
+        print(f"Wrote {args.dist / name}")
     return 0
 
 
